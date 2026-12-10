@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BERT · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (Devlin, Chang, Lee &amp; Toutanova, NAACL 2019) from absolute zero, with live widgets for every idea and every equation, and a tiny BERT you can pre-train and fine-tune in your browser. Lesson 9 of Modern AI in 49 Papers.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #1f7a7a; --accent-soft: #e3f3f1; --accent-ink: #0f5252; }
+  :root[data-theme="dark"] { --accent: #5cc8c0; --accent-soft: #163332; --accent-ink: #a9e6e1; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #5cc8c0; --accent-soft: #163332; --accent-ink: #a9e6e1; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body data-store="ai49:bert:" data-lesson="bert" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">BE</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 9</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>BERT,<br><em>from zero.</em></h1>
+  <p class="sub">In 2018 every language task had its own model, trained mostly on its own small, hand-labelled dataset. Four researchers at Google changed the order of things. First, let one big network read billions of words of ordinary text, playing a fill-in-the-blank game in which it may look at the words on <em>both</em> sides of each blank. Then, for each real task, add one tiny output layer and train the whole thing briefly on that task’s examples. Their model, <strong>BERT</strong>, set new records on eleven tasks at once, from sentiment to question answering, often by large margins, and “pre-train, then fine-tune” became the way language AI was built. This book starts from “what is a word, to a computer?”, builds every piece with something you can play with, and ends with every equation, table and number of the paper, plus a tiny BERT that you pre-train and fine-tune yourself, here in the page.</p>
+  <p class="meta">Based on <a href="https://aclanthology.org/N19-1423.pdf">Jacob Devlin, Ming-Wei Chang, Kenton Lee and Kristina Toutanova, “BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding”, NAACL 2019, pages 4171–4186</a> (<a href="https://arxiv.org/abs/1810.04805">arXiv:1810.04805</a>). The authors’ code is <a href="https://github.com/google-research/bert/tree/eedf5716ce1268e56f0a50264a88cafad334ac61">google-research/bert</a> (TensorFlow, Apache-2.0), linked in the paper. This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-task">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://aclanthology.org/N19-1423.pdf">The paper</a>
+    <a class="btn" href="https://github.com/google-research/bert/tree/eedf5716ce1268e56f0a50264a88cafad334ac61">Authors’ code</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">52 short chapters, 7 parts, and 62 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning or language processing. Every new idea arrives with a picture or a widget, and every equation is unpacked symbol by symbol. It is lesson 9 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own: Part II rebuilds the Transformer encoder from scratch. <a href="../transformer/">The Transformer (lesson 8)</a> goes deeper into that architecture, and <a href="../word2vec/">Word2Vec (lesson 1)</a> into word vectors.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–11. Language tasks, tokens and WordPiece, vectors and embeddings, neurons and GELU, softmax and cross-entropy, learning by gradient descent, language models, transfer learning, and the metrics the paper reports.</span></div>
+    <div class="card"><b>Part II · The Transformer encoder</b><span>Chapters 12–17. Why a word needs context, self-attention step by step, multiple heads, one full layer, a stack of L layers, and attention masks: bidirectional versus left-to-right.</span></div>
+    <div class="card"><b>Part III · Before BERT</b><span>Chapters 18–22. Feature-based pre-training (ELMo), fine-tuning (OpenAI GPT), why left-to-right is a handicap, why a language model cannot simply read both ways, and the paper’s Figure 3.</span></div>
+    <div class="card"><b>Part IV · The BERT model</b><span>Chapters 23–27. Pre-train then fine-tune (Figure 1), sizes and parameter counts, [CLS] and [SEP], token + segment + position embeddings (Figure 2), and the outputs C and Tᵢ.</span></div>
+    <div class="card"><b>Part V · Pre-training</b><span>Chapters 28–37. The masked language model, its output layer, the 80/10/10 rule, next sentence prediction, the data, the budget, the optimiser, then a toy BERT you pre-train live and a stored one to open up.</span></div>
+    <div class="card"><b>Part VI · Fine-tuning</b><span>Chapters 38–45. The four task shapes (Figure 4), the classification layer, a live fine-tuning experiment, hyperparameters, GLUE (Table 1), SQuAD 1.1 and 2.0 (Tables 2–3) and SWAG (Table 4).</span></div>
+    <div class="card"><b>Part VII · What matters</b><span>Chapters 46–52. The ablations: pre-training tasks (Table 5), model size (Table 6), feature-based use (Table 7), training length (Figure 5), masking mixtures (Table 8), BERT versus GPT, and the limits.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. The paper writes few equations; where the code defines one, the book writes it out.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a> link to it. The text quoted is the NAACL 2019 proceedings version; its appendices (A–C) are cited as <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Links point to the authors’ <a href="https://github.com/google-research/bert/tree/eedf5716ce1268e56f0a50264a88cafad334ac61">google-research/bert</a> at commit eedf571 (11 March 2020), with line numbers, mostly <code>modeling.py</code> (the model), <code>create_pretraining_data.py</code> (masking and sentence pairs), <code>run_pretraining.py</code> (the two pre-training losses), <code>optimization.py</code> (the optimiser), <code>tokenization.py</code> (WordPiece), <code>run_classifier.py</code> and <code>run_squad.py</code> (fine-tuning). Where the code and the paper differ, the book says so. The BERT running in this page is the book’s own <a href="bert.js">bert.js</a>.</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy models</div><p>What is <b>exact</b>: greedy longest-match-first WordPiece, the sum of token, segment and position embeddings, bidirectional multi-head self-attention (and the left-to-right mask, for comparison), GELU, residual connections with layer normalisation, the pooler, masked-LM prediction with the 80/10/10 rule and an output layer tied to the input embeddings, next sentence prediction, the summed pre-training loss, the code’s Adam with decoupled weight decay, no bias correction, gradient clipping and warmup-then-linear-decay, the classification and span heads, and SQuAD’s exact-match and F1 scoring; all gradients are checked against finite differences (relative error about 10⁻⁷). What is a <b>toy</b>: the data and the sizes. In place of 3.3 billion words, the toy BERT reads <b>Tiny World</b>, a made-up English of short stories about five animals and about people’s days, where things are good or bad and people feel happy or upset, with a WordPiece vocabulary of 97 entries; in place of L = 12, H = 768, A = 12 it has L = 2, H = 32, A = 4 (about 32,000 parameters instead of 110 million). The toys reproduce the paper’s <em>mechanisms</em>, not its numbers. Every toy number is marked “toy”.</p></div>
+</section>
+
+<section class="chapter" id="ch-task" data-title="What “understanding language” asks of a computer" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">What “understanding language” asks of a computer</h2>
+    <p class="lede">Deciding whether a review is happy, whether two sentences mean the same, where an answer sits in a paragraph, which words are names: BERT is one model for all of these.</p>
+  </header>
+  <p>Before we meet BERT, let us see the jobs it was built for. A person who “understands” a sentence can do many things with it. They can say whether a film review is positive. They can say whether a second sentence follows from a first. Given a question and a paragraph, they can point at the words that answer it. They can underline every person’s name. Researchers turn each of these skills into a <strong>task</strong>: a collection of examples, each one an input text and the output a person gave for it.</p>
+  <p>The paper tests BERT on eleven such tasks <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4</a>. They come in four shapes, which the paper draws as four pictures <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Fig. 4</a>: one sentence in, one label out (is this review positive?); two sentences in, one label out (does the second follow from the first?); a question and a paragraph in, a span of the paragraph out (where is the answer?); one sentence in, one label <em>per word</em> out (which words are names?). Pick a shape and an example:</p>
+  <div class="widget" data-widget="taskGallery"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A task is just a long list of solved examples. A model learns the task by looking at many of them and adjusting itself until its answers match. The trouble is that solved examples are expensive: a person has to write every answer.</p></div>
+  <p>Every task needs labelled examples, and some tasks have very few. The smallest task in the paper’s main benchmark has only 2,500 labelled examples <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Table 1</a>. BERT’s answer to that shortage is the subject of this whole book: first learn about language from text that nobody has labelled, of which there are billions of words, then adapt to each task with its few labelled examples.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>BERT “obtains new state-of-the-art results on eleven natural language processing tasks” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Abstract</a>. They are the eight tasks of the GLUE benchmark (<a href="#ch-glue">Chapter 42</a>), two versions of the SQuAD question-answering task (<a href="#ch-squad">Chapter 43</a>, <a href="#ch-squad2">Chapter 44</a>) and the SWAG commonsense task (<a href="#ch-swag">Chapter 45</a>). A twelfth, finding names in text (CoNLL-2003), appears in the ablations (<a href="#ch-abl-feature">Chapter 48</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the question-answering task, what does the model output?", "o": ["A yes/no label", "A start and an end position inside the paragraph", "A whole new sentence it writes"], "a": 1, "e": "The answer is a span (a contiguous piece) of the given paragraph, so the model only has to point at where it starts and ends.", "h": "Look at the third shape in the widget."},
+    {"q": "Why are labelled examples a problem?", "o": ["Computers cannot read them", "A person has to write each answer, so there are few of them, sometimes only a few thousand", "They are too long"], "a": 1, "e": "Unlabelled text is plentiful; labels cost human work. RTE, for example, has about 2.5k training examples.", "h": "Who writes the labels?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-tokens" data-title="From text to tokens to numbers" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">From text to tokens to numbers</h2>
+    <p class="lede">A computer only handles numbers, so text is cut into tokens and each token is replaced by its position in a fixed list, the vocabulary.</p>
+  </header>
+  <p>A computer cannot read letters the way we do; it can only do arithmetic. The first step of every language model is therefore to cut text into pieces called <strong>tokens</strong> and to replace each token by a number. The fixed list of all allowed tokens is the <strong>vocabulary</strong>, and a token’s number is just its position in that list, its <strong>id</strong>.</p>
+  <p>The simplest choice is one token per word. Try it with the book’s own small vocabulary (97 entries, made for a toy world of animals and people that we will use throughout):</p>
+  <div class="widget" data-widget="tokenIds"></div>
+  <p>Two problems appear at once. A word missing from the vocabulary has no id; it becomes the special token <code>[UNK]</code> (“unknown”) and its meaning is lost. And a vocabulary with a separate entry for <em>bark</em>, <em>barks</em>, <em>barked</em> and <em>barking</em> wastes space on what is mostly one idea. The next chapter fixes both.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Tokens are to a language model what letters of an alphabet are to us: the smallest units it can see. Everything the model learns, it learns about these units.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a token’s id?", "o": ["Its position in the vocabulary list", "The number of letters in it", "How often it appears in text"], "a": 0, "e": "The vocabulary is a fixed ordered list; the id is the index into it.", "h": "Think of a dictionary page number."},
+    {"q": "What happens to a word that is not in a word-level vocabulary?", "o": ["It is skipped silently", "It becomes [UNK], and its meaning is lost", "The vocabulary grows automatically"], "a": 1, "e": "A fixed vocabulary cannot grow at reading time, so unknown words collapse into one shared token.", "h": "Type a word the toy world does not know into the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-wordpiece" data-title="WordPiece: words cut into frequent pieces" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">WordPiece: words cut into frequent pieces</h2>
+    <p class="lede">BERT’s vocabulary holds about 30,000 pieces. Frequent words are whole pieces; rare words are cut, greedily, into the longest pieces the vocabulary has.</p>
+  </header>
+  <p>BERT does not use one token per word. It uses <strong>WordPiece</strong> tokens <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>: the vocabulary holds frequent whole words <em>and</em> frequent pieces of words. A piece that continues a word (rather than starting one) is written with two hash signs in front, like <code>##ing</code>. The paper’s own example cuts “playing” into <code>play</code> and <code>##ing</code> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Fig. 2</a>.</p>
+  <p>How is a word cut? The released code uses a simple rule called <strong>greedy longest-match-first</strong> <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/tokenization.py#L300">tokenization.py L300–360</a>. Start at the first letter. Try the whole rest of the word; if it is not in the vocabulary, drop the last letter and try again, until something matches. Keep that piece, move past it, and repeat on what remains, now with <code>##</code> in front. If at some point nothing matches, not even a single letter, the whole word becomes <code>[UNK]</code>. Step through it:</p>
+  <div class="widget" data-widget="wordpieceStepper"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The code’s own example, in the docstring of <code>WordpieceTokenizer.tokenize</code>: “unaffable” becomes <code>un</code>, <code>##aff</code>, <code>##able</code> <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/tokenization.py#L308">tokenization.py L308</a>. Before WordPiece runs, a <code>BasicTokenizer</code> lower-cases the text (for the “uncased” models), strips accents and splits off punctuation, so “dog.” becomes “dog” and “.” <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/tokenization.py#L185">tokenization.py L185</a>.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We use WordPiece embeddings (Wu et al., 2016) with a 30,000 token vocabulary” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. The released English vocabulary file has 30,522 entries, which is the number we use when counting parameters in <a href="#ch-sizes">Chapter 24</a>.</p></div>
+  <p>Why about 30,000? A bigger vocabulary keeps more words whole (shorter sequences, more meaning per token) but costs one row of numbers per entry, and rare entries are seen too seldom to learn well. A smaller one makes sequences long. Explore the trade-off on a tiny corpus:</p>
+  <div class="widget" data-widget="vocabSize"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>WordPiece is like writing with a set of rubber stamps. You keep stamps for common words and common endings. Any word can be printed by combining stamps, and the greedy rule always reaches for the biggest stamp that fits.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With a vocabulary containing “play”, “##ing” and “##s”, how is “playing” tokenised?", "o": ["play ing", "play ##ing", "p ##l ##a ##y ##ing"], "a": 1, "e": "Greedy longest match: “playing” is not in the vocabulary, “playin” neither, … “play” is. Then “##ing” matches the rest.", "h": "Try the longest possible first piece."},
+    {"q": "What does the “##” prefix mean?", "o": ["The piece is a number", "The piece continues a word rather than starting one", "The piece is unknown"], "a": 1, "e": "“##ing” can only appear inside a word, after another piece.", "h": "Compare “un” and “##aff”."},
+    {"q": "If no piece in the vocabulary matches some letter of a word, what does the code output?", "o": ["It skips that letter", "It invents a new piece", "[UNK] for the whole word"], "a": 2, "e": "The flag is_bad is set and the whole word becomes [UNK] (tokenization.py L350–354).", "h": "Look at the end of the stepper with a word containing an unknown letter."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-vectors" data-title="Vectors and the dot product" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">Vectors and the dot product</h2>
+    <p class="lede">A vector is a list of numbers. The dot product of two vectors is one number that is large when they point the same way, and it is the basic measurement inside BERT.</p>
+  </header>
+  <p>A <strong>vector</strong> is a list of numbers, such as \((2, 1)\). With two numbers you can draw it as an arrow on a flat page; BERT-Base uses lists of 768 numbers, which we cannot draw but can compute with in exactly the same way. The count of numbers is the vector’s <strong>dimension</strong>.</p>
+  <p>The most important operation on two vectors is the <strong>dot product</strong>: multiply them position by position and add up. It is large and positive when the arrows point the same way, near zero when they are at right angles, and negative when they point apart. Drag the arrows:</p>
+  <div class="widget" data-widget="r_vectors"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For two vectors \(a\) and \(b\) of dimension \(d\):</p>
+  \[ a \cdot b = \sum_{i=1}^{d} a_i\, b_i = a_1 b_1 + a_2 b_2 + \dots + a_d b_d \]
+  <p>\(a_i\) is the i-th number of \(a\). The sum symbol \(\sum_{i=1}^{d}\) means “add up the following for i = 1, 2, …, d”. Dividing by both lengths gives the <strong>cosine similarity</strong>, \(\cos\theta = \dfrac{a \cdot b}{\lVert a \rVert\, \lVert b \rVert}\), which lies between −1 and 1 and ignores how long the arrows are.</p>
+  </div>
+  <p>In a language model, every token will be a vector, and “these two tokens are related” will be measured by dot products. Try it on hand-made word vectors:</p>
+  <div class="widget" data-widget="dotSim"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The dot product of (1, 2) and (3, −1) is…", "o": ["5", "1", "7"], "a": 1, "e": "1·3 + 2·(−1) = 3 − 2 = 1.", "h": "Multiply position by position, then add."},
+    {"q": "Two vectors at right angles have a dot product of…", "o": ["0", "1", "−1"], "a": 0, "e": "Perpendicular arrows share no direction, so the products cancel.", "h": "Make the angle 90° in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-embed" data-title="Embeddings: a learned vector for every token" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">Embeddings: a learned vector for every token</h2>
+    <p class="lede">An embedding table has one row of numbers per vocabulary entry. Looking up a token’s id gives its vector, and training moves the vectors so that related tokens end up close.</p>
+  </header>
+  <p>We now combine the last two chapters. Give every entry of the vocabulary its own vector, and store them as the rows of a big table called the <strong>embedding table</strong>. To turn a token into a vector, look up the row whose number is the token’s id. That is all an <strong>embedding</strong> is: a learned lookup table.</p>
+  <div class="widget" data-widget="embedLookup"></div>
+  <p>At the start the rows are random. During training, every row is nudged so that the model’s predictions improve, and tokens used in similar ways drift towards similar vectors. Earlier work learned such word vectors on their own (word2vec, GloVe; <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.1</a>); <a href="../word2vec/">lesson 1</a> of this collection is about word2vec.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With a vocabulary of size \(V\) and vectors of dimension \(H\), the table is a matrix \(E_{\text{tok}} \in \mathbb R^{V \times H}\) (a grid of \(V\) rows and \(H\) columns of real numbers). The embedding of token id \(t\) is row \(t\):</p>
+  \[ e(t) = E_{\text{tok}}[t, :] \in \mathbb R^{H}. \]
+  <p>For BERT-Base, \(V = 30{,}522\) and \(H = 768\): the table alone holds \(30{,}522 \times 768 = 23{,}440{,}896\) numbers, a fifth of the whole model.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In the code the table is the variable <code>word_embeddings</code> of shape [vocab_size, hidden_size], initialised from a truncated normal distribution with standard deviation 0.02 <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L380">modeling.py L380–425</a>, <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L375">L375</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many numbers does an embedding table with V = 100 entries and H = 8 hold?", "o": ["108", "800", "8"], "a": 1, "e": "One row of 8 numbers per entry: 100 × 8.", "h": "Rows times columns."},
+    {"q": "What does looking up an embedding cost?", "o": ["Copying one row of the table", "Multiplying the whole table by a vector", "Training a small network"], "a": 0, "e": "It is a lookup by index, nothing more. Training is what makes the rows meaningful.", "h": "The id is a row number."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-neuron" data-title="Neurons, layers and GELU" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">Neurons, layers and GELU</h2>
+    <p class="lede">A neuron takes a weighted sum of numbers and bends it with an activation function. A layer is many neurons at once, which is a matrix multiplication. BERT bends with GELU.</p>
+  </header>
+  <p>A <strong>neuron</strong> is the smallest computing unit of a neural network. It takes some input numbers, multiplies each by a <strong>weight</strong>, adds them up with a <strong>bias</strong>, and passes the total through a fixed bending function called the <strong>activation</strong>. Play with one:</p>
+  <div class="widget" data-widget="r_neuron"></div>
+  <p>Many neurons reading the same inputs form a <strong>layer</strong>. Stack their weights as the columns of a matrix \(W\) and a whole layer is one matrix product, \(y = f(xW + b)\). The code calls this a <em>dense</em> layer.</p>
+  <p>Without the bend, stacking layers would be pointless: two straight-line maps in a row are still one straight-line map. The classic bend is <strong>ReLU</strong>, \(\max(0, x)\), which the Transformer paper used. BERT instead uses <strong>GELU</strong>, the Gaussian error linear unit <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>. GELU is a smooth ReLU: for large positive \(x\) it is about \(x\), for large negative \(x\) about 0, and near zero it curves gently and even dips slightly below zero.</p>
+  <div class="widget" data-widget="geluPlot"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>GELU multiplies the input by the probability that a standard normal random number is smaller than it:</p>
+  \[ \mathrm{GELU}(x) = x \cdot \Phi(x) = \tfrac12\, x \Big(1 + \operatorname{erf}\big(x/\sqrt2\big)\Big). \]
+  <p>\(\Phi\) is the normal cumulative distribution (the area under the bell curve to the left of \(x\)); erf is the error function. The released code uses a fast approximation with tanh:</p>
+  \[ \mathrm{GELU}(x) \approx \tfrac12\, x \Big(1 + \tanh\big(\sqrt{2/\pi}\,(x + 0.044715\, x^3)\big)\Big). \]
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>def gelu(x)</code> in <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L264">modeling.py L264–277</a> is exactly the tanh formula. The widget shows that it differs from the exact GELU by less than 0.0005 everywhere.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We use a gelu activation (Hendrycks and Gimpel, 2016) rather than the standard relu, following OpenAI GPT” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A dense layer with 4 inputs and 3 outputs has how many weights (not counting biases)?", "o": ["7", "12", "3"], "a": 1, "e": "The weight matrix is 4 × 3.", "h": "One weight per (input, output) pair."},
+    {"q": "What is GELU(x) for a large positive x, say x = 5?", "o": ["About 0", "About 5", "About 0.5"], "a": 1, "e": "Φ(5) is almost 1, so GELU(5) ≈ 5 · 1. Move the slider to x = 5.", "h": "For large x, GELU behaves like ReLU."},
+    {"q": "Can GELU output a negative number?", "o": ["Yes, slightly, for moderately negative inputs (its minimum is about −0.17)", "No, never", "Only for positive inputs"], "a": 0, "e": "Near x ≈ −0.75, GELU dips to about −0.17; ReLU never goes below 0.", "h": "Look at the curve just left of zero."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-softmax" data-title="Softmax and cross-entropy" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">Softmax and cross-entropy</h2>
+    <p class="lede">Softmax turns a list of scores into probabilities. Cross-entropy measures how surprised the model was by the right answer, and training makes that surprise small.</p>
+  </header>
+  <p>Most of BERT’s outputs are choices: which of 30,522 tokens hides behind a mask, which of two labels fits, which position starts the answer. A model makes a choice by giving every option a <strong>score</strong> (a <strong>logit</strong>), then turning the scores into probabilities with <strong>softmax</strong>: raise e to each score and divide by the total.</p>
+  <div class="widget" data-widget="r_softmax"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For scores \(z_1, \dots, z_K\):</p>
+  \[ p_k = \frac{e^{z_k}}{\sum_{k'=1}^{K} e^{z_{k'}}}. \]
+  <p>Every \(p_k\) is positive and they add up to 1. A higher score always means a higher probability. Adding the same number to every score changes nothing.</p>
+  </div>
+  <p>To learn, the model needs one number saying how wrong it was. The standard choice is <strong>cross-entropy</strong>: minus the logarithm of the probability it gave to the right answer. If it gave the right answer probability 1, the loss is 0; probability 0.5 costs 0.69; probability 0.01 costs 4.6.</p>
+  <div class="widget" data-widget="xentDemo"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With the right answer \(y\), the <strong>cross-entropy loss</strong> is</p>
+  \[ \mathcal L = -\log p_y . \]
+  <p>The paper’s classification loss in <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a> is exactly this: \(\log(\mathrm{softmax}(C W^\top))\) evaluated at the correct label, with a minus sign for a loss. Its average over many predictions is also what “masked LM likelihood” means in <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>.</p>
+  </div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Scores (2, 2) give probabilities…", "o": ["(0.5, 0.5)", "(1, 1)", "(2, 2)"], "a": 0, "e": "Equal scores, equal shares.", "h": "e² / (e² + e²)."},
+    {"q": "The model gives the right answer probability 0.25. What is the cross-entropy?", "o": ["0.25", "about 1.39", "4"], "a": 1, "e": "−ln 0.25 = ln 4 ≈ 1.386.", "h": "−log of the probability."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-learn" data-title="Learning by small corrections" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">Learning by small corrections</h2>
+    <p class="lede">Training repeats one move millions of times: measure the loss, find which way each weight should move to lower it, and move it a little.</p>
+  </header>
+  <p>How do the weights get good values? By <strong>gradient descent</strong>. The <strong>gradient</strong> says, for every weight, how much the loss would rise if that weight grew a little. Move every weight a small step against its gradient and the loss goes down. The step size is the <strong>learning rate</strong>. The computer finds all gradients at once by <strong>backpropagation</strong>, which applies the chain rule of calculus backwards through every operation.</p>
+  <div class="widget" data-widget="r_descent"></div>
+  <p>Real training does not compute the loss on all data at once. It takes a small random <strong>batch</strong> of examples, computes their average loss and gradient, takes one step, and repeats. One pass over all the data is an <strong>epoch</strong>. BERT uses <strong>Adam</strong>, a refinement that keeps a running average of each weight’s gradients and of their squares, and divides one by the square root of the other, so that every weight takes steps of a sensible size (<a href="../adam/">lesson 3</a>). <a href="#ch-optim">Chapter 35</a> shows the exact variant in BERT’s code.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>One step of plain gradient descent with learning rate \(\eta\) on weights \(\theta\):</p>
+  \[ \theta \leftarrow \theta - \eta\, \nabla_\theta \mathcal L . \]
+  <p>\(\nabla_\theta \mathcal L\) is the gradient: the list of partial derivatives \(\partial \mathcal L / \partial \theta_i\), one per weight.</p>
+  </div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The gradient of the loss with respect to a weight is +3. Gradient descent will…", "o": ["increase the weight", "decrease the weight", "leave it alone"], "a": 1, "e": "Move against the gradient: the loss rises when the weight grows, so shrink it.", "h": "θ ← θ − η · (+3)."},
+    {"q": "What is an epoch?", "o": ["One step of gradient descent", "One pass over the whole training set", "One layer of the network"], "a": 1, "e": "With batches of 32 and 3,200 examples, an epoch is 100 steps.", "h": "“Fine-tune for 3 epochs” means three passes over the data."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lm" data-title="Language models: guess the next word" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">Language models: guess the next word</h2>
+    <p class="lede">A language model learns from plain text by predicting each word from the words before it. No labels are needed: the text is its own answer key.</p>
+  </header>
+  <p>Here is a task that needs no human labels at all: read a text and, at every position, guess the next token. The text itself says what the right answer was. A model trained this way is a <strong>language model</strong> (LM), and the direction matters: this one reads <strong>left to right</strong>, so its guess at position i can only use positions before i.</p>
+  <div class="widget" data-widget="nextWord"></div>
+  <p>A left-to-right language model is the engine of OpenAI’s GPT, the model BERT compares itself with most closely <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.2</a>. To guess well it must learn grammar (“the dog” is followed by a verb), facts (dogs bark) and some meaning. That knowledge is exactly what other tasks need, which is the idea of the next chapter.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>A left-to-right language model gives a probability to the next token given the ones before:</p>
+  \[ P(x_1, \dots, x_n) = \prod_{i=1}^{n} P(x_i \mid x_1, \dots, x_{i-1}). \]
+  <p>\(\prod\) multiplies the terms, as \(\sum\) adds them. Training minimises the average of \(-\log P(x_i \mid x_{\lt i})\) over all positions: cross-entropy on every token.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper reviews pre-training with left-to-right language modelling objectives in <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.1</a> and <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.2</a> (Mnih &amp; Hinton 2009; Dai &amp; Le 2015; Howard &amp; Ruder 2018; Radford et al. 2018).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does a language model need no labelled data?", "o": ["The next word in the text is the answer, so the text labels itself", "It does not learn anything", "It uses a dictionary"], "a": 0, "e": "Every position of every sentence is a free training example.", "h": "What is the “right answer” at each position?"},
+    {"q": "A left-to-right model predicting the 3rd word of “the dog barks loudly” may look at…", "o": ["all four words", "“the” and “dog”", "only “loudly”"], "a": 1, "e": "Left to right: only the words before position 3.", "h": "Which words come before the 3rd?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-transfer" data-title="Pre-training and transfer" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">Pre-training and transfer</h2>
+    <p class="lede">Learn general knowledge once from huge unlabelled text, then reuse it for each small labelled task. That reuse is called transfer.</p>
+  </header>
+  <p>Labelled data is scarce and unlabelled text is plentiful. <strong>Pre-training</strong> exploits that imbalance: first train a model on a task that needs no labels (like guessing words) over a huge amount of text. Then start each real task from those trained weights instead of from random numbers. Carrying knowledge from one task to another is <strong>transfer learning</strong>. Compare the amounts:</p>
+  <div class="widget" data-widget="dataScale"></div>
+  <p>The idea came from images first. A network trained to recognise the thousand classes of ImageNet learns edges, textures and shapes that help with almost any picture task, so vision researchers start from it <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.3</a>. For text, the paper identifies two ways of transferring a pre-trained language model <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §1</a>:</p>
+  <ul><li><strong>Feature-based</strong>: run the pre-trained model, take its internal vectors as extra input <em>features</em>, and feed them into a separate model designed for the task. The pre-trained model is frozen. ELMo works this way.</li><li><strong>Fine-tuning</strong>: add a tiny output layer to the pre-trained model and keep training <em>all</em> its weights on the task’s labelled data. GPT works this way, and so does BERT.</li></ul>
+  <p><a href="#ch-feature">Chapter 18</a> and <a href="#ch-gpt">Chapter 19</a> look at both in detail.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Both existing strategies “share the same objective function during pre-training, where they use unidirectional language models” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §1</a>. BERT keeps the fine-tuning strategy and changes the objective.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the fine-tuning approach, which weights change during the task-specific training?", "o": ["Only the new output layer", "All of them, the pre-trained ones included", "None"], "a": 1, "e": "Fine-tuning trains every parameter end to end (§3).", "h": "The opposite of “frozen features”."},
+    {"q": "Which one is feature-based?", "o": ["ELMo", "OpenAI GPT", "BERT"], "a": 0, "e": "ELMo’s vectors are fed into task-specific architectures as additional features (§1).", "h": "Which one keeps a separate task model?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-metrics" data-title="Keeping score: accuracy, F1, EM, correlation" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Foundations</div>
+    <h2 class="title">Keeping score: accuracy, F1, EM, correlation</h2>
+    <p class="lede">Results tables use a handful of scores. Accuracy counts right answers, F1 balances misses and false alarms, exact match and token F1 grade answer spans, and correlations grade numbers.</p>
+  </header>
+  <p>Every number in the paper’s results is one of a few <strong>metrics</strong>. Learn them here once.</p>
+  <ul><li><strong>Accuracy</strong>: the share of examples answered correctly.</li><li><strong>Precision</strong>: of the items the model said “yes” to, the share that really were yes. <strong>Recall</strong>: of the real yes items, the share the model found. <strong>F1</strong>: their harmonic mean, \(2PR/(P+R)\). Used when one class is rare, where accuracy would flatter a model that always says “no” (QQP, MRPC, NER).</li><li><strong>Exact match (EM)</strong> and <strong>token F1</strong> for answer spans (SQuAD): EM is 1 if the predicted answer text equals the reference exactly (after lower-casing and dropping punctuation and the words a, an, the); token F1 gives partial credit for overlapping words.</li><li><strong>Spearman correlation</strong> (STS-B): how well the ranking of predicted similarity scores agrees with the ranking of human scores, from −1 to 1. <strong>Matthews correlation</strong> (CoLA): a balanced score for yes/no answers from −1 to 1, where 0 is chance.</li></ul>
+  <div class="widget" data-widget="metricsLab"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With TP true positives, FP false positives, FN false negatives:</p>
+  \[ P = \frac{TP}{TP + FP}, \quad R = \frac{TP}{TP + FN}, \quad F_1 = \frac{2PR}{P + R}. \]
+  <p>For a predicted span and a reference span, treat their words as bags: \(P\) = shared words / predicted words, \(R\) = shared words / reference words.</p>
+  </div>
+  <p>Results are also reported on different <strong>splits</strong> of the data. Models are trained on the <strong>train</strong> set; choices such as the learning rate are made on the <strong>Dev</strong> (development) set; the final, honest score is on the <strong>Test</strong> set, whose labels are hidden and scored by the benchmark’s server <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Table 1</a>.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The caption of <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Table 1</a> says accuracy is reported for “the other tasks”, but the GLUE benchmark scores CoLA with Matthews correlation. The CoLA numbers (35.0 to 60.5) are Matthews correlations ×100.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A model always answers “not a paraphrase” on a set where 30% are paraphrases. Its accuracy and F1 (for the paraphrase class)?", "o": ["accuracy 70%, F1 0", "accuracy 30%, F1 30", "accuracy 70%, F1 70"], "a": 0, "e": "It is right on the 70% negatives, but finds no positive: recall 0, so F1 0.", "h": "How many true positives?"},
+    {"q": "Reference answer “the bone”, prediction “bone”. EM and F1?", "o": ["EM 0, F1 0.5", "EM 1, F1 1", "EM 0, F1 1"], "a": 1, "e": "Normalisation drops “the”, so both are just “bone”.", "h": "SQuAD scoring removes a, an, the."},
+    {"q": "Which set’s labels are hidden from the researchers?", "o": ["Train", "Dev", "Test"], "a": 2, "e": "Test labels are kept by the benchmark’s evaluation server; the paper made one submission per model (fn 9).", "h": "The honest final score."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-context" data-title="A word’s meaning depends on its neighbours" data-part="Part II · The Transformer encoder">
+  <header>
+    <div class="kicker">The Transformer encoder</div>
+    <h2 class="title">A word’s meaning depends on its neighbours</h2>
+    <p class="lede">An embedding gives “bank” one vector whatever the sentence. Understanding needs a vector per word that has read the rest of the sentence: a contextual representation.</p>
+  </header>
+  <p>An embedding table gives every token one fixed vector. But “bank” in “the river bank” and in “the bank lent money” means different things, and “it” in “the dog barks . it eats the bone .” means the dog. To understand a sentence, each token needs a vector that depends on the tokens around it: a <strong>contextual representation</strong>.</p>
+  <div class="widget" data-widget="contextNeed"></div>
+  <p>Producing contextual vectors is the job of an <strong>encoder</strong>: it reads a sequence of embeddings and returns a sequence of the same length, where each output vector has mixed in information from the others. The paper writes the encoder’s output for token i as \(T_i\) <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. BERT’s encoder is the Transformer encoder (<a href="../transformer/">lesson 8</a>); this part rebuilds it from scratch so the book stands on its own.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Bidirectional Encoder Representations from Transformers” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Abstract</a>: the name says what BERT produces (representations of every token) and with what (a Transformer encoder that looks in both directions).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is a single embedding per token not enough?", "o": ["The same token can mean different things in different sentences", "Embeddings are too short", "Embeddings cannot be learned"], "a": 0, "e": "“bank”, “it” and “play” change meaning with context; a fixed row cannot.", "h": "Think of “it”."},
+    {"q": "An encoder given 7 input vectors returns…", "o": ["1 vector", "7 vectors, each informed by the others", "49 vectors"], "a": 1, "e": "One contextual vector per input token.", "h": "T₁ … T_N."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-attention" data-title="Attention: every token asks every other token" data-part="Part II · The Transformer encoder">
+  <header>
+    <div class="kicker">The Transformer encoder</div>
+    <h2 class="title">Attention: every token asks every other token</h2>
+    <p class="lede">Each token makes a query, every token offers a key and a value. Query–key dot products, scaled and softmaxed, decide how much of each value the token takes in.</p>
+  </header>
+  <p><strong>Attention</strong> is how a token gathers information from the others. Every token’s vector \(x_i\) is turned, by three different learned dense layers, into three new vectors: a <strong>query</strong> \(q_i\) (“what am I looking for?”), a <strong>key</strong> \(k_i\) (“what do I contain?”) and a <strong>value</strong> \(v_i\) (“what do I pass on?”). Token i scores every token j by the dot product \(q_i \cdot k_j\), divides by \(\sqrt{d_k}\), turns the scores into weights with softmax, and takes the weighted average of the values. Step through it on a tiny example with 2-number vectors:</p>
+  <div class="widget" data-widget="attnStepper"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For all tokens at once, with the queries, keys and values as rows of matrices \(Q, K, V\) (Vaswani et al., Eq. 1):</p>
+  \[ \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V. \]
+  <p>\(QK^\top\) is the table of all dot products \(q_i \cdot k_j\). \(d_k\) is the length of each query and key. Softmax runs along each row, so token i’s weights over all j add up to 1. Row i of the result is token i’s new vector.</p>
+  <p>Why divide by \(\sqrt{d_k}\)? If the numbers in \(q\) and \(k\) have variance 1, their dot product has variance \(d_k\); large scores push softmax into putting almost all weight on one token, where its gradients vanish. Dividing by \(\sqrt{d_k}\) brings the variance back to 1.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In BERT’s code the three projections are dense layers named <code>query</code>, <code>key</code> and <code>value</code>, with biases, and the scores are multiplied by <code>1.0 / math.sqrt(float(size_per_head))</code> <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L558">modeling.py attention_layer, L558–751</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Attention is a soft lookup. A dictionary returns the value of the key that matches your query exactly. Attention returns a blend of all values, weighted by how well each key matches.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In attention, which vector decides what token i is looking for?", "o": ["Its query q_i", "Its key k_i", "Its value v_i"], "a": 0, "e": "Queries ask, keys answer “how relevant am I?”, values carry the content.", "h": "Three roles: ask, match, pass on."},
+    {"q": "Token i’s attention weights over the 5 tokens of a sentence add up to…", "o": ["5", "1", "d_k"], "a": 1, "e": "They come out of a softmax along row i.", "h": "Softmax outputs probabilities."},
+    {"q": "With d_k = 64, the raw scores are divided by…", "o": ["64", "8", "1"], "a": 1, "e": "√64 = 8.", "h": "The square root of d_k."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-multihead" data-title="Multi-head attention" data-part="Part II · The Transformer encoder">
+  <header>
+    <div class="kicker">The Transformer encoder</div>
+    <h2 class="title">Multi-head attention</h2>
+    <p class="lede">Instead of one attention with vectors of size H, BERT runs A smaller attentions side by side, each with vectors of size H/A, and glues their outputs back together.</p>
+  </header>
+  <p>One attention can only make one kind of blend per token. But a token may need several things at once: its verb, its subject, the word just before it. <strong>Multi-head attention</strong> splits the work. The H numbers of every query, key and value are cut into A groups of H/A numbers; each group is a <strong>head</strong> that does its own attention. The A results are concatenated back to H numbers and mixed by one more dense layer.</p>
+  <div class="widget" data-widget="multiHead"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With hidden size \(H\) and \(A\) heads, each head has \(d_k = H/A\) (64 for both BERT sizes: 768/12 and 1024/16):</p>
+  \[ \mathrm{head}_a = \mathrm{Attention}(Q_a, K_a, V_a), \qquad \mathrm{MultiHead}(X) = [\mathrm{head}_1; \dots; \mathrm{head}_A]\, W^O + b^O, \]
+  <p>where \(Q_a\) is the a-th block of \(H/A\) columns of \(Q = XW^Q + b^Q\) (and likewise \(K_a, V_a\)), and \([\,\cdot\,;\,\cdot\,]\) means placing the blocks side by side. The four matrices \(W^Q, W^K, W^V, W^O\) are \(H \times H\), so one attention layer has \(4H^2 + 4H\) weights and biases, whatever A is.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We denote … the number of self-attention heads as A” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>: A = 12 in BERT-Base and 16 in BERT-Large.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "H = 768 and A = 12. How many numbers does each head’s query have?", "o": ["768", "64", "12"], "a": 1, "e": "768 / 12 = 64.", "h": "H/A."},
+    {"q": "Does adding more heads (same H) add parameters to the attention layer?", "o": ["Yes, A times more", "No: the projections are still H × H", "It halves them"], "a": 1, "e": "Heads are just slices of the same projections; 4H² + 4H either way.", "h": "Heads split the columns, they do not add new ones."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-layer" data-title="One encoder layer: attention, feed-forward, add and normalise" data-part="Part II · The Transformer encoder">
+  <header>
+    <div class="kicker">The Transformer encoder</div>
+    <h2 class="title">One encoder layer: attention, feed-forward, add and normalise</h2>
+    <p class="lede">A layer is attention followed by a two-step network applied to each token separately, each wrapped in a shortcut and a normalisation. Follow one token through it.</p>
+  </header>
+  <p>A Transformer encoder <strong>layer</strong> (the paper also says <em>Transformer block</em>) has two sub-layers <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>:</p>
+  <ol><li><strong>Multi-head self-attention</strong> (previous chapter): tokens exchange information.</li><li>A <strong>feed-forward network</strong> applied to each token on its own: a dense layer to 4H numbers, GELU, and a dense layer back to H. Footnote 3: “we set the feed-forward/filter size to be 4H”, i.e. 3072 for H = 768 and 4096 for H = 1024 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 3</a>.</li></ol>
+  <p>Each sub-layer is wrapped twice. A <strong>residual connection</strong> adds the sub-layer’s input to its output, so information and gradients have a shortcut around it (from ResNet, <a href="../resnet/">lesson 5</a>). Then <strong>layer normalisation</strong> rescales each token’s vector to mean 0 and variance 1, followed by a learned gain and offset. Trace one token through a real layer of the book’s toy BERT:</p>
+  <div class="widget" data-widget="layerTrace"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For the token vectors \(X\) (one row per token), one layer computes</p>
+  \[ X' = \mathrm{LN}\big(X + \mathrm{Dropout}(\mathrm{MultiHead}(X))\big), \qquad X'' = \mathrm{LN}\big(X' + \mathrm{Dropout}(\mathrm{GELU}(X' W_1 + b_1)\, W_2 + b_2)\big), \]
+  <p>with \(W_1 \in \mathbb R^{H \times 4H}\), \(W_2 \in \mathbb R^{4H \times H}\). Layer normalisation of a vector \(x\) of length \(H\):</p>
+  \[ \mathrm{LN}(x) = g \odot \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + b, \quad \mu = \tfrac1H \textstyle\sum_i x_i, \quad \sigma^2 = \tfrac1H \sum_i (x_i - \mu)^2 , \]
+  <p>where \(\odot\) multiplies position by position and \(g, b\) are learned vectors of length H.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The layer, line for line: attention output dense, dropout, <code>layer_norm(attention_output + layer_input)</code>; then the “intermediate” dense with GELU, the “output” dense, dropout, <code>layer_norm(layer_output + attention_output)</code> <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L754">modeling.py transformer_model, L754–892</a>. This is the “post-norm” order of the original Transformer: normalise after adding.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In BERT-Large, the feed-forward network’s middle size is…", "o": ["1024", "4096", "3072"], "a": 1, "e": "4H with H = 1024.", "h": "Footnote 3."},
+    {"q": "What does the residual connection add to the sub-layer output?", "o": ["The sub-layer’s own input", "The embedding of [CLS]", "A random vector"], "a": 0, "e": "x + Sublayer(x): the input goes around the sub-layer and is added back.", "h": "“Add & Norm”."},
+    {"q": "After layer normalisation (before the gain g and offset b), a token’s vector has…", "o": ["all values between 0 and 1", "mean 0 and variance 1 across its H numbers", "length 1"], "a": 1, "e": "It subtracts the mean and divides by the standard deviation of that token’s H numbers.", "h": "μ and σ² are computed over i = 1 … H."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-encoder" data-title="Stacking L layers" data-part="Part II · The Transformer encoder">
+  <header>
+    <div class="kicker">The Transformer encoder</div>
+    <h2 class="title">Stacking L layers</h2>
+    <p class="lede">The encoder is L identical layers in a row. Every layer keeps the shape, N tokens × H numbers, and every layer lets each token see every other token once more.</p>
+  </header>
+  <p>The full encoder stacks <strong>L</strong> layers, each with its own weights. The output of one is the input of the next, and the shape never changes: N tokens in, N vectors of H numbers out. BERT-Base has L = 12, BERT-Large L = 24 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. The book’s toy has L = 2. Watch a sentence go through the toy encoder layer by layer:</p>
+  <div class="widget" data-widget="encoderStack"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“BERT’s model architecture is a multi-layer bidirectional Transformer encoder based on the original implementation described in Vaswani et al. (2017)” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. The paper skips the details because its implementation “is almost identical to the original” and points readers to “The Annotated Transformer” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>After one layer, each token has looked at its neighbours. After two, it has looked at neighbours that had already looked at their own neighbours. Depth lets information combine in steps, like rumours passing through a crowd.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The input to BERT-Base is 128 tokens. What is the shape of the output of layer 7?", "o": ["7 × 768", "128 × 768", "128 × 3072"], "a": 1, "e": "Every layer maps N × H to N × H.", "h": "The shape never changes."},
+    {"q": "Do the 12 layers of BERT-Base share their weights?", "o": ["Yes, all 12 use one set", "No, each layer has its own"], "a": 1, "e": "They have the same structure but separate parameters (layer_0 … layer_11 in the code).", "h": "Look at the variable scopes \"layer_%d\"."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mask" data-title="Masks: who may look at whom" data-part="Part II · The Transformer encoder">
+  <header>
+    <div class="kicker">The Transformer encoder</div>
+    <h2 class="title">Masks: who may look at whom</h2>
+    <p class="lede">Attention can be blocked by adding a large negative number to a score before softmax. A causal mask lets each token see only its left; BERT lets every token see everything.</p>
+  </header>
+  <p>Nothing in attention forces a token to look at every other one. To forbid token i from seeing token j, add a large negative number to their score before the softmax; its weight becomes practically 0. The pattern of allowed pairs is a <strong>mask</strong>.</p>
+  <ul><li>A <strong>causal</strong> or left-to-right mask lets token i see only tokens 1 … i. This is the mask of a left-to-right language model such as GPT: when guessing token i+1, peeking at it would be cheating.</li><li>BERT’s encoder uses <strong>no causal mask</strong>: every token sees every token, left and right. Its only mask hides <em>padding</em>, the filler tokens added so that sequences in a batch have equal length.</li></ul>
+  <div class="widget" data-widget="maskCompare"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>BERT’s code builds the mask from <code>input_mask</code> (1 for real tokens, 0 for padding) and adds <code>(1.0 - mask) * -10000.0</code> to the scores <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L712">modeling.py L708–716</a>: “large negative” is −10,000, enough to make e^score vanish.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“The BERT Transformer uses bidirectional self-attention, while the GPT Transformer uses constrained self-attention where every token can only attend to context to its left” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. Footnote 4 adds that the bidirectional version is often called a “Transformer encoder” and the left-only one a “Transformer decoder” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In a causal mask, the 3rd token may attend to…", "o": ["all tokens", "tokens 1, 2 and 3", "only token 3"], "a": 1, "e": "Itself and everything to its left.", "h": "Left-to-right."},
+    {"q": "Why add −10000 rather than multiply the weight by 0 after softmax?", "o": ["Adding before softmax keeps the remaining weights summing to 1", "It is faster to type", "Multiplying is not allowed"], "a": 0, "e": "e^(score − 10000) ≈ 0, and softmax renormalises over the allowed tokens.", "h": "What would the weights sum to after zeroing some?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-feature" data-title="Feature-based transfer: word vectors and ELMo" data-part="Part III · Before BERT">
+  <header>
+    <div class="kicker">Before BERT</div>
+    <h2 class="title">Feature-based transfer: word vectors and ELMo</h2>
+    <p class="lede">ELMo trains one language model left to right and another right to left, and gives each token the two vectors glued together, as extra features for a task-specific model.</p>
+  </header>
+  <p>The oldest way to reuse unlabelled text is to learn <strong>word vectors</strong> (word2vec, GloVe) and feed them into a task model as its input <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.1</a>. They help, but each word gets one vector whatever its context.</p>
+  <p><strong>ELMo</strong> (Peters et al., 2018) made the vectors contextual. It trains two separate language models made of LSTMs (a kind of recurrent network that reads one token at a time): one reads left to right, one reads right to left. A token’s ELMo representation is the left-to-right model’s vector for it <em>concatenated</em> with the right-to-left model’s vector. Each half has seen only one side of the sentence; they meet only at the very end, by being placed side by side.</p>
+  <div class="widget" data-widget="elmoConcat"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>ELMo “extract[s] context-sensitive features from a left-to-right and a right-to-left language model. The contextual representation of each token is the concatenation” of the two <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.1</a>. It improved question answering, sentiment analysis and named-entity recognition when its vectors were added to existing task architectures <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.1</a>. BERT calls this “a shallow concatenation of independently trained left-to-right and right-to-left LMs” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §1</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Imagine two readers, one reading a sentence forwards and one backwards, who each write a note about every word and never talk. ELMo staples the notes together. BERT, later, is one reader who sees the whole sentence at once, in every layer.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In ELMo, when do the left context and the right context of a token meet?", "o": ["In every layer", "Only at the end, when the two models’ vectors are concatenated", "Never"], "a": 1, "e": "The two LMs are trained independently; the halves are joined by concatenation.", "h": "“Shallow concatenation”."},
+    {"q": "How is ELMo used for a new task?", "o": ["Its vectors are extra input features for a task-specific model", "All of ELMo is fine-tuned with one output layer", "It is not used for tasks"], "a": 0, "e": "ELMo is the paper’s example of the feature-based approach.", "h": "§1: “task-specific architectures that include the pre-trained representations as additional features”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-gpt" data-title="Fine-tuning transfer: OpenAI GPT" data-part="Part III · Before BERT">
+  <header>
+    <div class="kicker">Before BERT</div>
+    <h2 class="title">Fine-tuning transfer: OpenAI GPT</h2>
+    <p class="lede">GPT pre-trains a left-to-right Transformer language model, then adds one small output layer and trains everything on each task. Few new parameters, one architecture for all tasks.</p>
+  </header>
+  <p>The second approach, <strong>fine-tuning</strong>, was made famous by OpenAI <strong>GPT</strong> (Radford et al., 2018) <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.2</a>. GPT pre-trains a Transformer as a left-to-right language model on books. For a task, it adds a single small output layer and continues training all the weights on the task’s labelled examples. The advantage, says the paper, is that “few parameters need to be learned from scratch” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §2.2</a>; GPT set the previous best results on many GLUE tasks.</p>
+  <p>Compare the two approaches side by side. Count which numbers are trained on the task, and how much has to be designed by hand for each new task:</p>
+  <div class="widget" data-widget="featVsFine"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>In the fine-tuning approach, the model “introduces minimal task-specific parameters, and is trained on the downstream tasks by simply fine-tuning all pre-trained parameters” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §1</a>. BERT-Base was “chosen to have the same model size as OpenAI GPT for comparison purposes” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For a new task, how many new weights does GPT-style fine-tuning add?", "o": ["Only a small output layer", "A whole new network", "None at all"], "a": 0, "e": "Everything else is the pre-trained Transformer, re-trained end to end.", "h": "“Minimal task-specific parameters”."},
+    {"q": "What is GPT’s pre-training objective?", "o": ["Masked words", "Left-to-right language modelling", "Next sentence prediction"], "a": 1, "e": "GPT predicts each token from the tokens to its left.", "h": "Constrained self-attention, context to the left."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-unidir" data-title="The problem: one direction only" data-part="Part III · Before BERT">
+  <header>
+    <div class="kicker">Before BERT</div>
+    <h2 class="title">The problem: one direction only</h2>
+    <p class="lede">A left-to-right model’s vector for a word has never seen the words after it. For tasks that judge each word, such as finding an answer span, that throws away half the evidence.</p>
+  </header>
+  <p>Here is the paper’s central complaint: “standard language models are unidirectional, and this limits the choice of architectures that can be used during pre-training” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §1</a>. In GPT, every token can only attend to tokens on its left. So the vector GPT produces for a word has never seen anything after that word.</p>
+  <p>For a task that labels the whole sentence, the last token has seen everything, so it partly works. For <strong>token-level</strong> tasks, it hurts. To decide whether “ann” is the answer to “who feeds the cat ?” in “ann feeds the cat .”, you must read the words <em>after</em> “ann”. Test it on the book’s toy world: two tiny models were pre-trained on the same text, one left-to-right (GPT-style), one bidirectional (BERT-style). Ask both to fill in a word whose clues are on its right:</p>
+  <div class="widget" data-widget="leftOnly"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Such restrictions are “sub-optimal for sentence-level tasks, and could be very harmful when applying fine-tuning based approaches to token-level tasks such as question answering, where it is crucial to incorporate context from both directions” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In a left-to-right model, the vector of the 2nd token of a 10-token sentence depends on…", "o": ["tokens 1 and 2 only", "all 10 tokens", "tokens 2 to 10"], "a": 0, "e": "The causal mask hides positions 3–10 from position 2, in every layer.", "h": "Left context only."},
+    {"q": "Which kind of task suffers most from one-directional vectors, according to §1?", "o": ["Sentence classification", "Token-level tasks such as question answering", "None"], "a": 1, "e": "Each token’s label may depend on what follows it.", "h": "“Very harmful … token-level tasks”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-seeitself" data-title="Why not just read both ways? Seeing yourself" data-part="Part III · Before BERT">
+  <header>
+    <div class="kicker">Before BERT</div>
+    <h2 class="title">Why not just read both ways? Seeing yourself</h2>
+    <p class="lede">A language model cannot simply attend in both directions: after two layers every word would have seen itself through its neighbours, and guessing it would be trivial.</p>
+  </header>
+  <p>If one direction is a problem, why not train a language model whose attention sees both sides? Because then the task becomes trivial. To predict token i, the model would be allowed to look at token i itself, the very answer. Even if token i hides its own position from itself, in a multi-layer network information leaks: in layer 1, token i+1 reads token i; in layer 2, token i reads token i+1 and so learns what token i was. Trace the leak:</p>
+  <div class="widget" data-widget="seeItself"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Standard conditional language models can only be trained left-to-right or right-to-left, since bidirectional conditioning would allow each word to indirectly ‘see itself’, and the model could trivially predict the target word in a multi-layered context” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>.</p></div>
+  <p>BERT’s way out, in <a href="#ch-mlm">Chapter 28</a>, is to change the game: hide some words from the <em>input</em> itself, by replacing them with a <code>[MASK]</code> token, and predict only those. Then every token may look everywhere, because the hidden answers are simply not there to be seen.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In a 2-layer bidirectional LM that only blocks i → i, how does token i learn its own identity?", "o": ["A neighbour reads token i in layer 1, and token i reads that neighbour in layer 2", "It cannot", "Through the loss"], "a": 0, "e": "Two hops: i → neighbour → i.", "h": "Follow the arrows in the widget."},
+    {"q": "How does BERT avoid the leak?", "o": ["By using one layer only", "By removing the predicted tokens from the input (replacing them with [MASK])", "By training two separate models"], "a": 1, "e": "What is not in the input cannot leak.", "h": "Cloze task."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-three" data-title="BERT, GPT and ELMo side by side" data-part="Part III · Before BERT">
+  <header>
+    <div class="kicker">Before BERT</div>
+    <h2 class="title">BERT, GPT and ELMo side by side</h2>
+    <p class="lede">The paper’s Figure 3 in one picture: arrows show which inputs each output can depend on. Only BERT has both directions in every layer.</p>
+  </header>
+  <p>The paper draws the three pre-training architectures in its Figure 3 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Fig. 3</a>. Pick a model and click an output to light up every input and hidden unit it depends on:</p>
+  <div class="widget" data-widget="fig3"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Among the three, only BERT representations are jointly conditioned on both left and right context in all layers. In addition to the architecture differences, BERT and OpenAI GPT are fine-tuning approaches, while ELMo is a feature-based approach” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Fig. 3</a> (caption of Figure 3, Appendix A.4).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In which model does the top-layer output for token 2 depend on token 5 through every layer?", "o": ["BERT", "OpenAI GPT", "ELMo"], "a": 0, "e": "GPT cannot see token 5 from token 2 at all; in ELMo, the right-to-left half sees it but separately from the left context.", "h": "“Jointly conditioned … in all layers”."},
+    {"q": "GPT and ELMo differ in…", "o": ["nothing", "architecture (Transformer vs LSTM) and transfer style (fine-tuning vs feature-based)", "only their size"], "a": 1, "e": "GPT is a left-to-right Transformer that is fine-tuned; ELMo is two LSTM LMs used as features.", "h": "Figure 3’s caption."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-overview" data-title="Two steps: pre-train once, fine-tune for each task" data-part="Part IV · The BERT model">
+  <header>
+    <div class="kicker">The BERT model</div>
+    <h2 class="title">Two steps: pre-train once, fine-tune for each task</h2>
+    <p class="lede">BERT is pre-trained once on unlabelled text with two invented tasks, then copied and fine-tuned separately for each real task. Apart from the output layers, the network is the same.</p>
+  </header>
+  <p>Now the paper’s own model. BERT has two steps <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>:</p>
+  <ol><li><strong>Pre-training</strong>: the model is trained on unlabelled text, with two tasks that need no human labels: masked language modelling and next sentence prediction (Part V).</li><li><strong>Fine-tuning</strong>: for each real task, a copy of the pre-trained model gets a small output layer and all its parameters are trained on that task’s labelled data (Part VI). Each task ends with its own fine-tuned model, though all start from the same pre-trained weights.</li></ol>
+  <p>The paper’s Figure 1 shows both steps with the question-answering task as its running example. Click the parts:</p>
+  <div class="widget" data-widget="fig1"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“A distinctive feature of BERT is its unified architecture across different tasks. There is minimal difference between the pre-trained architecture and the final downstream architecture” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. Figure 1’s caption: “During fine-tuning, all parameters are fine-tuned” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Fig. 1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many pre-training runs does BERT need for its eleven tasks?", "o": ["One; each task fine-tunes a copy", "Eleven", "None"], "a": 0, "e": "“The same pre-trained model parameters are used to initialize models for different down-stream tasks” (Fig. 1 caption).", "h": "Pre-train once."},
+    {"q": "What changes between the pre-training network and a fine-tuning network?", "o": ["The number of layers", "Only the output layers", "Everything"], "a": 1, "e": "The encoder is identical; the MLM/NSP heads are swapped for a task head.", "h": "Figure 1: “Apart from output layers, the same architectures”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-sizes" data-title="Sizes: L, H, A and 110 or 340 million parameters" data-part="Part IV · The BERT model">
+  <header>
+    <div class="kicker">The BERT model</div>
+    <h2 class="title">Sizes: L, H, A and 110 or 340 million parameters</h2>
+    <p class="lede">BERT-Base has 12 layers of width 768 with 12 heads; BERT-Large has 24 layers of width 1024 with 16 heads. Count every parameter yourself.</p>
+  </header>
+  <p>The paper names three numbers for an encoder <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>: the number of layers <strong>L</strong>, the hidden size <strong>H</strong> (length of every token vector) and the number of attention heads <strong>A</strong>. The feed-forward size is always 4H <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 3</a>. Two models are reported:</p>
+  <ul><li><strong>BERT-Base</strong>: L = 12, H = 768, A = 12, 110M parameters.</li><li><strong>BERT-Large</strong>: L = 24, H = 1024, A = 16, 340M parameters.</li></ul>
+  <p>Where do the parameters live? Count them with the calculator; every term is explained under it:</p>
+  <div class="widget" data-widget="paramCalc"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With vocabulary \(V\), \(P\) positions and 2 segments, the parameter count is</p>
+  \[ \underbrace{(V + P + 2)H + 2H}_{\text{embeddings + LN}} + L\,\underbrace{\big(4H^2 + 4H + 2H + 8H^2 + 5H + 2H\big)}_{\text{one layer}} + \underbrace{H^2 + H}_{\text{pooler}} , \]
+  <p>where one layer has the four attention projections with biases (\(4H^2 + 4H\)), a LayerNorm (\(2H\)), the feed-forward \(H\times4H + 4H + 4H\times H + H = 8H^2 + 5H\), and a second LayerNorm (\(2H\)). With \(V = 30{,}522\), \(P = 512\): BERT-Base has 109,482,240 and BERT-Large 335,141,888, which the paper rounds to 110M and 340M.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>BERT-Base has the same size as OpenAI GPT on purpose <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. Footnote 3 sets the feed-forward size to 4H <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 3</a>. The code’s <code>BertConfig</code> defaults are BERT-Base: hidden_size 768, num_hidden_layers 12, num_attention_heads 12, intermediate_size 3072, max_position_embeddings 512 <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L34">modeling.py L34–45</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Roughly what share of BERT-Base’s parameters sits in the token embedding table?", "o": ["2%", "about 21%", "80%"], "a": 1, "e": "23.4M of 109.5M.", "h": "30,522 × 768."},
+    {"q": "Doubling L (same H) roughly…", "o": ["doubles the layer parameters, not the embeddings", "doubles everything", "has no effect"], "a": 0, "e": "Each layer adds 12H² + 13H; embeddings depend on V and H only.", "h": "Which terms are multiplied by L?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-special" data-title="[CLS], [SEP] and packing two sentences into one" data-part="Part IV · The BERT model">
+  <header>
+    <div class="kicker">The BERT model</div>
+    <h2 class="title">[CLS], [SEP] and packing two sentences into one</h2>
+    <p class="lede">Every input starts with [CLS] and ends each “sentence” with [SEP]. One sentence or a pair of sentences, BERT always sees a single sequence.</p>
+  </header>
+  <p>Many tasks take two pieces of text (a question and a paragraph, two sentences to compare). BERT handles one or two pieces in one format <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>:</p>
+  <ul><li>Every sequence starts with the special token <code>[CLS]</code> (“classification”). Its final vector, called \(C\), will represent the whole sequence.</li><li>Each piece is followed by <code>[SEP]</code> (“separator”).</li><li>A pair becomes one sequence: <code>[CLS]</code> A <code>[SEP]</code> B <code>[SEP]</code>.</li></ul>
+  <p>In the paper a “sentence” is any contiguous span of text, and a “sequence” is the whole packed input <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. Pack some pairs and see the limit of 512 tokens at work:</p>
+  <div class="widget" data-widget="packer"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Throughout this work, a ‘sentence’ can be an arbitrary span of contiguous text, rather than an actual linguistic sentence. A ‘sequence’ refers to the input token sequence to BERT, which may be a single sentence or two sentences packed together” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>create_instances_from_document</code> reserves three places for <code>[CLS]</code>, <code>[SEP]</code>, <code>[SEP]</code> (<code>max_num_tokens = max_seq_length - 3</code>), and <code>truncate_seq_pair</code> trims the longer piece one token at a time, randomly from its front or back, until the pair fits <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py#L223">create_pretraining_data.py L223–340</a>, <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py#L418">L418–433</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How is a question–paragraph pair written for BERT?", "o": ["[CLS] question [SEP] paragraph [SEP]", "question [CLS] paragraph", "[SEP] question [SEP] paragraph [CLS]"], "a": 0, "e": "One sequence, CLS first, SEP after each part.", "h": "Figure 1, right."},
+    {"q": "With max_seq_length = 128 and a pair, how many word-piece tokens of text fit?", "o": ["128", "125", "126"], "a": 1, "e": "Three positions go to [CLS] and two [SEP]s.", "h": "max_seq_length − 3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-embsum" data-title="The input: token + segment + position" data-part="Part IV · The BERT model">
+  <header>
+    <div class="kicker">The BERT model</div>
+    <h2 class="title">The input: token + segment + position</h2>
+    <p class="lede">Each input vector is the sum of three learned vectors: what the token is, which sentence it belongs to, and where it stands. This is the paper’s Figure 2.</p>
+  </header>
+  <p>Attention by itself ignores order: shuffle the tokens and every token still sees the same set. So BERT tells each token where it stands and which piece it belongs to by adding three vectors <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>:</p>
+  <ol><li>the <strong>token embedding</strong> (Chapter on embeddings), one row per WordPiece;</li><li>a <strong>segment embedding</strong>: \(E_A\) for every token of sentence A (including <code>[CLS]</code> and the first <code>[SEP]</code>), \(E_B\) for sentence B;</li><li>a <strong>position embedding</strong> \(E_0, E_1, \dots\), one learned vector per position, up to 512.</li></ol>
+  <p>Compose the paper’s own example from Figure 2:</p>
+  <div class="widget" data-widget="fig2Composer"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For token i with WordPiece id \(t_i\), segment \(s_i \in \{A, B\}\) and position \(i\):</p>
+  \[ E_i = E_{\text{tok}}[t_i] + E_{\text{seg}}[s_i] + E_{\text{pos}}[i], \qquad x_i = \mathrm{Dropout}\big(\mathrm{LN}(E_i)\big). \]
+  <p>All three tables are learned. The code then normalises the sum (LN) and applies dropout before the first layer.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“For a given token, its input representation is constructed by summing the corresponding token, segment, and position embeddings” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>. Figure 2’s caption repeats it <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Fig. 2</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>embedding_postprocessor</code> adds <code>token_type_embeddings</code> (the segments) and <code>position_embeddings</code> (a learned table of <code>max_position_embeddings</code> = 512 rows), then calls <code>layer_norm_and_dropout</code> <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L428">modeling.py L428–521</a>. Positions are learned, unlike the sine waves of the original Transformer. That is why, in pre-training, the last 10% of steps use length 512 “to learn the positional embeddings” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Figure 2, which segment embedding does the first [SEP] get?", "o": ["E_A", "E_B", "none"], "a": 0, "e": "[CLS], sentence A and its [SEP] are all segment A.", "h": "Count the E_A boxes in the figure."},
+    {"q": "Why add position embeddings at all?", "o": ["To make vectors longer", "Self-attention by itself cannot tell where a token stands", "To separate sentences"], "a": 1, "e": "Without them, “dog bites man” and “man bites dog” would look alike to attention.", "h": "Shuffle the tokens: does attention notice?"},
+    {"q": "How many rows does BERT’s position table have?", "o": ["128", "512", "30,522"], "a": 1, "e": "max_position_embeddings = 512: BERT cannot read longer sequences.", "h": "The maximum sequence length."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-outputs" data-title="The outputs: C for the sequence, T_i for each token" data-part="Part IV · The BERT model">
+  <header>
+    <div class="kicker">The BERT model</div>
+    <h2 class="title">The outputs: C for the sequence, T_i for each token</h2>
+    <p class="lede">BERT returns one vector per input token. The paper calls the [CLS] vector C and the others T_i. Classification reads C; token tasks read the T_i.</p>
+  </header>
+  <p>The encoder returns one H-number vector per input token. The paper names them <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>: \(C \in \mathbb R^H\), the final vector of <code>[CLS]</code>, and \(T_i \in \mathbb R^H\), the final vector of the i-th token. Since <code>[CLS]</code> attends to every token in every layer, \(C\) can summarise the whole sequence; it is what sentence-level tasks read. Token-level tasks (answer spans, tagging) read the \(T_i\).</p>
+  <div class="widget" data-widget="outputs"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In the code, the “pooler” passes the [CLS] vector through one more dense layer with tanh, <code>pooled_output = dense(first_token_tensor, hidden_size, activation=tanh)</code> <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py#L224">modeling.py L224–232</a>. This pooled vector is what the next-sentence and classification heads actually read; the paper’s \(C\) glosses over this detail.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Footnote 6 warns: “The vector C is not a meaningful sentence representation without fine-tuning, since it was trained with NSP” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 6</a>. Later work fixed exactly this (Sentence-BERT, <a href="../sentence_bert/">lesson 20</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For deciding whether a review is positive, which output does BERT read?", "o": ["C, the vector of [CLS]", "T₁ only", "The [SEP] vector"], "a": 0, "e": "Sentence-level classification reads C (through the pooler).", "h": "“Aggregate sequence representation”."},
+    {"q": "Can C be used as a good sentence embedding straight after pre-training?", "o": ["Yes, it is designed for that", "No: footnote 6 says it is not meaningful without fine-tuning"], "a": 1, "e": "It was only trained for NSP.", "h": "Footnote 6."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mlm" data-title="Task 1: the masked language model" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">Task 1: the masked language model</h2>
+    <p class="lede">Hide 15% of the word pieces and ask the model to recover them from everything that is left, on both sides. This is a fill-in-the-blank test, the Cloze task.</p>
+  </header>
+  <p>BERT’s first pre-training task is a fill-in-the-blank game. Take a sequence, hide some tokens by replacing them with <code>[MASK]</code>, and train the model to predict the original token at each hidden position. Because the answers are gone from the input, every token may attend to every other token, left and right, without anything leaking (<a href="#ch-seeitself">Chapter 21</a>). The paper calls this a <strong>masked language model</strong> (MLM), “although it is often referred to as a Cloze task” (Taylor, 1953) <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>. Play the game yourself, then let the toy BERT play it:</p>
+  <div class="widget" data-widget="clozeGame"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“In all of our experiments, we mask 15% of all WordPiece tokens in each sequence at random. In contrast to denoising auto-encoders (Vincent et al., 2008), we only predict the masked words rather than reconstructing the entire input” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Let \(\mathcal M\) be the set of chosen positions in a sequence, \(\tilde x\) the corrupted input and \(x_i\) the original token at position \(i\). With \(T_i\) the encoder’s final vector at \(i\), the MLM loss is the mean cross-entropy over the chosen positions only:</p>
+  \[ \mathcal L_{\text{MLM}} = -\frac{1}{|\mathcal M|} \sum_{i \in \mathcal M} \log P\big(x_i \mid \tilde x\big), \qquad P(\cdot \mid \tilde x) = \mathrm{softmax}\big(\text{output layer}(T_i)\big) \text{ over the 30,522 word pieces}. \]
+  </div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A child who learns words by filling gaps in sentences must use both what came before and what comes after the gap. “The ___ barked at the postman” is easy only because of “barked”.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which positions contribute to the MLM loss?", "o": ["All positions", "Only the chosen 15%", "Only [CLS]"], "a": 1, "e": "“We only predict the masked words rather than reconstructing the entire input”.", "h": "Contrast with denoising auto-encoders."},
+    {"q": "Why can MLM use a bidirectional encoder when a normal language model cannot?", "o": ["The tokens to be predicted are removed from the input, so there is nothing to leak", "MLM uses fewer layers", "MLM reads right to left"], "a": 0, "e": "The answer at a masked position is not in the input, so looking everywhere is fair.", "h": "What would “seeing itself” mean here?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mlmhead" data-title="The MLM output layer" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">The MLM output layer</h2>
+    <p class="lede">At each masked position, BERT’s final vector goes through a small transform and is then compared, by dot product, with every row of the input embedding table. The output layer reuses the input embeddings.</p>
+  </header>
+  <p>How does a 768-number vector become a probability for each of 30,522 word pieces? The code does it in three steps at every masked position <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_pretraining.py#L240">run_pretraining.py L240–282</a>:</p>
+  <ol><li>a dense layer of size H with GELU, followed by LayerNorm (the “transform”);</li><li>a dot product with <em>every row of the token embedding table</em>, so the score for word piece w is high when the transformed vector points like w’s input embedding;</li><li>plus one bias per word piece, then softmax.</li></ol>
+  <p>Step 2 reuses the input embeddings as output weights (“tying”), which saves 23 million parameters in BERT-Base. Watch the toy model score every token of its vocabulary at a masked position:</p>
+  <div class="widget" data-widget="mlmHead"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For a masked position with final vector \(T_i\):</p>
+  \[ h_i = \mathrm{LN}\big(\mathrm{GELU}(T_i W_t + b_t)\big), \qquad z_i = h_i\, E_{\text{tok}}^\top + b_{\text{out}}, \qquad P(w \mid \tilde x) = \mathrm{softmax}(z_i)_w . \]
+  <p>\(E_{\text{tok}} \in \mathbb R^{V\times H}\) is the input token embedding table, \(z_i \in \mathbb R^V\) holds one score per word piece. The loss uses only the chosen positions; the code gathers them with <code>gather_indexes</code> and weights padding slots by 0.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>“The output weights are the same as the input embeddings, but there is an output-only bias for each token” (comment in <code>get_masked_lm_output</code>). The transform layer “is not used after pre-training” <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_pretraining.py#L240">run_pretraining.py L240–282</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In BERT-Base, the MLM output layer compares the transformed vector with how many embedding rows?", "o": ["768", "30,522", "512"], "a": 1, "e": "One score per word piece of the vocabulary.", "h": "V."},
+    {"q": "What is shared between the input and the MLM output?", "o": ["The token embedding table", "The position table", "Nothing"], "a": 0, "e": "z = h · E_tokᵀ + b: the same matrix that embeds tokens scores them at the output.", "h": "“The output weights are the same as the input embeddings”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-8010" data-title="The mismatch, and the 80/10/10 rule" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">The mismatch, and the 80/10/10 rule</h2>
+    <p class="lede">[MASK] never appears in real tasks, so BERT does not always use it: of the chosen 15%, 80% become [MASK], 10% a random token and 10% stay unchanged.</p>
+  </header>
+  <p>MLM has a catch. The token <code>[MASK]</code> appears in every pre-training sequence but never in a real task, so pre-training and fine-tuning see different kinds of input: a <strong>mismatch</strong> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>. If the model learned “only positions showing [MASK] matter”, its vectors for ordinary tokens might be lazy.</p>
+  <p>The fix: the generator first chooses 15% of positions to predict. Then, for each chosen position independently <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>:</p>
+  <ul><li>80% of the time, replace it with <code>[MASK]</code>;</li><li>10% of the time, replace it with a random token;</li><li>10% of the time, leave it unchanged.</li></ul>
+  <p>In every case the model must predict the original. Now it cannot know which tokens it will be asked about, or which visible tokens are fakes, so it has to build a good vector for every token. Run the procedure many times and check the statistics:</p>
+  <div class="widget" data-widget="maskSim"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s illustration <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.1</a>, for “my dog is hairy” with the 4th token chosen: 80% “my dog is [MASK]”, 10% “my dog is apple”, 10% “my dog is hairy”. Keeping the word “bias[es] the representation towards the actual observed word”. And “because random replacement only occurs for 1.5% of all tokens (i.e., 10% of 15%), this does not seem to harm the model’s language understanding capability” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.1</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>create_masked_lm_predictions</code>: <code>if rng.random() &lt; 0.8</code> → "[MASK]"; else <code>if rng.random() &lt; 0.5</code> → keep; else → a random vocabulary word <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py#L342">create_pretraining_data.py L342–415</a>. It never chooses <code>[CLS]</code> or <code>[SEP]</code>, picks exactly <code>round(15% × length)</code> positions (at least 1, at most <code>max_predictions_per_seq</code>, 20 for length 128), and does all this once, offline, when writing the training files; with <code>dupe_factor</code> = 10 every document is masked 10 different ways.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What share of all tokens ends up as a random replacement?", "o": ["10%", "1.5%", "15%"], "a": 1, "e": "10% of the 15% chosen.", "h": "Multiply."},
+    {"q": "A chosen token was left unchanged. Does it count in the loss?", "o": ["Yes: the model must still predict it", "No, nothing was hidden"], "a": 0, "e": "All chosen positions are predicted, whatever happened to them.", "h": "“T_i will be used to predict the original token” in all three cases."},
+    {"q": "Why not always use [MASK]?", "o": ["[MASK] is too expensive", "[MASK] never appears at fine-tuning time; the model must make useful vectors for real tokens too", "It would make training slower"], "a": 1, "e": "This is the pre-training / fine-tuning mismatch.", "h": "§3.1, “a mismatch”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mlmcost" data-title="The price: only 15% of tokens teach" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">The price: only 15% of tokens teach</h2>
+    <p class="lede">A left-to-right model learns from every token; MLM learns from 15% of them. The paper shows MLM converges a little more slowly, but overtakes almost at once.</p>
+  </header>
+  <p>A left-to-right language model gets one training signal per token. MLM gets one per <em>chosen</em> token, 15% of them, so each sequence teaches it less. The paper notes that this “suggests that more pre-training steps may be required for the model to converge” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.1</a>. Count the signals:</p>
+  <div class="widget" data-widget="signalCount"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Appendix C.1 measures it: “The MLM model does converge slightly slower than the LTR model. However, in terms of absolute accuracy the MLM model begins to outperform the LTR model almost immediately” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. C.1</a>. The curve is in <a href="#ch-steps">Chapter 49</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A batch has 256 sequences of 512 tokens. About how many MLM predictions does it contain?", "o": ["131,072", "about 19,660", "512"], "a": 1, "e": "15% of 256 × 512 = 131,072 tokens ≈ 19,660 (the code caps at max_predictions_per_seq per sequence).", "h": "0.15 × 131,072."},
+    {"q": "Does the slower learning per token make MLM worse in the end?", "o": ["No; it soon outperforms the left-to-right model", "Yes, always"], "a": 0, "e": "Appendix C.1 and Figure 5.", "h": "“Begins to outperform … almost immediately”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-nsp" data-title="Task 2: next sentence prediction" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">Task 2: next sentence prediction</h2>
+    <p class="lede">Half the time sentence B really follows sentence A, half the time it is a random sentence from elsewhere. BERT learns to tell which, from C.</p>
+  </header>
+  <p>Language modelling teaches about words, but many tasks (question answering, inference) are about how two sentences relate. So BERT has a second task: <strong>next sentence prediction</strong> (NSP) <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>. For each training pair, 50% of the time B is the real next text after A (label <code>IsNext</code>), and 50% of the time B is taken from another document (<code>NotNext</code>). The model reads C, the [CLS] vector, and outputs one of the two labels. Build pairs and ask the toy BERT:</p>
+  <div class="widget" data-widget="nspBuilder"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s examples <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.1</a>: “[CLS] the man went to [MASK] store [SEP] he bought a gallon [MASK] milk [SEP]” → IsNext; “[CLS] the man [MASK] to the store [SEP] penguin [MASK] are flight ##less birds [SEP]” → NotNext. Notice that MLM masking is applied to the same pairs: the two tasks are trained together. The final model is 97%–98% accurate on NSP <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 5</a>, and <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.1</a> shows that NSP helps QNLI, MNLI and SQuAD.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>NSP is a two-way classification from the pooled [CLS] vector \(\tilde C = \tanh(C W_p + b_p)\):</p>
+  \[ P(\text{IsNext}, \text{NotNext}) = \mathrm{softmax}\big(\tilde C\, W_{\text{nsp}}^\top + b_{\text{nsp}}\big), \quad W_{\text{nsp}} \in \mathbb R^{2 \times H}, \qquad \mathcal L_{\text{NSP}} = -\log P(\text{correct label}). \]
+  <p>The total pre-training loss is the sum \(\mathcal L = \mathcal L_{\text{MLM}} + \mathcal L_{\text{NSP}}\): “the sum of the mean masked LM likelihood and the mean next sentence prediction likelihood” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>get_next_sentence_output</code>: “0 is ‘next sentence’ and 1 is ‘random sentence’”, weights of shape [2, hidden_size] <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_pretraining.py#L285">run_pretraining.py L285–305</a>; <code>total_loss = masked_lm_loss + next_sentence_loss</code> <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_pretraining.py#L148">L148</a>. The data generator picks a random split point in a chunk of sentences; for NotNext it fetches text from another random document and puts the unused sentences back <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py#L271">create_pretraining_data.py L253–295</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What fraction of pre-training pairs are labelled IsNext?", "o": ["50%", "15%", "80%"], "a": 0, "e": "“50% of the time B is the actual next sentence”.", "h": "Balanced classes."},
+    {"q": "Which vector does the NSP classifier read?", "o": ["T₁", "C (through the pooler)", "the last [SEP]"], "a": 1, "e": "Figure 1: NSP sits on top of C.", "h": "[CLS]."},
+    {"q": "The paper’s NotNext example pairs a sentence about a store with…", "o": ["another sentence about the store", "a sentence about penguins", "an empty sentence"], "a": 1, "e": "“penguin [MASK] are flight ##less birds”, from an unrelated document.", "h": "Appendix A.1."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-data" data-title="The data: books and Wikipedia, as documents" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">The data: books and Wikipedia, as documents</h2>
+    <p class="lede">800 million words of books and 2,500 million words of Wikipedia, kept as whole documents so that long contiguous passages, and real next sentences, exist.</p>
+  </header>
+  <p>BERT is pre-trained on two corpora <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>: the <strong>BooksCorpus</strong> (800M words of unpublished books) and <strong>English Wikipedia</strong> (2,500M words), of which only the text passages are kept, without lists, tables and headers. Together, 3.3 billion words.</p>
+  <p>A detail matters: the corpus must be made of whole <em>documents</em>, not a shuffled pile of sentences such as the Billion Word Benchmark, “in order to extract long contiguous sequences” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>. Both pre-training tasks need it: real next sentences only exist inside documents, and long spans are needed to fill 512 tokens. Follow the code’s pipeline from documents to training examples:</p>
+  <div class="widget" data-widget="pipeline"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>create_training_instances</code> reads documents (blank lines separate them), tokenises them, and for each document <code>dupe_factor</code> = 10 times calls <code>create_instances_from_document</code>, which collects sentences until a target length, cuts the chunk into A and B, builds NotNext pairs from other documents, and masks <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py#L179">create_pretraining_data.py L179–340</a>. 10% of the time (<code>short_seq_prob</code> = 0.1) the target length is shorter, so that the model also sees short inputs <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py#L232">L232–241</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many words do the two corpora hold together?", "o": ["800 million", "3.3 billion", "30,000"], "a": 1, "e": "800M + 2,500M.", "h": "Add them."},
+    {"q": "Why not use a shuffled sentence-level corpus?", "o": ["NSP needs real next sentences and pre-training needs long contiguous text", "It is too large", "It has no vocabulary"], "a": 0, "e": "§3.1: “It is critical to use a document-level corpus”.", "h": "Where does “the next sentence” come from?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-recipe" data-title="The pre-training budget" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">The pre-training budget</h2>
+    <p class="lede">256 sequences of 512 tokens per step, a million steps, about 40 passes over 3.3 billion words, on 16 or 64 TPU chips for four days each.</p>
+  </header>
+  <p>The scale of pre-training <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>:</p>
+  <ul><li>Batch: 256 sequences × 512 tokens = 128,000 tokens per step (the paper rounds 131,072 down).</li><li>1,000,000 steps, “approximately 40 epochs over the 3.3 billion word corpus”.</li><li>Sequences of length 128 for the first 90% of steps, then 512 for the last 10%, because “attention is quadratic to the sequence length” and the long steps are needed “to learn the positional embeddings”.</li><li>BERT-Base: 4 Cloud TPUs in Pod configuration (16 TPU chips). BERT-Large: 16 Cloud TPUs (64 chips). Each pre-training took 4 days.</li></ul>
+  <p>Recompute the numbers and see why the 128/512 schedule saves so much:</p>
+  <div class="widget" data-widget="costCalc"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>By contrast, fine-tuning is cheap: “All of the results in the paper can be replicated in at most 1 hour on a single Cloud TPU, or a few hours on a GPU, starting from the exact same pre-trained model” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "About how many tokens does pre-training process in total (1M steps × 128,000 tokens)?", "o": ["3.3 billion", "about 128 billion", "1 million"], "a": 1, "e": "1,000,000 × 128,000 = 1.28 × 10¹¹, about 40 times the 3.3B-word corpus (word pieces are a bit more numerous than words).", "h": "That is where “40 epochs” comes from."},
+    {"q": "Why train mostly at length 128?", "o": ["Attention cost grows with the square of the length, so 512-token steps are far more expensive", "Long sequences do not exist", "The position table has 128 rows"], "a": 0, "e": "Quadratic attention; the last 10% at 512 teach the later position embeddings.", "h": "App. A.2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-optim" data-title="The optimiser: Adam with weight decay, warmup and decay" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">The optimiser: Adam with weight decay, warmup and decay</h2>
+    <p class="lede">Adam at learning rate 10⁻⁴ with β₁ 0.9, β₂ 0.999 and weight decay 0.01; the rate rises over 10,000 steps, then falls linearly to zero. Dropout 0.1 everywhere.</p>
+  </header>
+  <p>The optimiser settings <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>: Adam with learning rate \(10^{-4}\), \(\beta_1 = 0.9\), \(\beta_2 = 0.999\), L2 weight decay 0.01, learning-rate <strong>warmup</strong> over the first 10,000 steps and <strong>linear decay</strong> after; dropout probability 0.1 on all layers; GELU activations. Shape the schedule:</p>
+  <div class="widget" data-widget="lrSchedule"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With peak rate \(\eta = 10^{-4}\), warmup \(w = 10{,}000\) and total \(S = 1{,}000{,}000\) steps, the code’s schedule at step \(s\) is</p>
+  \[ \eta_s = \begin{cases} \eta \cdot s / w & s \lt w \\ \eta \cdot (1 - s/S) & s \ge w. \end{cases} \]
+  <p>Each step of the code’s <code>AdamWeightDecayOptimizer</code>, for a weight \(\theta\) with clipped gradient \(g\):</p>
+  \[ m \leftarrow \beta_1 m + (1-\beta_1) g, \quad v \leftarrow \beta_2 v + (1-\beta_2) g^2, \quad \theta \leftarrow \theta - \eta_s \Big(\frac{m}{\sqrt v + \epsilon} + \lambda\, \theta\Big), \]
+  <p>with \(\lambda = 0.01\) and \(\epsilon = 10^{-6}\). The decay term \(\lambda\theta\) is added to the update directly (“decoupled”), not to the gradient, and it is skipped for LayerNorm parameters and biases.</p>
+  </div>
+  <p>Three details of the code are not in the paper, and the next widget lets you switch each on and off: <strong>no bias correction</strong> (standard Adam divides m and v by \(1-\beta^t\) early on; this one does not, and the warmup makes up for it), <strong>decoupled weight decay</strong> (now known as AdamW), and <strong>gradient clipping</strong> to a global norm of 1.0.</p>
+  <div class="widget" data-widget="adamw"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/optimization.py#L25">optimization.py L25–84</a> (schedule, <code>weight_decay_rate=0.01</code>, <code>epsilon=1e-6</code>, <code>exclude_from_weight_decay=["LayerNorm", "layer_norm", "bias"]</code>, <code>clip_by_global_norm(grads, clip_norm=1.0)</code>) and <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/optimization.py#L108">L108–157</a> (the update, with the comment that adding the square of the weights to the loss “is *not* the correct way of using L2 regularization/weight decay with Adam”). The flag defaults in <code>run_pretraining.py</code> (learning rate 5e-5, 100,000 steps) are examples; the paper’s run used 1e-4 and 1M steps.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "At step 5,000 of the paper’s schedule, the learning rate is…", "o": ["5 × 10⁻⁵", "10⁻⁴", "0"], "a": 0, "e": "Halfway through the 10,000-step warmup: 10⁻⁴ × 0.5.", "h": "Linear warmup."},
+    {"q": "Which parameters get no weight decay in the code?", "o": ["The embeddings", "LayerNorm parameters and biases", "All of them"], "a": 1, "e": "exclude_from_weight_decay = [\"LayerNorm\", \"layer_norm\", \"bias\"].", "h": "optimization.py L64."},
+    {"q": "What happens to a gradient whose global norm (over all weights) is 4?", "o": ["It is ignored", "It is scaled down by 4, to norm 1", "It is doubled"], "a": 1, "e": "clip_by_global_norm rescales to norm 1.0 when larger.", "h": "clip_norm = 1.0."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-livepretrain" data-title="Pre-train a tiny BERT yourself" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">Pre-train a tiny BERT yourself</h2>
+    <p class="lede">A toy BERT with two layers starts from random numbers and learns Tiny World by masked language modelling and next sentence prediction, live in this page.</p>
+  </header>
+  <p>Time to run the whole recipe. The book’s <strong>Tiny World</strong> is a made-up corpus of short documents: some about one of five animals (what sound it makes, what it eats, where it sleeps, how it moves, who likes or feeds it), others about a person’s day, sentence by sentence: how each thing was (“the film was lovely”, “the food was nasty”) and how the person felt about it (“tom was happy”, “tom was upset”). Its WordPiece vocabulary has 97 entries. The toy BERT has L = 2, H = 32, A = 4 and about 32,000 parameters, and is trained exactly as the code trains BERT: MLM with the 80/10/10 rule, NSP with 50/50 pairs, the summed loss, AdamW with warmup and linear decay, dropout 0.1. Press start and watch the losses fall and the model’s guesses improve:</p>
+  <div class="widget" data-widget="livePretrain"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Everything here is a toy. Tiny World is a few dozen sentence templates, not 3.3 billion words, and the toy is about 3,400 times smaller than BERT-Base. Two settings differ from the paper’s, because a model this small needs them: a larger learning rate (2 × 10⁻³, against 10⁻⁴), and larger random starting weights (standard deviation 0.1, against the code’s 0.02). With only 32 numbers per vector, weights of size 0.02 make every attention score almost exactly zero, so every token attends evenly to all the others and training stalls for thousands of steps before any head learns where to look. A live run of a few thousand steps learns Tiny World’s grammar first (which kind of word can come next); facts such as “dogs eat bones” arrive only after many more steps, which is why the stored toy of the next chapter trained for 30,000 steps.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the toy’s NSP accuracy start at, before training?", "o": ["About 50%, chance", "0%", "97%"], "a": 0, "e": "With balanced IsNext/NotNext labels, guessing gives 50%.", "h": "Two balanced classes."},
+    {"q": "Why does the MLM loss start near ln(97) ≈ 4.6?", "o": ["It is a coincidence", "An untrained model spreads probability almost evenly over the 97 tokens", "Because of dropout"], "a": 1, "e": "−log(1/97) = ln 97 ≈ 4.57.", "h": "Uniform guessing over V tokens."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toylook" data-title="What the toy learned" data-part="Part V · Pre-training">
+  <header>
+    <div class="kicker">Pre-training</div>
+    <h2 class="title">What the toy learned</h2>
+    <p class="lede">Open up the stored, fully pre-trained toy: its fill-in guesses, its next-sentence judgments, its attention heads and its word neighbourhoods.</p>
+  </header>
+  <p>The book also ships a toy BERT pre-trained offline with the same recipe for much longer (30,000 steps of 16 pairs). Ask it anything Tiny World can express. Type a sentence with <code>[MASK]</code> in it, or pairs of sentences:</p>
+  <div class="widget" data-widget="toyProbe"></div>
+  <p>Its attention heads have learned habits, and its token embeddings have organised themselves. Nobody told it that “tasty” and “lovely” are alike, or that “bone” belongs with “dog”:</p>
+  <div class="widget" data-widget="toyHeads"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Toy model, toy numbers. On held-out Tiny World text with every chosen token replaced by [MASK], the stored toy recovers the original about 81% of the time (perplexity 1.51), and gets NSP right 81% of the time; about 29% of the random partners happen to come from a document on the same topic (two days, or two stories about the same animal), so even a perfect model could not reach 100%. The paper’s final BERT gets NSP 97%–98% right on real text <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 5</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Who told the toy that “tasty” and “lovely” are similar?", "o": ["The book’s author, by hand", "Nobody: they occur in similar contexts, so MLM pushes their vectors together", "The fine-tuning data"], "a": 1, "e": "Distributional learning: words with similar neighbours get similar vectors.", "h": "What did the model see during pre-training?"},
+    {"q": "Why can even a perfect model not score 100% on the toy’s NSP test?", "o": ["The toy is too small", "Some random partners happen to fit the first sentence anyway", "NSP is only trained half the time"], "a": 1, "e": "A random partner from another document on the same topic can read like a true continuation, but its label is still NotNext.", "h": "Look at what a “random” second sentence can be."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-fourtasks" data-title="One model, four input/output shapes" data-part="Part VI · Fine-tuning">
+  <header>
+    <div class="kicker">Fine-tuning</div>
+    <h2 class="title">One model, four input/output shapes</h2>
+    <p class="lede">Pairs and single sentences go in through the same packed format; sentence labels come out of C, token labels out of the T_i. This is the paper’s Figure 4.</p>
+  </header>
+  <p>Fine-tuning is “straightforward since the self-attention mechanism in the Transformer allows BERT to model many downstream tasks … by swapping out the appropriate inputs and outputs” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.2</a>. At the input, the pre-training pair (A, B) stands for any pair a task needs: two sentences in paraphrasing, hypothesis–premise pairs in entailment, question–passage pairs in question answering, or a single text with an empty B in classification and tagging. At the output, token vectors feed a token-level layer and C feeds a classifier <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.2</a>. Explore the four panels of Figure 4:</p>
+  <div class="widget" data-widget="fig4"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>BERT also replaces an older habit: tasks with text pairs used to encode each text separately and then apply “bidirectional cross attention” between them. Packing both texts into one sequence lets self-attention do both jobs at once, because every token of A attends to every token of B in every layer <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which panel of Figure 4 reads the T_i rather than C?", "o": ["Sentence-pair classification", "Single-sentence classification", "Question answering and single-sentence tagging"], "a": 2, "e": "(c) and (d) are token-level tasks; (a) and (b) are sequence-level.", "h": "Appendix A.5."},
+    {"q": "For a single-sentence task, what is sentence B?", "o": ["Empty: “a degenerate text-∅ pair”", "A copy of sentence A", "A random sentence"], "a": 0, "e": "§3.2, case (4).", "h": "Degenerate pair."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ftcls" data-title="Classification: one new matrix" data-part="Part VI · Fine-tuning">
+  <header>
+    <div class="kicker">Fine-tuning</div>
+    <h2 class="title">Classification: one new matrix</h2>
+    <p class="lede">For a task with K labels, the only new parameters are a K × H matrix W. The label probabilities are softmax(C Wᵀ), and the loss is the usual cross-entropy.</p>
+  </header>
+  <p>For classification tasks, the paper adds exactly one new piece <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a>: a weight matrix \(W \in \mathbb R^{K \times H}\), where K is the number of labels. Each row of W is a “prototype” for one label; the score of a label is the dot product of its row with C.</p>
+  <div class="widget" data-widget="clsHead"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ P(\text{label } k \mid \text{input}) = \mathrm{softmax}\big(C\, W^\top\big)_k, \qquad \mathcal L = -\log P(\text{correct label}) . \]
+  <p>\(C \in \mathbb R^H\) is the final [CLS] vector (in the code, the tanh pooler’s output with dropout 0.1), \(W^\top\) is W transposed, so \(C W^\top\) is a list of K scores. For BERT-Base and 3 labels (MNLI), W has 3 × 768 = 2,304 numbers, against 110 million pre-trained ones.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>create_model</code> in <code>run_classifier.py</code>: <code>output_weights</code> of shape [num_labels, hidden_size], a bias, dropout with keep_prob 0.9 on the pooled output, logits, log-softmax, and the mean negative log-likelihood <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_classifier.py#L574">run_classifier.py L574–616</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For BERT-Large on a 2-label task, how many new weights does the classification layer add (without bias)?", "o": ["2", "2,048", "340 million"], "a": 1, "e": "K × H = 2 × 1024.", "h": "W ∈ ℝ^{K×H}."},
+    {"q": "During fine-tuning, which weights are updated?", "o": ["Only W", "W and all of BERT’s pre-trained weights", "Only BERT’s weights"], "a": 1, "e": "All parameters are fine-tuned end to end.", "h": "§3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-livefine" data-title="Fine-tune it yourself: pre-trained versus from scratch" data-part="Part VI · Fine-tuning">
+  <header>
+    <div class="kicker">Fine-tuning</div>
+    <h2 class="title">Fine-tune it yourself: pre-trained versus from scratch</h2>
+    <p class="lede">Teach the toy BERT to tell happy reviews from unhappy ones using only 64 labelled examples, then test it on adjectives it was never shown a label for.</p>
+  </header>
+  <p>Here is the whole point of the paper in one experiment you can run. The task: is a Tiny World review, such as “the film was lovely .”, positive or negative? The 64 labelled training reviews use only three positive adjectives (good, great, lovely) and three negative ones (bad, awful, dull). The test reviews use six <em>other</em> adjectives (nice, fun, tasty; nasty, boring, poor) that never appear with a label.</p>
+  <p>A model trained from scratch can only memorise which of the six training adjectives are good. A pre-trained model has read, during pre-training, sentences like “ann was happy because the park was fun”, so it already places “fun” near “lovely”. Fine-tune both and compare:</p>
+  <div class="widget" data-widget="liveFinetune"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Toy experiment. Small numbers of examples and steps make individual runs noisy; change the seed and run again to see the spread. Offline, over 3 seeds each, the stored toy BERT reaches 100% on the unseen adjectives and a model trained from scratch 55% (chance is 50%). These are toy numbers, not the paper’s. The toy QA task tells the same story more softly: with 150 labelled questions the pre-trained toy reaches about 46 F1 and one trained from scratch about 35; with 600 labelled questions the from-scratch toy catches up, because Tiny World’s questions are easy to learn from enough examples. Pre-training matters most when labels are few.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can a from-scratch model not classify “the game was boring .”?", "o": ["It has never seen “boring” with a label and has no prior knowledge of it", "“boring” is not in its vocabulary", "It has too few layers"], "a": 0, "e": "Its embedding for “boring” is still random; only pre-training gives it meaning.", "h": "Where would knowledge about “boring” come from?"},
+    {"q": "Where did the pre-trained toy learn that “boring” is negative?", "o": ["From the fine-tuning set", "From pre-training sentences such as “tom was upset because the book was boring”", "From the [CLS] token"], "a": 1, "e": "Masked-LM training made “boring” predictable from “upset” and vice versa.", "h": "Tiny World’s day stories."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-hyper" data-title="Fine-tuning hyperparameters" data-part="Part VI · Fine-tuning">
+  <header>
+    <div class="kicker">Fine-tuning</div>
+    <h2 class="title">Fine-tuning hyperparameters</h2>
+    <p class="lede">Keep everything from pre-training except batch size, learning rate and number of epochs, and search a small grid on the Dev set. Small datasets are touchy.</p>
+  </header>
+  <p>Fine-tuning keeps almost all pre-training settings, dropout 0.1 included, and changes three <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.3</a>. A range that “work[s] well across all tasks”:</p>
+  <ul><li>batch size: 16, 32;</li><li>learning rate (Adam): 5e-5, 3e-5, 2e-5;</li><li>number of epochs: 2, 3, 4.</li></ul>
+  <p>That is 18 combinations; since fine-tuning is fast, the paper suggests trying them all and keeping the best on the Dev set. Large datasets (100k+ labelled examples) were “far less sensitive” to the choice than small ones <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.3</a>. Run a small grid on the toy (the toy uses larger learning rates, as before):</p>
+  <div class="widget" data-widget="gridSearch"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>For GLUE the paper used batch size 32 and 3 epochs, and picked the best learning rate among 5e-5, 4e-5, 3e-5 and 2e-5 on Dev <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a>. For BERT-Large, fine-tuning “was sometimes unstable on small datasets”, so they ran several random restarts (different data shuffling and classifier initialisation, same pre-trained checkpoint) and kept the best on Dev <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a>. SQuAD v1.1: 3 epochs, 5e-5, batch 32 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.2</a>; SQuAD v2.0: 2 epochs, 5e-5, batch 48 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.3</a>; SWAG: 3 epochs, 2e-5, batch 16 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many combinations does the Appendix A.3 grid have?", "o": ["8", "18", "27"], "a": 1, "e": "2 batch sizes × 3 learning rates × 3 epoch counts.", "h": "Multiply."},
+    {"q": "What is a “random restart” in §4.1?", "o": ["Fine-tuning again from the same pre-trained weights with a different shuffle and classifier initialisation", "Pre-training again from scratch", "Restarting the computer"], "a": 0, "e": "Only fine-tuning randomness changes.", "h": "Same pre-trained checkpoint."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-glue" data-title="GLUE: eight tasks, Table 1" data-part="Part VI · Fine-tuning">
+  <header>
+    <div class="kicker">Fine-tuning</div>
+    <h2 class="title">GLUE: eight tasks, Table 1</h2>
+    <p class="lede">On the GLUE benchmark’s test server, BERT-Base beats every earlier system on every task, and BERT-Large adds more, most on the smallest datasets.</p>
+  </header>
+  <p><strong>GLUE</strong>, the General Language Understanding Evaluation, collects nine tasks <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. B.1</a>; the paper reports eight (it excludes WNLI, on which every submitted system did worse than always predicting the majority class):</p>
+  <ul><li><strong>MNLI</strong> (392k training pairs): does sentence 2 follow from, contradict, or neither, sentence 1? Matched (m) and mismatched (mm) test domains.</li><li><strong>QQP</strong> (363k): are two Quora questions the same question? F1.</li><li><strong>QNLI</strong> (108k): does a sentence contain the answer to a question?</li><li><strong>SST-2</strong> (67k): is a movie-review sentence positive?</li><li><strong>CoLA</strong> (8.5k): is a sentence grammatically acceptable? Matthews correlation.</li><li><strong>STS-B</strong> (5.7k): how similar in meaning are two sentences, 1–5? Spearman correlation.</li><li><strong>MRPC</strong> (3.5k): are two news sentences paraphrases? F1.</li><li><strong>RTE</strong> (2.5k): entailment, like MNLI but small.</li></ul>
+  <p>Explore Table 1. Pick a task to sort by, or show the improvement of each system over the previous best:</p>
+  <div class="widget" data-widget="glueTable"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Both BERT-Base and BERT-Large outperform all systems on all tasks by a substantial margin, obtaining 4.5% and 7.0% respective average accuracy improvement over the prior state of the art” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a>. On MNLI, +4.6% absolute. On the official leaderboard, BERT-Large scored 80.5 against OpenAI GPT’s 72.8 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a>. And BERT-Large beats BERT-Base everywhere, “especially” on tasks “with very little training data” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The “Average” column is not the official GLUE score: it leaves out WNLI <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Table 1</a>. BERT and GPT rows are single models, each fine-tuned on a single task. The paper’s fn 14 notes that multitask fine-tuning (e.g. RTE with MNLI) could push results further.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On which GLUE task does BERT-Large gain most over OpenAI GPT?", "o": ["SST-2", "CoLA (+15.1) and RTE (+14.1)", "QQP"], "a": 1, "e": "60.5 vs 45.4 and 70.1 vs 56.0. Both are small datasets.", "h": "Use the “gain over GPT” view."},
+    {"q": "Why is the GLUE score (80.5) different from Table 1’s average (82.1)?", "o": ["The official score includes WNLI (and averages differently); Table 1’s average excludes WNLI", "Table 1 is on Dev", "It is a typo"], "a": 0, "e": "The caption says the Average excludes the problematic WNLI set.", "h": "Table 1 caption."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-squad" data-title="Question answering: start and end vectors (SQuAD v1.1)" data-part="Part VI · Fine-tuning">
+  <header>
+    <div class="kicker">Fine-tuning</div>
+    <h2 class="title">Question answering: start and end vectors (SQuAD v1.1)</h2>
+    <p class="lede">For each token of the paragraph, a dot product with a start vector S and with an end vector E. Softmax gives where the answer starts and ends; the best span maximises S·T_i + E·T_j.</p>
+  </header>
+  <p><strong>SQuAD v1.1</strong> has 100k crowd-sourced questions, each about a Wikipedia passage that contains the answer <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.2</a>. The question is sentence A and the passage sentence B. The only new parameters are two vectors, a <strong>start vector</strong> \(S \in \mathbb R^H\) and an <strong>end vector</strong> \(E \in \mathbb R^H\) <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.2</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The probability that token i of the passage starts the answer:</p>
+  \[ P^{\text{start}}_i = \frac{e^{S \cdot T_i}}{\sum_j e^{S \cdot T_j}}, \]
+  <p>with the sum over the passage’s tokens; \(P^{\text{end}}_j\) is the same with \(E\). A candidate span from \(i\) to \(j\) scores</p>
+  \[ \text{score}(i, j) = S \cdot T_i + E \cdot T_j, \qquad j \ge i, \]
+  <p>and the prediction is the highest-scoring span. Training maximises \(\log P^{\text{start}}_{\text{true start}} + \log P^{\text{end}}_{\text{true end}}\).</p>
+  </div>
+  <p>The book’s toy BERT was fine-tuned this way on Tiny World questions (who feeds, what does it eat, where does it sleep). Ask it a question, see the two probability curves and the span grid:</p>
+  <div class="widget" data-widget="spanScorer"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>run_squad.py</code> stores S and E as the two rows of <code>cls/squad/output_weights</code> [2, hidden_size] <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_squad.py#L550">run_squad.py L550–587</a> and averages the start and end losses <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_squad.py#L660">L660</a>. At prediction time it considers the 20 best starts and 20 best ends, drops spans with j &lt; i or longer than <code>max_answer_length</code> = 30 tokens <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_squad.py#L741">L741–830</a>. Passages longer than the 384-token window are read in overlapping windows with a stride of 128 tokens <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_squad.py#L67">L67–78</a>.</p></div>
+  <p>Table 2 compares BERT with the top of the SQuAD leaderboard on 10 December 2018 and with published systems:</p>
+  <div class="widget" data-widget="squadTable"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The best BERT system “outperforms the top leaderboard system by +1.5 F1 in ensembling and +1.3 F1 as a single system” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.2</a>. It first fine-tunes on TriviaQA, another QA dataset, as modest data augmentation; without it, BERT loses only 0.1–0.4 F1 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.2</a>. The ensemble is 7 systems with different pre-training checkpoints and fine-tuning seeds <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Table 2</a>. A footnote adds that the SQuAD model trains in about 30 minutes on one Cloud TPU to a Dev F1 of 91.0 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 7</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many new parameters does SQuAD fine-tuning add to BERT-Base (without biases)?", "o": ["768", "1,536", "110 million"], "a": 1, "e": "Two vectors of 768: S and E.", "h": "S and E."},
+    {"q": "Start logits (2, 0, 1) and end logits (0, 3, 1) over 3 tokens. Best span with j ≥ i?", "o": ["(0, 0)", "(0, 1)", "(1, 1)"], "a": 1, "e": "Score S·T_0 + E·T_1 = 2 + 3 = 5 is the maximum among valid spans.", "h": "Add a start logit to a later-or-equal end logit."},
+    {"q": "Did TriviaQA data make BERT win?", "o": ["No: without it BERT loses only 0.1–0.4 F1 and still beats all existing systems", "Yes, entirely"], "a": 0, "e": "§4.2.", "h": "“Without TriviaQA fine-tuning data…”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-squad2" data-title="When there is no answer (SQuAD v2.0)" data-part="Part VI · Fine-tuning">
+  <header>
+    <div class="kicker">Fine-tuning</div>
+    <h2 class="title">When there is no answer (SQuAD v2.0)</h2>
+    <p class="lede">SQuAD 2.0 adds unanswerable questions. BERT treats “no answer” as the span that starts and ends at [CLS], and answers only when a real span beats it by a threshold τ.</p>
+  </header>
+  <p><strong>SQuAD v2.0</strong> extends the task: some questions have no answer in the passage <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.3</a>. BERT handles this with almost no change. Unanswerable questions are trained as if the answer were the span starting and ending at <code>[CLS]</code>, position 0. At prediction time, compare</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ s_{\text{null}} = S \cdot C + E \cdot C, \qquad \hat s_{i,j} = \max_{j \ge i} \big(S \cdot T_i + E \cdot T_j\big), \]
+  <p>and predict the best real span only if \(\hat s_{i,j} > s_{\text{null}} + \tau\). The threshold \(\tau\) is chosen on the Dev set to maximise F1 <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.3</a>.</p>
+  </div>
+  <p>Move τ and watch answers turn into “no answer” on a toy Dev set:</p>
+  <div class="widget" data-widget="nullThreshold"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>SQuAD 2.0 fine-tuning: 2 epochs, learning rate 5e-5, batch size 48, no TriviaQA <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.3</a>. Result: Test F1 83.1, “a +5.1 F1 improvement over the previous best system” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Table 3</a>.</p></div>
+  <div class="widget" data-widget="squad2Table"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The threshold is the flag <code>null_score_diff_threshold</code> (default 0.0) <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_squad.py#L152">run_squad.py L152–154</a>, used as <code>score_diff = score_null - best_non_null.start_logit - best_non_null.end_logit</code>; predict “” if it exceeds the threshold <a class="cite" href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_squad.py#L905">L905–912</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does τ = +∞ do?", "o": ["Always answer", "Never answer (always predict no-answer)", "Nothing"], "a": 1, "e": "No real span can beat s_null by infinitely much.", "h": "Answer only if ŝ > s_null + τ."},
+    {"q": "Where does the “no answer” span start and end?", "o": ["At [CLS]", "At the last [SEP]", "At the first word"], "a": 0, "e": "Unanswerable questions are treated as an answer span at [CLS].", "h": "§4.3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-swag" data-title="Choosing an ending: SWAG" data-part="Part VI · Fine-tuning">
+  <header>
+    <div class="kicker">Fine-tuning</div>
+    <h2 class="title">Choosing an ending: SWAG</h2>
+    <p class="lede">Four candidate continuations, four packed inputs, one vector V that scores each C; softmax over the four picks the most plausible.</p>
+  </header>
+  <p><strong>SWAG</strong> (Situations With Adversarial Generations) has 113k examples <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.4</a>: a sentence describing a situation, and four possible continuations, only one plausible. BERT builds four input sequences, each “[CLS] sentence [SEP] continuation k [SEP]”. The only new parameter is one vector V; its dot product with each sequence’s C is that choice’s score, and softmax over the four turns scores into probabilities <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.4</a>. Try the format on Tiny World with the stored pre-trained toy, scoring with its NSP head as a stand-in for a fine-tuned V:</p>
+  <div class="widget" data-widget="swagScorer"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For the four inputs \(k = 1..4\) with [CLS] vectors \(C_k\):</p>
+  \[ P(\text{choice } k) = \frac{e^{V \cdot C_k}}{\sum_{k'=1}^{4} e^{V \cdot C_{k'}}}. \]
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Fine-tuning: 3 epochs, learning rate 2e-5, batch size 16. BERT-Large “outperforms the authors’ baseline ESIM+ELMo system by +27.1% and OpenAI GPT by 8.3%” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.4</a>.</p></div>
+  <div class="widget" data-widget="swagTable"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For one SWAG example, how many times does BERT run?", "o": ["Once", "Four times, once per candidate", "113k times"], "a": 1, "e": "Each (sentence, continuation k) pair is its own packed sequence.", "h": "Four input sequences."},
+    {"q": "BERT-Large’s SWAG Test accuracy compared with expert humans (85.0)?", "o": ["86.3, slightly higher", "78.0, lower", "equal"], "a": 0, "e": "Table 4.", "h": "Look at the table."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-abl-tasks" data-title="Which pre-training task matters? (Table 5)" data-part="Part VII · What matters">
+  <header>
+    <div class="kicker">What matters</div>
+    <h2 class="title">Which pre-training task matters? (Table 5)</h2>
+    <p class="lede">Remove NSP and question answering and inference suffer a little; replace the masked LM by a left-to-right LM and they suffer a lot. A BiLSTM on top repairs SQuAD only partly.</p>
+  </header>
+  <p>To see what each ingredient contributes, the paper pre-trains variants of BERT-Base “using exactly the same pre-training data, fine-tuning scheme, and hyperparameters” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.1</a>:</p>
+  <ul><li><strong>No NSP</strong>: masked LM only, no next sentence prediction.</li><li><strong>LTR &amp; No NSP</strong>: a left-to-right language model instead of MLM, no NSP; the left-only mask is kept at fine-tuning too, “because removing it introduced a pre-train/fine-tune mismatch”. This is “directly comparable to OpenAI GPT, but using our larger training dataset, our input representation, and our fine-tuning scheme”.</li><li><strong>+ BiLSTM</strong>: the LTR model with a randomly initialised bidirectional LSTM added on top during fine-tuning, to give token vectors some right context back.</li></ul>
+  <div class="widget" data-widget="abl5"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Removing NSP hurts performance significantly on QNLI, MNLI, and SQuAD 1.1.” The LTR model “performs worse than the MLM model on all tasks, with large drops on MRPC and SQuAD”. The BiLSTM “does significantly improve results on SQuAD, but the results are still far worse than those of the pre-trained bidirectional models. The BiLSTM hurts performance on the GLUE tasks” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.1</a>.</p></div>
+  <p>The paper also explains why it does not simply train ELMo-style separate LTR and RTL models: that would be (a) twice as expensive, (b) “non-intuitive for tasks like QA, since the RTL model would not be able to condition the answer on the question”, and (c) “strictly less powerful than a deep bidirectional model” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.1</a>.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Toy Table 5 comes from the book’s own toys: each variant pre-trained once on Tiny World (30,000 steps), then fine-tuned with 3 seeds per task (sentiment with 64 labelled reviews, QA with 150 labelled questions). For the LTR toy, the classifier reads the last token (the only one that has seen the whole input), as GPT does. The toy has no BiLSTM row. Be warned: on toy QA the left-to-right toy does <em>better</em> than the toy BERT, the opposite of the paper; the widget’s note explains why Tiny World’s questions favour it. These are toy numbers, not the paper’s.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which variant is “directly comparable to OpenAI GPT”?", "o": ["No NSP", "LTR & No NSP", "+ BiLSTM"], "a": 1, "e": "A left-to-right LM without NSP, as GPT, but with BERT’s data, inputs and fine-tuning.", "h": "§5.1."},
+    {"q": "On SQuAD Dev F1, how much does LTR & No NSP lose against BERT-Base?", "o": ["10.7 points (88.5 → 77.8)", "0.6 points", "3.6 points"], "a": 0, "e": "Token-level tasks suffer most without right context.", "h": "Compare the rows in the SQuAD column."},
+    {"q": "Why is an RTL model “non-intuitive” for QA?", "o": ["The question comes first, so a right-to-left model reading the passage cannot condition on the question", "RTL models are slower", "QA has no right context"], "a": 0, "e": "Packed as [CLS] question [SEP] passage, the passage’s RTL vectors never see the question to their left.", "h": "Where is the question in the sequence?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-abl-size" data-title="Bigger is better, even on tiny tasks (Table 6)" data-part="Part VII · What matters">
+  <header>
+    <div class="kicker">What matters</div>
+    <h2 class="title">Bigger is better, even on tiny tasks (Table 6)</h2>
+    <p class="lede">Six model sizes from 3 to 24 layers: masked-LM perplexity falls and fine-tuned accuracy rises at every step, even on MRPC with 3,600 training examples.</p>
+  </header>
+  <p>The paper trains BERT models of six sizes, “while otherwise using the same hyperparameters and training procedure” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.2</a>, and reports the masked-LM perplexity on held-out training data and the Dev accuracy averaged over 5 fine-tuning restarts on three GLUE tasks. <strong>Perplexity</strong> is \(e^{\text{mean loss}}\): a perplexity of 4 means the model is, on average, as unsure as if it chose uniformly among 4 tokens.</p>
+  <div class="widget" data-widget="abl6"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Larger models lead to a strict accuracy improvement across all four datasets, even for MRPC which only has 3,600 labeled training examples” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.2</a>. For scale: the largest Transformer in Vaswani et al. (L=6, H=1024, A=16) had 100M encoder parameters, and the largest found in the literature (L=64, H=512, A=2) had 235M <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.2</a>. The paper believes it is “the first work to demonstrate convincingly that scaling to extreme model sizes also leads to large improvements on very small scale tasks, provided that the model has been sufficiently pre-trained” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.2</a>. Earlier feature-based studies (ELMo’s bi-LM going from 2 to 4 layers; context2vec’s hidden size 200 → 600 → 1,000) had seen mixed results; the paper’s hypothesis is that fine-tuning, with very few new parameters, can use a larger, more expressive model even when task data is small <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.2</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy rows are the book’s own: four toy sizes pre-trained once each on Tiny World, perplexity measured on held-out Tiny World text with every chosen token masked, and toy sentiment accuracy on unseen adjectives averaged over 3 fine-tuning seeds. The two 16-wide toys never learn which adjectives are happy ones (sentiment stays at chance); the 32-wide ones do. Beyond that the toy does <em>not</em> follow the paper: the 3-layer toy ends slightly worse than the 2-layer one (higher perplexity, lower toy QA F1). Tiny World is small, and the bigger toy had the same 30,000 steps, which is not enough for it; the paper’s point is about real language, where bigger keeps winning.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Going from (L=3, H=768) to (L=24, H=1024), MRPC Dev accuracy goes from…", "o": ["79.8 to 87.8", "77.9 to 86.6", "88.4 to 93.7"], "a": 0, "e": "The MRPC column of Table 6.", "h": "Read the middle accuracy column."},
+    {"q": "A perplexity of 3.23 means…", "o": ["3.23% of tokens are wrong", "on average the model is as uncertain as a uniform choice among about 3.2 tokens", "the loss is 3.23"], "a": 1, "e": "Perplexity = e^loss, so the loss is ln 3.23 ≈ 1.17.", "h": "Perplexity is an effective number of choices."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-abl-feature" data-title="BERT as a feature extractor (Table 7)" data-part="Part VII · What matters">
+  <header>
+    <div class="kicker">What matters</div>
+    <h2 class="title">BERT as a feature extractor (Table 7)</h2>
+    <p class="lede">Freeze BERT, take its token vectors from one or more layers, and train a separate model on top. Concatenating the last four layers comes within 0.3 F1 of full fine-tuning on named-entity recognition.</p>
+  </header>
+  <p>Fine-tuning is not always possible or desirable. The <strong>feature-based</strong> approach has two advantages, says the paper <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.3</a>: some tasks need an architecture a Transformer encoder cannot express, and it is much cheaper to compute an expensive representation once and run many experiments with cheap models on top.</p>
+  <p>The test is <strong>named-entity recognition</strong> on CoNLL-2003: tag each word as part of a person, organisation, location, miscellaneous name, or none. BERT reads a case-preserving WordPiece input with “the maximal document context provided by the data”, and the vector of each word’s <em>first</em> sub-token is classified, without the CRF layer usual in tagging. For the feature-based version, activations of one or more layers of a frozen BERT-Base feed “a randomly initialized two-layer 768-dimensional BiLSTM before the classification layer” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.3</a>.</p>
+  <div class="widget" data-widget="abl7"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“The best performing method concatenates the token representations from the top four hidden layers of the pre-trained Transformer, which is only 0.3 F1 behind fine-tuning the entire model. This demonstrates that BERT is effective for both fine-tuning and feature-based approaches” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §5.3</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy part of this chapter uses toy QA, a token-level task like the paper’s NER: the toy is frozen and only the start and end vectors are trained on the chosen layer’s token vectors. It does <em>not</em> reproduce the paper: every frozen choice is about as good as a model trained from scratch, because one linear layer cannot do the question–passage matching that the paper’s BiLSTM on top could. Toy numbers.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Table 7, which single layer gives the best feature-based Dev F1 on its own?", "o": ["Second-to-last hidden (95.6)", "Last hidden (94.9)", "Embeddings (91.0)"], "a": 0, "e": "The second-to-last layer beats the last; the very last is more specialised to the MLM pre-training task.", "h": "Compare single-layer rows."},
+    {"q": "Fine-tuned BERT-Base Dev F1 96.4 vs best feature-based 96.1: what is the gap?", "o": ["1.2", "0.3", "0"], "a": 1, "e": "The “only 0.3 F1 behind” of §5.3.", "h": "Subtract."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-steps" data-title="Does BERT need a million steps? (Figure 5)" data-part="Part VII · What matters">
+  <header>
+    <div class="kicker">What matters</div>
+    <h2 class="title">Does BERT need a million steps? (Figure 5)</h2>
+    <p class="lede">Fine-tuned MNLI accuracy keeps rising up to the last pre-training checkpoint, and the masked LM, though slower at first, overtakes the left-to-right model almost at once.</p>
+  </header>
+  <p>Appendix C.1 asks two questions with one figure: does BERT really need 128,000 words × 1,000,000 steps of pre-training, and does MLM converge more slowly than a left-to-right LM, since it predicts only 15% of tokens? Each point is the MNLI Dev accuracy after fine-tuning a checkpoint pre-trained for k thousand steps <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. C.1</a>.</p>
+  <div class="widget" data-widget="fig5"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Answers <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. C.1</a>: “Yes, BERT-Base achieves almost 1.0% additional accuracy on MNLI when trained on 1M steps compared to 500k steps”, and “the MLM model does converge slightly slower than the LTR model. However, in terms of absolute accuracy the MLM model begins to outperform the LTR model almost immediately”.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper prints no numbers for Figure 5. The points shown are read off the published figure by eye and are approximate (about ±0.2). The toy curves are the book’s toy BERT and toy LTR model, fine-tuned from their own saved checkpoints on toy sentiment (or toy QA). On sentiment the masked LM gets there later, as the paper says; both then reach 100%, so the toy cannot show the masked LM pulling ahead.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Figure 5, at which pre-training length does the MLM curve first pass the LTR curve?", "o": ["Very early, around 100k steps", "Never", "At 1M steps"], "a": 0, "e": "The curves cross near the start; after that MLM stays ahead.", "h": "“Almost immediately”."},
+    {"q": "Going from 500k to 1M pre-training steps, what happens to BERT-Base’s MNLI accuracy?", "o": ["Nothing measurable", "It rises by about 1.0 point", "It falls"], "a": 1, "e": "Appendix C.1: BERT-Base gains “almost 1.0% additional accuracy on MNLI when trained on 1M steps compared to 500k steps”.", "h": "The paper answers “yes, BERT needs a million steps”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-abl-mask" data-title="Does the 80/10/10 rule matter? (Table 8)" data-part="Part VII · What matters">
+  <header>
+    <div class="kicker">What matters</div>
+    <h2 class="title">Does the 80/10/10 rule matter? (Table 8)</h2>
+    <p class="lede">Fine-tuning hardly cares how tokens were masked. The feature-based approach does: always using [MASK] costs 0.9 F1 on NER, and always using random tokens is worse everywhere.</p>
+  </header>
+  <p>Appendix C.2 pre-trains with six masking mixtures and evaluates MNLI (fine-tuned) and NER (fine-tuned, and feature-based with the last 4 layers concatenated) <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. C.2</a>. The mismatch argument predicts that the feature-based approach, which cannot adapt the representations, will suffer most when pre-training always shows <code>[MASK]</code>.</p>
+  <div class="widget" data-widget="abl8"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Fine-tuning is surprisingly robust to different masking strategies. However, as expected, using only the MASK strategy was problematic when applying the feature-based approach to NER. Interestingly, using only the RND strategy performs much worse than our strategy as well” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. C.2</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Toy rows: three masking mixtures pre-trained once each on Tiny World, then fine-tuned on toy sentiment and toy QA and probed frozen on toy QA, 3 seeds. One toy result is clear: pre-training with only random replacements never learns Tiny World’s content and transfers nothing. The other differences are toy noise; the book shows them to be honest, not as evidence.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which masking mixture gives the worst feature-based NER result in Table 8?", "o": ["100% MASK (94.0)", "80/10/10 (94.9)", "100% RND (94.6)"], "a": 0, "e": "Always [MASK] is the worst for frozen features, as the mismatch argument predicts.", "h": "Last column."},
+    {"q": "Fine-tuned MNLI ranges over the six mixtures from…", "o": ["80.0 to 84.4", "83.6 to 84.4", "84.2 to 84.2"], "a": 1, "e": "Less than one point: fine-tuning is robust.", "h": "MNLI column."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-gptdiff" data-title="Was it the objective, or everything else?" data-part="Part VII · What matters">
+  <header>
+    <div class="kicker">What matters</div>
+    <h2 class="title">Was it the objective, or everything else?</h2>
+    <p class="lede">BERT differs from GPT in more than bidirectionality: 4× the data, 4× the batch, [CLS]/[SEP] learned in pre-training, tuned learning rates. Table 5 isolates the objective.</p>
+  </header>
+  <p>Appendix A.4 lists every other difference between how BERT and GPT were trained <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.4</a>:</p>
+  <ul><li>Data: GPT used the BooksCorpus (800M words); BERT used BooksCorpus and Wikipedia (3.3B words).</li><li>Special tokens: GPT introduced <code>[SEP]</code> and <code>[CLS]</code> only at fine-tuning; BERT learns them, and the A/B segment embeddings, during pre-training.</li><li>Batch: both 1M steps, GPT with 32,000 words per batch, BERT with 128,000.</li><li>Fine-tuning: GPT used learning rate 5e-5 for every task; BERT picks the best per task on Dev.</li></ul>
+  <div class="widget" data-widget="gptDiff"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“To isolate the effect of these differences, we perform ablation experiments in Section 5.1 which demonstrate that the majority of the improvements are in fact coming from the two pre-training tasks and the bidirectionality they enable” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.4</a>. Many of BERT’s design decisions “were intentionally made to make it as close to GPT as possible so that the two methods could be minimally compared” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does the “LTR & No NSP” row of Table 5 help with this question?", "o": ["It keeps BERT’s data, batch, input format and fine-tuning, changing only the objective to GPT’s", "It reproduces GPT exactly", "It removes all differences"], "a": 0, "e": "Differences in data and recipe stay constant, so the gap to BERT-Base is due to the objective.", "h": "Hold everything else fixed."},
+    {"q": "How many words per batch did GPT use?", "o": ["128,000", "32,000", "512"], "a": 1, "e": "Appendix A.4.", "h": "A quarter of BERT’s."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="Limits and where this leads" data-part="Part VII · What matters">
+  <header>
+    <div class="kicker">What matters</div>
+    <h2 class="title">Limits and where this leads</h2>
+    <p class="lede">BERT does not write text, reads at most 512 tokens, wastes 85% of each sequence’s predictions, and its [CLS] vector is not a sentence embedding. Later papers in this collection take each of these on.</p>
+  </header>
+  <p>What BERT left open, much of it noted in the paper itself:</p>
+  <ul><li><strong>No generation.</strong> An encoder that sees both sides cannot write text left to right. GPT-style decoders took over generation and, at scale, many understanding tasks too (<a href="../gpt3/">GPT-3, lesson 10</a>). <a href="../t5/">T5 (lesson 11)</a> combines a BERT-like bidirectional encoder, a decoder and a masked-span objective, and casts every task as text-to-text.</li><li><strong>Pre-training cost and signal.</strong> Only 15% of tokens teach (<a href="#ch-mlmcost">Chapter 31</a>), and four days on 16–64 TPU chips per model (<a href="#ch-recipe">Chapter 34</a>). Later work showed that NSP can be dropped and that longer training with more data helps (RoBERTa, not in this collection).</li><li><strong>The [MASK] mismatch</strong> is reduced, not removed (<a href="#ch-8010">Chapter 30</a>).</li><li><strong>512 tokens</strong>, set by the learned position table (<a href="#ch-embsum">Chapter 26</a>) and quadratic attention; efficient attention is the subject of <a href="../flash_attention/">FlashAttention</a>.</li><li><strong>Sentence vectors.</strong> C is not a meaningful sentence representation without fine-tuning <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 6</a>, and comparing every pair of sentences with a cross-encoder is slow. <a href="../sentence_bert/">Sentence-BERT (lesson 20)</a> trains BERT to produce sentence embeddings; <a href="../dpr/">DPR (lesson 21)</a> and <a href="../colbert/">ColBERT</a> use BERT encoders for search.</li><li><strong>Fine-tuning a full copy per task</strong> costs 110M–340M parameters each; <a href="../lora/">LoRA</a> later fine-tunes a tiny add-on instead.</li><li><strong>Instability</strong> on small datasets, which the paper handles with random restarts <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a>.</li></ul>
+  <div class="widget" data-widget="bertRecap"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The conclusion: “rich, unsupervised pre-training is an integral part of many language understanding systems … Our major contribution is further generalizing these findings to deep bidirectional architectures, allowing the same pre-trained model to successfully tackle a broad set of NLP tasks” <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §6</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can BERT not simply generate a story word by word?", "o": ["Its encoder conditions on both sides; it was never trained to predict the next token from the left only", "It has no vocabulary", "It is too small"], "a": 0, "e": "Generation needs a left-to-right model; BERT’s MLM predicts masked tokens with both sides visible.", "h": "Which direction does writing go?"},
+    {"q": "Which later lesson makes BERT produce useful sentence embeddings?", "o": ["T5", "Sentence-BERT", "LoRA"], "a": 1, "e": "Footnote 6 is the problem Sentence-BERT solves.", "h": "Lesson 20."}
+  ]</script></div>
+</section>
+
+
+<section class="chapter" id="ch-cheatsheet" data-title="Equation cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Equation cheat sheet</h2>
+    <p class="lede">Every formula of the paper, and the ones its code uses without the paper printing them, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ Input and encoder (§3)</div>
+    <p><b>Input</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>, <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper Fig. 2</a>: \(\; E_i = E_{\text{tok}}[t_i] + E_{\text{seg}}[s_i] + E_{\text{pos}}[i], \quad x_i = \mathrm{Dropout}(\mathrm{LN}(E_i))\); a pair is packed as [CLS] A [SEP] B [SEP].</p>
+    <p><b>Self-attention</b> (Vaswani et al.): \(\; \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\big(QK^\top / \sqrt{d_k} + M\big) V\), with \(M = 0\) in BERT (every token sees every token) and \(M_{ij} = -10{,}000\) for \(j \gt i\) in a left-to-right model.</p>
+    <p><b>Layer</b>: \(\; h = \mathrm{LN}(x + \mathrm{MultiHead}(x)), \quad y = \mathrm{LN}(h + \mathrm{GELU}(h W_1 + b_1) W_2 + b_2)\), feed-forward size \(4H\) <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper fn 3</a>.</p>
+    <p><b>GELU</b> (code’s form): \(\; \mathrm{GELU}(x) = \tfrac12 x \big(1 + \tanh\big(\sqrt{2/\pi}\,(x + 0.044715 x^3)\big)\big) \approx x\,\Phi(x)\).</p>
+    <p><b>Layer normalisation</b>: \(\; \mathrm{LN}(x) = g \odot (x - \mu)/\sqrt{\sigma^2 + \epsilon} + b\).</p>
+    <p><b>Sizes</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3</a>: Base L = 12, H = 768, A = 12 (110M); Large L = 24, H = 1024, A = 16 (340M). Parameters: \((V + P + 2)H + 2H + L(12H^2 + 13H) + H^2 + H\).</p>
+    <p><b>Outputs</b>: \(C\) = final vector of [CLS], \(T_i\) = final vector of token i; pooler \(\tilde C = \tanh(C W_p + b_p)\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Pre-training (§3.1, App. A)</div>
+    <p><b>Masked LM</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>: choose 15% of positions \(\mathcal M\); each becomes [MASK] (80%), a random token (10%) or stays (10%); \(\; \mathcal L_{\text{MLM}} = -\frac{1}{|\mathcal M|}\sum_{i \in \mathcal M} \log P(x_i \mid \tilde x)\).</p>
+    <p><b>MLM output layer</b> (code): \(\; z_i = \mathrm{LN}(\mathrm{GELU}(T_i W_t + b_t))\, E_{\text{tok}}^\top + b_{\text{out}}, \quad P(\cdot \mid \tilde x) = \mathrm{softmax}(z_i)\).</p>
+    <p><b>NSP</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §3.1</a>: B is the real next text 50% of the time; \(\; P = \mathrm{softmax}(\tilde C W_{\text{nsp}}^\top + b), \ \mathcal L_{\text{NSP}} = -\log P(\text{label})\).</p>
+    <p><b>Total</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>: \(\; \mathcal L = \mathcal L_{\text{MLM}} + \mathcal L_{\text{NSP}}\).</p>
+    <p><b>Schedule</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.2</a>: \(\; \eta_s = \eta\, s/w\) for \(s \lt w\), else \(\eta\,(1 - s/S)\); \(\eta = 10^{-4}, w = 10{,}000, S = 10^6\); batch 256 × 512 tokens.</p>
+    <p><b>Optimiser</b> (code): \(\; m \leftarrow \beta_1 m + (1-\beta_1) g,\ v \leftarrow \beta_2 v + (1-\beta_2) g^2,\ \theta \leftarrow \theta - \eta_s\big(m/(\sqrt v + \epsilon) + \lambda\theta\big)\); \(\beta_1 = 0.9, \beta_2 = 0.999, \epsilon = 10^{-6}, \lambda = 0.01\) (not on LayerNorm or biases), gradients clipped to global norm 1.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Fine-tuning (§4)</div>
+    <p><b>Classification</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.1</a>: \(\; P = \mathrm{softmax}(C W^\top), \ W \in \mathbb R^{K \times H}, \ \mathcal L = -\log P(\text{correct})\).</p>
+    <p><b>Span</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.2</a>: \(\; P^{\text{start}}_i = e^{S \cdot T_i} / \sum_j e^{S \cdot T_j}\) (and \(E\) for the end); predict \(\arg\max_{j \ge i} S \cdot T_i + E \cdot T_j\); loss = log-likelihood of the correct start and end.</p>
+    <p><b>No answer</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.3</a>: \(\; s_{\text{null}} = S \cdot C + E \cdot C\); answer only if \(\max_{j \ge i}(S \cdot T_i + E \cdot T_j) \gt s_{\text{null}} + \tau\).</p>
+    <p><b>Multiple choice</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper §4.4</a>: \(\; P(k) = e^{V \cdot C_k} / \sum_{k'} e^{V \cdot C_{k'}}\) over 4 packed inputs.</p>
+    <p><b>Grid</b> <a class="cite" href="https://aclanthology.org/N19-1423.pdf">Paper App. A.3</a>: batch {16, 32} × learning rate {5e-5, 3e-5, 2e-5} × epochs {2, 3, 4}; dropout 0.1.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Metrics</div>
+    <p><b>Accuracy</b> = right / total &nbsp; <b>F1</b> = \(2PR/(P+R)\) &nbsp; <b>SQuAD EM/F1</b>: after lower-casing and removing punctuation and articles, exact string match / word-overlap F1 &nbsp; <b>Matthews correlation</b> (CoLA) = \((TP\cdot TN - FP\cdot FN)/\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}\) &nbsp; <b>Spearman</b> (STS-B): correlation of ranks &nbsp; <b>Perplexity</b> = \(e^{\text{mean loss}}\) &nbsp; <b>Softmax</b>: \(p_k = e^{z_k}/\sum_{k'} e^{z_{k'}}\) &nbsp; <b>Cross-entropy</b>: \(-\log p_{\text{correct}}\).</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Activation function; Adam; Backpropagation; Batch; Bias; Classification; Corpus; Cosine similarity; Cross-entropy; Dimension; Dot product; Embedding; Epoch; Generalization; Gradient; Gradient descent; Hyperparameter; Learning rate; Logit; Loss; Matrix; Neuron; Overfitting; Parameter; Probability distribution; Softmax; Tanh; Test set; Token; Vector; Vocabulary">
+    <dt>Ablation</dt><dd>Removing or changing one part of a system to measure what it contributes; Part VII.</dd>
+    <dt>Attention</dt><dd>A weighted average of value vectors, the weights coming from how well a query vector matches each key vector.</dd>
+    <dt>Bidirectional</dt><dd>Using the words on both sides of a position. BERT’s encoder is “deeply” bidirectional: every layer sees both sides.</dd>
+    <dt>[CLS]</dt><dd>The special token placed first in every input; its final vector C represents the whole sequence for classification.</dd>
+    <dt>Cloze task</dt><dd>A fill-in-the-blank test (Taylor, 1953); the masked language model is one.</dd>
+    <dt>Dev set</dt><dd>Labelled examples held out from training and used to choose hyperparameters; the test set is used only for the final score.</dd>
+    <dt>Encoder</dt><dd>A stack of Transformer layers that turns a sequence of token vectors into context-aware vectors of the same shape.</dd>
+    <dt>Exact match (EM)</dt><dd>SQuAD metric: the share of answers identical to a gold answer after normalisation.</dd>
+    <dt>F1 score</dt><dd>The harmonic mean of precision and recall; SQuAD computes it over the words of the predicted and gold answers.</dd>
+    <dt>Feature-based approach</dt><dd>Using a frozen pre-trained model’s vectors as extra inputs to a separate task model (ELMo; §5.3).</dd>
+    <dt>Fine-tuning</dt><dd>Starting from pre-trained weights, adding a small output layer, and training all parameters on a task’s labelled data.</dd>
+    <dt>GELU</dt><dd>Gaussian Error Linear Unit, \(x\,\Phi(x)\): a smooth activation that BERT uses in place of ReLU.</dd>
+    <dt>GLUE</dt><dd>The General Language Understanding Evaluation benchmark: nine sentence and sentence-pair tasks (eight reported).</dd>
+    <dt>Language model</dt><dd>A model that gives the probability of a token from its context; a left-to-right model uses only the tokens before it.</dd>
+    <dt>Layer normalisation</dt><dd>Rescaling a vector to mean 0 and variance 1, then applying a learned gain and offset.</dd>
+    <dt>Left-to-right (LTR)</dt><dd>Reading, and predicting, in one direction only, as OpenAI GPT does.</dd>
+    <dt>Masked language model (MLM)</dt><dd>BERT’s first pre-training task: predict tokens hidden at random, from both sides.</dd>
+    <dt>Multi-head attention</dt><dd>Several attention operations in parallel, each in its own smaller subspace, concatenated and projected back.</dd>
+    <dt>Next sentence prediction (NSP)</dt><dd>BERT’s second pre-training task: does sentence B really follow sentence A?</dd>
+    <dt>Perplexity</dt><dd>\(e^{\text{mean loss}}\): the number of equally likely choices the model is, on average, hesitating between.</dd>
+    <dt>Pooler</dt><dd>A dense layer with tanh applied to C in the code, read by the NSP and classification heads.</dd>
+    <dt>Position embedding</dt><dd>A learned vector added for each position 0–511, so that attention can tell where tokens are.</dd>
+    <dt>Pre-training</dt><dd>Training on a large unlabelled corpus with a self-made task before training on the real task.</dd>
+    <dt>Segment embedding</dt><dd>A learned vector added to every token of sentence A (E_A) or sentence B (E_B).</dd>
+    <dt>[SEP]</dt><dd>The special token that ends each sentence of the packed input.</dd>
+    <dt>Span</dt><dd>A contiguous run of tokens; SQuAD answers are spans of the passage.</dd>
+    <dt>Transfer learning</dt><dd>Reusing what a model learned on one task (here, pre-training) to do better on another.</dd>
+    <dt>Transformer</dt><dd>The attention-only architecture of Vaswani et al. (2017); BERT uses its encoder.</dd>
+    <dt>Warmup</dt><dd>Raising the learning rate from 0 over the first steps of training.</dd>
+    <dt>Weight decay</dt><dd>Shrinking weights a little at every step; BERT’s optimiser applies it directly to the weights (“decoupled”).</dd>
+    <dt>WordPiece</dt><dd>A sub-word vocabulary; words not in it are split greedily into the longest pieces that are, written “play ##ing”.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-refs" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova. <a href="https://aclanthology.org/N19-1423.pdf">BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</a>. NAACL-HLT 2019, pages 4171–4186 (<a href="https://arxiv.org/abs/1810.04805">arXiv:1810.04805</a>). Section, table, figure, footnote and appendix numbers in this book follow the NAACL version.</li>
+    <li><b>The code:</b> <a href="https://github.com/google-research/bert/tree/eedf5716ce1268e56f0a50264a88cafad334ac61">google-research/bert</a> at commit eedf571 (11 March 2020, Apache-2.0). Most cited: <a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/modeling.py">modeling.py</a> (embeddings, encoder, GELU, pooler), <a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py">create_pretraining_data.py</a> (sentence pairs, masking), <a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_pretraining.py">run_pretraining.py</a> (MLM and NSP losses), <a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/optimization.py">optimization.py</a> (optimiser and schedule), <a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/tokenization.py">tokenization.py</a> (WordPiece), <a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_classifier.py">run_classifier.py</a> and <a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/run_squad.py">run_squad.py</a> (fine-tuning). Where the code differs from the paper (the pooler, the tanh form of GELU, flag defaults) the book says so.</li>
+    <li><b>In this book:</b> <a href="bert.js">bert.js</a> (matrix autograd, the BERT encoder, MLM and NSP heads, task heads, the code’s optimiser and schedule), <a href="toy.js">toy.js</a> (Tiny World: its vocabulary, WordPiece tokenizer, corpus, pre-training pairs, masking and toy tasks), <a href="ft.js">ft.js</a> (fine-tuning, span selection, SQuAD scoring), <a href="toy-weights.js">toy-weights.js</a> and <a href="toy-results.js">toy-results.js</a> (stored toys and their experiments), <a href="common.js">common.js</a>, <a href="ui.js">ui.js</a>, and the widget files.</li>
+    <li><b>Background cited by the paper:</b> Vaswani et al. (2017), the Transformer; Peters et al. (2018a), ELMo; Radford et al. (2018), OpenAI GPT; Howard &amp; Ruder (2018), ULMFiT; Dai &amp; Le (2015), semi-supervised sequence learning; Wu et al. (2016), WordPiece; Hendrycks &amp; Gimpel (2016), GELU; Taylor (1953), the Cloze procedure; Vincent et al. (2008), denoising auto-encoders; Zhu et al. (2015), BooksCorpus; Wang et al. (2018a), GLUE; Rajpurkar et al. (2016, 2018), SQuAD 1.1 and 2.0; Zellers et al. (2018), SWAG; Tjong Kim Sang &amp; De Meulder (2003), CoNLL-2003; Mikolov et al. (2013), word2vec.</li>
+    <li><b>Not cited by the paper:</b> Kingma &amp; Ba (2015), Adam, which the paper names without a reference; Loshchilov &amp; Hutter (2019), decoupled weight decay (AdamW), the method the code implements.</li>
+    <li><b>In this collection:</b> earlier, <a href="../transformer/">The Transformer (8)</a>, <a href="../word2vec/">Word2Vec (1)</a> and <a href="../adam/">Adam (3)</a>; next, <a href="../gpt3/">GPT-3 (10)</a>, <a href="../t5/">T5 (11)</a> and <a href="../sentence_bert/">Sentence-BERT (20)</a>.</li>
+  </ul>
+  <p class="small">Figures: the paper’s figures are not reproduced. Figures 1, 2, 3 and 4 are redrawn as interactive diagrams; Figure 5’s points are read off the published figure and labelled approximate. All toy models, sentences and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">BERT Interactive Web Book, lesson 9 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Devlin et al. (NAACL 2019), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, toy world, fine-tuning helpers, stored weights and results, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/lib/nn.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="bert.js"></script>
+<script src="toy.js"></script>
+<script src="ft.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="common.js"></script>
+<script src="ui.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-enc.js"></script>
+<script src="widgets-before.js"></script>
+<script src="widgets-model.js"></script>
+<script src="widgets-pre.js"></script>
+<script src="widgets-fine.js"></script>
+<script src="widgets-abl.js"></script>
+</body>
+</html>
