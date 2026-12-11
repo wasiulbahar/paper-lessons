@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-Consistency · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches self-consistency, “Self-Consistency Improves Chain of Thought Reasoning in Language Models” (Wang et al., ICLR 2023), from absolute zero: decoding, sampling, voting and every results table of the paper, with tiny language models that sample and vote live in your browser. Lesson 13 of Modern AI in 49 Papers.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #1f7a5a; --accent-soft: #e3f3ec; --accent-ink: #145240; }
+  :root[data-theme="dark"] { --accent: #7fd3b0; --accent-soft: #15302a; --accent-ink: #d3f3e6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #7fd3b0; --accent-soft: #15302a; --accent-ink: #d3f3e6; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body data-store="ai49:self_consistency:" data-lesson="self_consistency" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">SC</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 13</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Self-Consistency,<br><em>from zero.</em></h1>
+  <p class="sub">A language model that writes out its reasoning still makes slips, and asked once, it gives whatever its single most likely line of reasoning ends in. In 2022 a team at Google asked it many times instead. Let the model write forty different solutions, read off each final answer, and keep the answer most of them agree on: right reasoning tends to agree, mistakes tend to scatter. With no training at all, this lifted PaLM from 56.5% to 74.4% on grade-school maths. This book starts from “how does a model pick its next word?”, builds sampling and voting from scratch, walks through every results table of the paper, and repeats its experiments on tiny language models that sample and vote here in the page.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2203.11171v4">Xuezhi Wang, Jason Wei, Dale Schuurmans, Quoc Le, Ed H. Chi, Sharan Narang, Aakanksha Chowdhery and Denny Zhou, “Self-Consistency Improves Chain of Thought Reasoning in Language Models”, ICLR 2023</a> (arXiv:2203.11171v4; licence CC BY 4.0). The paper releases no code; the book builds its toys from the paper’s equations and says so wherever code would be cited. This book is an independent educational companion, not an official publication of the authors or of Google.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2203.11171v4">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">34 short chapters, 5 parts, and 34 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 13 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own. <a href="../chain_of_thought/">Chain-of-Thought (lesson 12)</a> explains the prompting this paper builds on, and <a href="../gpt3/">GPT-3 (lesson 10)</a> the model and few-shot prompting; <a href="../tree_of_thoughts/">Tree of Thoughts (lesson 16)</a> goes from voting over finished solutions to searching over partial ones.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–6. The idea, how a model picks its next token, greedy decoding, sampling with temperature, top-k and nucleus, the probability of a whole solution, and why voting works.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 7–11. The three-step recipe, marginalising out the reasoning, the five ways to aggregate answers (Table 1), the answer parser, and the cost.</span></div>
+    <div class="card"><b>Part III · Clock World</b><span>Chapters 12–24. Tiny language models trained on clock sums, and the paper’s experiments repeated on them: accuracy against the number of samples, weighting, sampling settings, sample-and-rank, beam search, prompt ensembles, consistency as confidence, prompt styles and model size.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 25–32. Every results table: arithmetic, commonsense and symbols, the number of paths, tasks where chain of thought hurts, the rival methods, robustness, and the limits.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 33–34. What came next, and a one-page summary.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. Equation 1 and the majority vote are the paper’s; the other formulas are standard definitions or the book’s own, and say so.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a> link to it; numbers follow arXiv v4, which contains the appendices.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The paper has no official code. These boxes point to this book’s own files: <a href="gpt.js">gpt.js</a> (the toy model), <a href="clockworld.js">clockworld.js</a> (the toy world) and <a href="common.js">common.js</a> (the cached sampler and the vote).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy models</div><p>What is <b>exact</b>: the method. The toys are GPT-style language models (lesson 10’s gpt.js), prompted with four fixed worked exemplars, sampled with temperature, and scored on the parsed final answer by majority vote, as in the paper. What is a <b>toy</b>: everything else. The toys read <b>Clock World</b>, sums on a 20-hour clock written with 47 tokens, where the steps of a sum may be worked in any order, so that one question has many correct solutions. The widths are 32, 48 and 64: toy-SC32, toy-SC48 and toy-SC64, with 33,120, 68,112 and 115,392 weights, each trained on 160,000 pages. Only toy-SC64 learned the clock in that time; toy-SC32 and toy-SC48 stayed near chance (one hour in 20 is 5%), so toy-SC64 is the book’s main toy and the smaller two stand in for models below the size where the skill appears. They were pre-trained offline by a numpy copy of gpt.js. The toys reproduce the paper’s <em>mechanisms</em>, not its numbers; where they disagree with the paper the book says so, and every toy number is marked “toy”.</p></div>
+</section>
+<section class="chapter" id="ch-idea" data-title="Ask several times, keep the common answer" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">The idea</div>
+    <h2 class="title">Ask several times, keep the common answer</h2>
+    <p class="lede">A language model that writes out its reasoning sometimes reasons its way to a wrong answer. Let it write many solutions instead of one, and take the answer most of them agree on.</p>
+  </header>
+  <p>Here is a school word problem from the paper. “Janet’s ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes muffins for her friends every day with four. She sells the remainder for $2 per egg. How much does she make every day?” The answer is (16 − 3 − 4) × 2 = 18 dollars.</p>
+  <p>In <a href="../chain_of_thought/">lesson 12</a> you met <strong>chain-of-thought prompting</strong>: show a language model a few solved examples whose answers write out the reasoning step by step, and the model writes out steps too, and gets more answers right. But it still makes mistakes. In the paper’s Figure 1 the model, asked the duck question once, writes “This means she uses 3 + 4 = 7 eggs every day. She sells the remainder for $2 per egg, so in total she sells 7 * $2 = $14 per day. The answer is $14.” It multiplied the eggs she <em>uses</em> instead of the eggs she sells <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Fig. 1</a>.</p>
+  <p>The paper this book teaches, by Xuezhi Wang and seven colleagues at Google, makes one change <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>. Do not ask once. Ask the same question many times, let the model write a different solution each time, read off each solution’s final answer, and keep the answer that comes up most often. They call it <strong>self-consistency</strong>: the answer the model’s many solutions are most consistent about.</p>
+  <div class="widget" data-widget="duckPaths"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Figure 1 of the paper shows three sampled solutions to the duck question. Two reach “The answer is $18.” by different routes (16 − 3 − 4 = 9 eggs, then 9 × $2; or 16 − 3 = 13, then 13 − 4 = 9, then 9 × $2). One reaches $26. The single “greedy” answer was $14. The majority answer is $18, which is right <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Fig. 1</a>.</p></div>
+  <p>Why should that work? The paper’s hunch is short: there are usually several correct ways to solve a problem, and they all end at the same number, while mistakes are scattered. “Correct reasoning processes, even if they are diverse, tend to have greater agreement in their final answer than incorrect processes” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>. Wrong solutions disagree with each other; right ones agree.</p>
+  <p>How much does it help? On GSM8K, a set of grade-school maths word problems, Google’s PaLM model with 540 billion internal numbers solved 56.5% with chain-of-thought prompting and 74.4% with self-consistency over 40 sampled solutions <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 2</a>. Across the paper’s benchmarks the gains reach +17.9 points on GSM8K, +11.0 on SVAMP and +12.2 on AQuA <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Abstract</a>. Nothing was trained: the model, the prompt and the questions are exactly those of chain-of-thought prompting. Only the way answers are read out of the model changed.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The widget above shows the paper’s own example; nothing in it is a model running. From Part III on, the book uses tiny language models that do run in your browser, trained on a made-up world of clock sums. Every number they produce is marked “toy”.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Self-consistency is a vote among the model’s own attempts. One attempt can slip; ten attempts that slip all slip in different directions, while the attempts that are right all land on the same spot.</p></div>
+  <p>The rest of Part I builds the tools you need: how a language model picks its next word, why always picking the most likely word (“greedy decoding”) can miss, how to pick at random in a controlled way (“sampling”), how likely a whole solution is, and why voting works. Part II is the method in detail. Part III repeats the paper’s experiments on the toy models, and Part IV walks through every results table of the paper.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does self-consistency change compared with chain-of-thought prompting?", "o": ["The model’s weights, retrained on the questions", "The exemplars in the prompt, which are rewritten to be more varied", "Only the decoding: many solutions are sampled and the most common final answer is kept"], "a": 2, "e": "The prompt and model stay the same; the Figure 1 caption says to “replace the ‘greedy decode’ in CoT prompting by sampling” and then vote over the final answers.", "h": "Re-read the paragraph after the duck widget."},
+    {"q": "In Figure 1, which answer wins the vote among the three sampled solutions?", "o": ["$14", "$18", "$26"], "a": 1, "e": "Two of three sampled solutions end at $18, one at $26. The single greedy answer, $14, is not one of the samples.", "h": "Count the answers in the widget."},
+    {"q": "PaLM-540B solved 56.5% of GSM8K with chain-of-thought prompting and greedy decoding. With self-consistency over 40 paths?", "o": ["58.1%", "74.4%", "99.3%"], "a": 1, "e": "74.4% (Table 2), +17.9 points. 99.3% is PaLM-540B with self-consistency on the easier MultiArith.", "h": "The number is in the “How much does it help?” paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lm" data-title="One token at a time" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Language models</div>
+    <h2 class="title">One token at a time</h2>
+    <p class="lede">A language model reads a sequence of tokens and gives a probability to every possible next token. Writing text means repeating that step.</p>
+  </header>
+  <p>A computer calculates with numbers, so text is first cut into pieces called <strong>tokens</strong>, and each piece is given a number from a fixed list, the <strong>vocabulary</strong>. <a href="../gpt3/#ch-tokens">Lesson 10</a> builds a real cutter. Here you only need the idea: a model reads a sequence of tokens.</p>
+  <p>A <strong>language model</strong> is a function with one job. Given the tokens so far, it returns a <strong>probability distribution</strong> over the vocabulary: one number between 0 and 1 for every token, all adding up to 1, saying how likely each token is to come next. To write text, the model picks one token, appends it, and asks itself again. Each round is one <strong>decoding step</strong>, and the rule for picking is the <strong>decoding method</strong>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>If the vocabulary has \(V\) tokens, the model computes \(V\) raw scores \(z_1, \dots, z_V\), one per token, called <strong>logits</strong>. The <strong>softmax</strong> turns them into probabilities:</p>
+  \[ p_k = \frac{e^{z_k}}{\sum_{j=1}^{V} e^{z_j}} . \]
+  <p>\(e^{z}\) is always positive and grows with \(z\), so a higher score gives a higher probability, and dividing by the sum makes the \(p_k\) add up to 1. Here \(p_k\) is short for \(P(t = k \mid t_1, \dots, t_{n})\): the probability that the next token \(t\) is token \(k\), given the tokens \(t_1 \dots t_n\) written so far.</p>
+  </div>
+  <p>The widget shows this for one of the book’s toy models. Its world is sums on a 20-hour clock, explained in <a href="#ch-world">Chapter 12</a>: the prompt is a few solved examples and then a new question, and the bars are the model’s real probabilities for the first token of its answer. Change the question and watch the distribution move.</p>
+  <div class="widget" data-widget="nextDist"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A language model never “has” an answer in mind. It has a probability for every next token, and an answer appears only when some rule picks tokens one after another.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a language model return for one position?", "o": ["The single next token", "A probability for every token in the vocabulary, adding up to 1", "A score for the whole sentence"], "a": 1, "e": "It returns a distribution over the vocabulary; a decoding method then picks one token from it.", "h": "Look at the bars in the widget: one per token."},
+    {"q": "What does the softmax do?", "o": ["Turns the logits into positive numbers that add up to 1, keeping their order", "Picks the token with the highest logit", "Removes tokens with negative logits"], "a": 0, "e": "\\(e^{z}\\) is positive and increasing, and dividing by the sum normalises. Picking is the decoding method’s job.", "h": "Read the formula box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-greedy" data-title="Always take the top token" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Greedy decoding</div>
+    <h2 class="title">Always take the top token</h2>
+    <p class="lede">The simplest decoding method writes the most likely token at every step. It is fast and repeatable, and it can walk past the most likely answer.</p>
+  </header>
+  <p><strong>Greedy decoding</strong> picks, at every step, the token with the highest probability. Chain-of-thought prompting used it <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.1</a>, and so do most reasoning papers before this one: “Reasoning tasks typically have fixed answers, which is why researchers have generally considered greedy decoding approaches” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>. It has two attractions. It is deterministic, so the same prompt always gives the same answer, and it writes one solution, so it costs one solution’s worth of computation.</p>
+  <p>Its weakness is that it is short-sighted. It commits to the best <em>next</em> token without looking at what that commits it to later. A first token that is slightly more likely can lead into solutions that end in many different answers, while a slightly less likely first token can lead to solutions that nearly all agree.</p>
+  <div class="widget" data-widget="greedyTrap"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The probability of a whole sequence is the product of its step probabilities (the <strong>chain rule</strong> of probability):</p>
+  \[ P(t_1 t_2 \dots t_K) = P(t_1)\,P(t_2 \mid t_1) \cdots P(t_K \mid t_1 \dots t_{K-1}) . \]
+  <p>In the widget, the probability that the final answer is \(a\) is the sum of the probabilities of all paths that end in \(a\). Greedy follows one path; it never adds anything up.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The widget is a hand-made tree, not a model; its numbers are chosen to show the effect. Part III measures how often greedy decoding of a real (toy) model misses the answer that most of its own samples reach.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does greedy decoding pick at each step?", "o": ["The single most probable next token", "A random token, weighted by probability", "The token that leads to the most likely final answer"], "a": 0, "e": "It takes the argmax at each step and never looks ahead.", "h": "The first paragraph defines it."},
+    {"q": "In the tree widget with its default numbers, why does greedy end at a different answer from the one with the highest total probability?", "o": ["Greedy makes an arithmetic mistake", "Its first step takes the most likely branch, but that branch splits its probability between several answers", "The answer with the highest total probability is not reachable"], "a": 1, "e": "The probability of an answer is a sum over all paths reaching it; a branch whose mass is shared between several answers can win the first step yet lose overall.", "h": "Compare the branch probabilities with the answer totals in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-sampling" data-title="Pick at random, with control" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Sampling</div>
+    <h2 class="title">Pick at random, with control</h2>
+    <p class="lede">Instead of always taking the top token, draw one at random according to the probabilities. Temperature, top-k and nucleus sampling adjust how adventurous the draw is.</p>
+  </header>
+  <p><strong>Sampling</strong> picks the next token at random, each token with its own probability. A token with probability 0.6 is chosen six times in ten, on average. Sampling a whole solution again and again gives different solutions, and that variety is exactly what self-consistency needs. The paper says it “is compatible with most existing sampling algorithms” and names three <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</p>
+  <p><strong>Temperature</strong> \(T\) divides every logit by \(T\) before the softmax. \(T &lt; 1\) sharpens the distribution towards the top token; \(T &gt; 1\) flattens it; \(T \to 0\) becomes greedy decoding. <strong>Top-k sampling</strong> keeps only the \(k\) most likely tokens and renormalises. <strong>Nucleus (top-p) sampling</strong> keeps the smallest set of most likely tokens whose probabilities add up to at least \(p\), and renormalises.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Temperature: \( p_k(T) = \dfrac{e^{z_k / T}}{\sum_j e^{z_j / T}} \). Because \(z_k = \log p_k + c\) for some constant \(c\), this is the same as \(p_k(T) \propto p_k^{1/T}\): raising every probability to the power \(1/T\) and renormalising.</p>
+  <p>Top-k: set \(p_k = 0\) for every token outside the \(k\) largest, then divide the rest by their sum.</p>
+  <p>Top-p: sort tokens by probability, keep tokens while the running total of the ones before is below \(p\), then renormalise.</p>
+  </div>
+  <div class="widget" data-widget="samplerKnobs"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s settings: UL2-20B and LaMDA-137B sample with \(T = 0.5\) and top-k 40; PaLM-540B with \(T = 0.7\) and top-k 40; GPT-3 with \(T = 0.7\) and no top-k <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.1</a>. Section 3.5 then varies \(T\), \(k\) and \(p\) and finds self-consistency “robust to sampling strategies and parameters” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Temperature is a dial between “always the favourite” and “anything goes”. Self-consistency wants the middle: enough variety that solutions differ, not so much that they become nonsense.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What happens to the distribution when the temperature goes from 1 down towards 0?", "o": ["It gets sharper, and in the limit all probability sits on the top token (greedy decoding)", "It gets flatter, towards uniform", "Nothing; temperature only changes speed"], "a": 0, "e": "Dividing logits by a small \\(T\\) magnifies their differences; as \\(T \\to 0\\) the top token takes everything.", "h": "Move the temperature slider to its left end."},
+    {"q": "With nucleus sampling at \\(p = 0.9\\), which tokens can be drawn?", "o": ["Exactly 9 tokens", "The most likely tokens, just enough of them to cover 90% of the probability", "Every token with probability above 0.9"], "a": 1, "e": "The nucleus is the smallest top set whose total reaches \\(p\\); everything outside it gets probability 0.", "h": "Try the p slider in the widget and watch which bars vanish."},
+    {"q": "Which sampling settings did the paper use for PaLM-540B?", "o": ["Greedy decoding", "\\(T = 0.5\\), top-k 40", "\\(T = 0.7\\), top-k 40"], "a": 2, "e": "§3.1: PaLM-540B uses \\(T = 0.7\\), \\(k = 40\\). \\(T = 0.5\\), \\(k = 40\\) is for UL2 and LaMDA.", "h": "Read the “In the paper” box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-seqprob" data-title="How likely is a whole solution?" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Sequence probability</div>
+    <h2 class="title">How likely is a whole solution?</h2>
+    <p class="lede">Multiply the step probabilities, or add their logarithms. Longer solutions get smaller products, so the paper also divides by the length.</p>
+  </header>
+  <p>Self-consistency’s simplest form ignores how likely each solution is. But the paper also tries weighting each solution by its probability under the model, so you need to know how that probability is computed <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</p>
+  <p>By the chain rule (<a href="#ch-greedy">Chapter 3</a>) a solution of \(K\) tokens has probability \(\prod_{k=1}^{K} P(t_k \mid \text{prompt}, \text{question}, t_1, \dots, t_{k-1})\). Products of many numbers below 1 get tiny fast, so in practice one adds <strong>logarithms</strong>: \(\log\) turns products into sums, and \(\log p\) is negative for \(p &lt; 1\).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The paper’s Equation 1, the <strong>length-normalised</strong> probability of a sampled solution \((r_i, a_i)\) with \(K\) tokens:</p>
+  \[ P(r_i, a_i \mid \text{prompt}, \text{question}) = \exp\Big( \frac{1}{K} \sum_{k=1}^{K} \log P(t_k \mid \text{prompt}, \text{question}, t_1, \dots, t_{k-1}) \Big) . \]
+  <p>Inside the brackets is the <em>average</em> log-probability per token. Taking \(\exp\) of it gives the <strong>geometric mean</strong> of the token probabilities, a number between 0 and 1 that does not shrink just because the solution is long. Without the \(\frac1K\) you get the plain (unnormalised) probability, \(\exp(\sum_k \log P(\cdot))\) <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</p>
+  </div>
+  <div class="widget" data-widget="seqProb"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Equation 1 reuses the symbol \(P\), but the normalised value is not a probability in the strict sense: the normalised values of all possible solutions do not add up to 1. It is a per-token average, a score.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the paper divide the summed log-probability by the length \\(K\\)?", "o": ["So a solution is not penalised just for having more tokens", "To make the probabilities add up to 1", "Because the model outputs probabilities per character"], "a": 0, "e": "Every extra token multiplies by a number below 1, so long solutions get smaller raw probabilities. The average per token removes that length effect.", "h": "Compare the two scores in the widget for a short and a long solution."},
+    {"q": "The log-probabilities of a 4-token solution are −0.1, −0.2, −0.1, −0.4. What is its length-normalised score?", "o": ["\\(e^{-0.8}\\) ≈ 0.45", "\\(e^{-0.2}\\) ≈ 0.82", "0.2"], "a": 1, "e": "Average log-probability = −0.8 / 4 = −0.2, and \\(e^{-0.2}\\) ≈ 0.82. \\(e^{-0.8}\\) is the unnormalised probability.", "h": "Divide the sum by 4 before taking exp."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-vote" data-title="Why the most common answer is usually right" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Voting</div>
+    <h2 class="title">Why the most common answer is usually right</h2>
+    <p class="lede">If each attempt is right more often than it is any one particular wrong answer, then the more attempts you vote over, the more surely the right answer wins.</p>
+  </header>
+  <p>Imagine each sampled solution is right with probability \(p\), and when it is wrong its answer is spread over several different wrong numbers. With one attempt you are right with probability \(p\). With many, the right answer piles up votes in one place while the wrong ones are split, so the right answer can win the vote even when \(p\) is well below one half.</p>
+  <p>This is the paper’s hypothesis in numbers: correct paths “tend to have greater agreement in their final answer than incorrect processes” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>. It fails in one case. If the model’s mistakes pile up on one particular wrong answer, more often than it reaches the right one, voting makes things worse, and more votes make it worse more surely.</p>
+  <div class="widget" data-widget="voteMath"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>A <strong>plurality vote</strong> over \(m\) answers picks the answer with the most votes (ties broken at random). If the right answer has probability \(p\) per attempt and the most popular wrong answer has probability \(q\), then as \(m\) grows the share of votes for each answer settles at its probability (the law of large numbers), so:</p>
+  \[ \lim_{m \to \infty} P(\text{vote is right}) = \begin{cases} 1 & \text{if } p &gt; q \text{ (and } p \text{ beats every other wrong answer)} \\ 0 & \text{if some wrong answer has probability above } p . \end{cases} \]
+  <p>For finite \(m\) the widget computes the exact chance by drawing many simulated votes, with a fixed random seed.</p>
+  </div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A crowd of independent guessers is wise only if their mistakes are scattered. Clock sums, maths word problems and many other tasks have one right answer and many wrong ones, so mistakes tend to scatter.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The real samples from one model are not independent coin flips with a fixed \(p\): for a given question the model may be reliably right, or reliably wrong. Part III measures what really happens on the toy models.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Each attempt is right with probability 0.4. Its wrong answers are spread evenly over 6 wrong numbers. As the number of votes grows, what happens to the chance that the vote is right?", "o": ["It goes towards 1, because 0.4 is more than any single wrong answer’s 0.1", "It goes towards 0, because 0.4 is less than one half", "It stays at 0.4"], "a": 0, "e": "The vote needs the right answer to beat each wrong answer separately, not all wrong answers together. 0.4 &gt; 0.6/6 = 0.1.", "h": "Set p = 0.4 and spread = 6 in the widget and push m up."},
+    {"q": "When does voting make things worse than a single attempt?", "o": ["When the attempts are right less than half the time", "When one particular wrong answer comes up more often than the right one", "Never"], "a": 1, "e": "Then that wrong answer wins the vote more and more surely as votes are added.", "h": "In the widget, lower the spread to 1 and set p below 0.5."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-recipe" data-title="Three steps" data-part="Part II · The method">
+  <header>
+    <div class="kicker">The recipe</div>
+    <h2 class="title">Three steps</h2>
+    <p class="lede">Prompt with chain-of-thought exemplars, sample many solutions, and take a majority vote over their final answers.</p>
+  </header>
+  <p>The paper states the method in three steps, under its Figure 1 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Fig. 1</a>:</p>
+  <ol><li><strong>Prompt</strong> a language model with chain-of-thought exemplars, exactly as in chain-of-thought prompting.</li><li><strong>Sample</strong> from the model’s decoder, instead of decoding greedily, to generate a diverse set of reasoning paths.</li><li><strong>Aggregate</strong>: “marginalize out the reasoning paths” and choose “the most consistent answer in the final answer set”.</li></ol>
+  <p>Each sampled output has two parts. The <strong>reasoning path</strong> \(r_i\) is the written-out steps; the <strong>answer</strong> \(a_i\) is the number (or option) parsed from its last sentence. For \(m\) samples, \(i = 1, \dots, m\). The paper uses \(m = 40\) and repeats every experiment 10 times with different random samples, reporting the average <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.2</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The majority vote, the paper’s formula for step 3 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>:</p>
+  \[ \hat a = \arg\max_{a} \sum_{i=1}^{m} \mathbb 1(a_i = a) . \]
+  <p>Read it from the inside out. \(\mathbb 1(a_i = a)\) is 1 if sample \(i\) gave answer \(a\), and 0 otherwise. The sum counts the samples that gave \(a\): its votes. \(\arg\max_a\) returns the answer \(a\) with the most votes.</p>
+  </div>
+  <div class="widget" data-widget="recipe"></div>
+  <p>The widget runs the recipe live on a toy model: it builds the prompt, samples solutions one after another, parses each final answer, and keeps the tally. Everything is computed in your browser.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The paper releases no code. The widget’s sampler is <code>GC.sample</code> in this book’s <code>common.js</code>; it samples from the toy model of <code>gpt.js</code> with a key/value cache, and a check in <code>_work/dectest.js</code> confirms that it reproduces the full model’s probabilities to within 10<sup>−15</sup>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is \\(\\sum_{i=1}^{m} \\mathbb 1(a_i = a)\\)?", "o": ["The number of the \\(m\\) samples whose answer is \\(a\\)", "The probability of answer \\(a\\)", "The number of distinct answers"], "a": 0, "e": "Each term is 1 when sample \\(i\\) answered \\(a\\), so the sum counts votes for \\(a\\).", "h": "Read the formula box from the inside out."},
+    {"q": "How many paths per question did the paper sample in its main results, and how many times was each experiment repeated?", "o": ["10 paths, 40 times", "40 paths, 10 times", "5 paths, once"], "a": 1, "e": "§3.2: “averaged over 10 runs, where we sampled 40 outputs independently from the decoder in each run”.", "h": "The numbers are in the paragraph before the formula."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-marginal" data-title="The reasoning is a means, not the end" data-part="Part II · The method">
+  <header>
+    <div class="kicker">Marginalising</div>
+    <h2 class="title">The reasoning is a means, not the end</h2>
+    <p class="lede">The question asks for an answer, not a solution. The probability of an answer adds up the probabilities of every solution that reaches it, and counting votes estimates that sum.</p>
+  </header>
+  <p>The paper treats the reasoning path as a <strong>latent variable</strong>: something the model produces on the way, which nobody grades. “Generating a reasoning path \(r_i\) is optional and only used to reach the final answer \(a_i\)” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>. What we actually want is the answer the model believes most.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The model’s probability of an answer \(a\) adds up all the reasoning paths \(r\) that end in it:</p>
+  \[ P(a \mid \text{prompt}, \text{question}) = \sum_{r} P(r, a \mid \text{prompt}, \text{question}) . \]
+  <p>Removing a variable by summing over it is called <strong>marginalising</strong> it out. The sum runs over far too many paths to compute. But sampling \(m\) solutions and counting how many end in \(a\) gives an estimate of the same number: \(\frac{1}{m}\sum_i \mathbb 1(a_i = a) \approx P(a \mid \cdot)\), and the estimate gets better as \(m\) grows. So the majority vote picks (approximately) the single most probable <em>answer</em>, while greedy decoding picks (approximately) one probable <em>path</em>.</p>
+  </div>
+  <div class="widget" data-widget="margEst"></div>
+  <p>The widget shows one toy question, and the 40 solutions sampled for it offline. Slide \(m\) to see the vote shares settle towards the model’s answer distribution.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Two different worked solutions with the same final number are, for the question, the same vote. Self-consistency throws the reasoning away at the very end, after it has done its job.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does “marginalising out the reasoning path” mean here?", "o": ["Deleting the reasoning from the prompt", "Adding up the probability of every reasoning path that ends in the same answer", "Picking the single most likely reasoning path"], "a": 1, "e": "\\(P(a) = \\sum_r P(r, a)\\); the vote share estimates it.", "h": "Read the formula box."},
+    {"q": "Which of the two decoders estimates the most probable final answer?", "o": ["Greedy decoding", "The majority vote over many samples"], "a": 1, "e": "Greedy follows one high-probability path; the vote estimates \\(P(a)\\), a sum over paths.", "h": "See the last sentence of the formula box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-agg" data-title="Should likelier solutions get bigger votes?" data-part="Part II · The method">
+  <header>
+    <div class="kicker">Aggregation</div>
+    <h2 class="title">Should likelier solutions get bigger votes?</h2>
+    <p class="lede">The paper compares the plain vote with four weighted versions. The plain vote is as good as the best of them.</p>
+  </header>
+  <p>A natural refinement: give each sample a vote weighted by how likely the model thought it was, \(P(r_i, a_i \mid \text{prompt}, \text{question})\). The paper tries this with both the unnormalised probability and the length-normalised one of Equation 1 (<a href="#ch-seqprob">Chapter 5</a>), and it tries two ways to combine weights <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Write \(w_i\) for sample \(i\)’s weight and \(n_a = \sum_i \mathbb 1(a_i = a)\) for answer \(a\)’s vote count. Then each answer’s score is:</p>
+  <ul><li><b>Weighted sum</b>: \(S(a) = \sum_{i:\,a_i = a} w_i\).</li><li><b>Weighted average</b>: \(S(a) / n_a\), “its weighted sum divided by \(\sum_{i=1}^m \mathbb 1(a_i = a)\)” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</li><li><b>Unweighted sum</b> (majority vote): every \(w_i = 1\), so \(S(a) = n_a\).</li></ul>
+  <p>With \(w_i\) unnormalised, \(w_i = \prod_k P(t_k \mid \cdot)\); normalised, \(w_i\) is Equation 1. The predicted answer is \(\arg\max_a\) of the score.</p>
+  </div>
+  <div class="widget" data-widget="aggCalc"></div>
+  <div class="widget" data-widget="paperT1"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 1 (PaLM-540B, 40 paths) <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 1</a>: majority vote 74.4% on GSM8K, the normalised weighted sum 74.1%, the unnormalised weighted sum 59.9%, the normalised weighted average 22.1%, and greedy decoding 56.5%. The paper explains why the vote and the normalised weighted sum agree: “the normalized conditional probabilities \(P(r_i, a_i \mid \text{prompt}, \text{question})\) are quite close to each other, i.e., the language model regards those generations as ‘similarly likely’” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</p></div>
+  <p>Two lessons come out of the table. First, a weighted <em>average</em> is a bad idea: dividing by the vote count throws away the very thing that matters, how many solutions agree. An answer reached once by a confident solution beats an answer reached thirty times. Second, the unnormalised probability is a worse weight than the normalised one, because it mostly rewards short solutions.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Footnote 2 of the paper draws a sharper conclusion: if the model’s normalised probabilities are about equal for right and wrong solutions, then “the language model is not well calibrated and thus cannot distinguish well between correct solutions and wrong solutions” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper fn 2</a>. Agreement between solutions carries information that the model’s own confidence in one solution does not.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the normalised weighted average do so badly in Table 1?", "o": ["Dividing by the vote count removes the information about how many solutions agree", "It uses the wrong logarithm base", "It needs more samples than were available"], "a": 0, "e": "The average is the mean weight per vote, so an answer with one confident vote can beat one with thirty votes.", "h": "Try the widget: the weighted average column often picks a rare answer."},
+    {"q": "Why are the majority vote and the normalised weighted sum nearly equal?", "o": ["They are the same formula", "The normalised probabilities of the sampled solutions are close to each other, so weighting barely changes the counts", "The paper rounded both to the same number"], "a": 1, "e": "§2: the model regards the generations as “similarly likely”, so weights ≈ constant and the weighted sum ≈ constant × count.", "h": "Read the “In the paper” box."},
+    {"q": "On GSM8K, which is higher: the unnormalised weighted sum or greedy decoding?", "o": ["The unnormalised weighted sum, 59.9% vs 56.5%", "Greedy decoding, 56.5% vs 22.1%", "They are equal"], "a": 0, "e": "59.9 vs 56.5 (Table 1). 22.1% is the normalised weighted average.", "h": "Look at the GSM8K column of the paper widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-parse" data-title="A parser, and a fixed answer set" data-part="Part II · The method">
+  <header>
+    <div class="kicker">Reading the answer</div>
+    <h2 class="title">A parser, and a fixed answer set</h2>
+    <p class="lede">Voting needs answers that can be compared. The paper parses the first number after “The answer is”, which only works when answers come from a fixed set.</p>
+  </header>
+  <p>To count votes you must know when two solutions gave the same answer. The paper relies on the prompt’s format: every exemplar ends with “The answer is X.”, so the model’s solutions do too. “For arithmetic reasoning, we parse the first numerical part as the final answer after the model generates ‘The answer is ’. For commonsense reasoning, we parse the full string answer” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper fn 1</a>.</p>
+  <div class="widget" data-widget="parser"></div>
+  <p>This is also the method’s main limit. Self-consistency “can be applied only to problems where the final answer is from a fixed answer set” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>, such as a number or a multiple-choice letter. For an essay or a summary, no two samples are ever identical, so there is nothing to count. The paper notes that it could “be extended to open-text generation problems if a good metric of consistency can be defined between multiple generations, e.g., whether two answers agree or contradict each other” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>All runs stop generating at the start of the next “Q:”, and the GPT-3 runs use at most 128 new tokens <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper App. A.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The model writes “… so she has 9 eggs * $2 = $18. The answer is $18 per day, or 126 a week.” What does the paper’s arithmetic parser return?", "o": ["18", "126", "9"], "a": 0, "e": "It takes the first number after “The answer is ”, here 18.", "h": "Paste the sentence into the parser widget."},
+    {"q": "Why can self-consistency not be applied directly to writing a summary?", "o": ["Summaries are too long to sample", "Two sampled summaries are almost never identical, so there is no answer to vote on", "Language models cannot be sampled for summaries"], "a": 1, "e": "The vote needs a fixed answer set; free text needs a consistency measure instead (§2).", "h": "Read the paragraph after the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cost" data-title="Forty solutions cost forty times as much" data-part="Part II · The method">
+  <header>
+    <div class="kicker">The price</div>
+    <h2 class="title">Forty solutions cost forty times as much</h2>
+    <p class="lede">Self-consistency trades computation for accuracy. Most of the gain comes from the first few samples.</p>
+  </header>
+  <p>Nothing is trained, but nothing is free. Sampling \(m\) solutions costs \(m\) times the generation of one. The paper is direct about it: “one limitation of self-consistency is that it incurs more computation cost. In practice people can try a small number of paths (e.g., 5 or 10) as a starting point to realize most of the gains while not incurring too much cost, as in most cases the performance saturates quickly” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §5</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>A model with \(N\) weights spends about \(2N\) multiply-adds per generated token (one multiply and one add per weight). A solution of \(K\) tokens therefore costs about \(2NK\), and self-consistency with \(m\) samples about \(2NKm\). The prompt is the same for every sample, so a server can read it once and reuse its key/value cache for all \(m\) samples (the book’s toy sampler does exactly this); only the generated tokens multiply.</p>
+  </div>
+  <div class="widget" data-widget="costCalc"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper ran PaLM-540B on 192 TPU v4 chips; most inference jobs took 1 to 4 hours per task on UL2 and LaMDA-137B “and about 2 to 12 hours on PaLM-540B” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper App. A.2</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The calculator’s multiply-add count is the standard rough estimate for a dense model, not a figure from the paper. The paper reports wall-clock hours, not operation counts.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "According to §5, how many paths give most of the gain?", "o": ["1", "About 5 to 10", "At least 100"], "a": 1, "e": "“People can try a small number of paths (e.g., 5 or 10) as a starting point to realize most of the gains” (§5).", "h": "Read the quote in the first paragraph."},
+    {"q": "Why does the shared prompt not multiply the cost by \\(m\\)?", "o": ["It is the same for every sample, so its key/value cache can be computed once and reused", "Prompts are free to process", "The prompt is removed after the first sample"], "a": 0, "e": "Only the tokens each sample generates differ; the prompt’s work can be shared.", "h": "Read the end of the formula box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-world" data-title="Sums on a 20-hour clock" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">The toy world</div>
+    <h2 class="title">Sums on a 20-hour clock</h2>
+    <p class="lede">To test self-consistency we need a task with one right answer and many right ways to reach it. Adding steps on a clock is such a task.</p>
+  </header>
+  <p>The paper’s premise is that a question has “several ways to attack the problem” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>, all ending at the same answer. The book’s toy world is built around exactly that. A question is a start hour on a clock with 20 hours (0 to 19) and a few steps, each adding or taking away 1 to 9 hours: “Q 17 −3 +5 +6 ?” asks where the hand ends up. Going past 19 wraps round to 0, as a clock does: 17 + 5 = 22 is hour 2.</p>
+  <p>A worked answer writes one line per step, “17 −3 = 14 ;”, and finishes with “so 5 .”. Because adding and taking away hours can be done in any order, a question with \(k\) different steps has \(k!\) correct worked answers: 6 for 3 steps, 120 for 5. They all end at the same hour. Wrong answers come from slips, a wrong sum or a skipped step, and different slips end at different hours.</p>
+  <div class="widget" data-widget="worldExplorer"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Writing \(s\) for the start hour and \(o_1, \dots, o_k\) for the steps (whole numbers from −9 to 9, never 0), the answer is</p>
+  \[ a = \Big(s + \sum_{j=1}^{k} o_j\Big) \bmod 20 , \]
+  <p>where \(x \bmod 20\) is the remainder after dividing by 20, taken between 0 and 19. Addition does not care about order, so every ordering of the \(o_j\) gives the same \(a\). If some steps are equal, orderings that only swap equal steps are the same text, so the number of distinct worked answers is \(k!\) divided by the factorial of each repeat count.</p>
+  </div>
+  <p>The toy’s vocabulary has 47 tokens: the hours 0 to 19, the 18 steps +1 … +9 and −1 … −9, and nine marks (Q, ?, A, =, ;, so, the full stop, a page separator and padding). The answer parser reads the first hour after “so”, the toy version of the paper’s “first number after The answer is” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper fn 1</a>.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a href="clockworld.js">clockworld.js</a> defines the world for the widgets; <code>_work/cw.py</code> is its twin for training and the offline experiments. <code>CW.orders(k)</code> lists the orders of \(k\) steps.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On the 20-hour clock, what is 15 +8?", "o": ["23", "3", "7"], "a": 1, "e": "15 + 8 = 23, and 23 − 20 = 3.", "h": "Past 19 the count wraps round to 0."},
+    {"q": "How many distinct correct worked answers does “Q 4 +2 +2 +5 ?” have?", "o": ["6", "3", "1"], "a": 1, "e": "3! = 6 orders, but swapping the two +2 steps gives the same text: 6 / 2! = 3.", "h": "Type the question into the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toys" data-title="Small language models that learned the clock" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">The toys</div>
+    <h2 class="title">Small language models that learned the clock</h2>
+    <p class="lede">Toy GPTs pre-trained on pages of solved clock sums, some answered directly, some worked out in a random order.</p>
+  </header>
+  <p>The toys are GPT-style language models, exactly the network of <a href="../gpt3/">lesson 10</a> (two layers of attention and feed-forward blocks), at three widths. They were pre-trained offline to predict the next token on pages of solved clock questions. A page is written in one style: answers only (“Q 3 +4 ? A so 7 .”), worked answers, or the expression copied out before the answer, mixed roughly 35 : 50 : 15. In the worked pages, the steps of each answer are taken in a <strong>random order</strong>, so the toy learns that any order is acceptable. The widths are 32, 48 and 64: toy-SC32, toy-SC48 and toy-SC64, with 33,120, 68,112 and 115,392 weights, each trained on 160,000 pages. Only toy-SC64 learned the clock in that time; toy-SC32 and toy-SC48 stayed near chance (one hour in 20 is 5%), so toy-SC64 is the book’s main toy and the smaller two stand in for models below the size where the skill appears.</p>
+  <p>A fourth toy, the <strong>fixed-order</strong> toy, was trained on the same kind of pages except that worked answers always take the steps in question order. It has the same size as the main toy. It is the book’s control for diversity: its correct solutions are all the same text.</p>
+  <div class="widget" data-widget="toyTrain"></div>
+  <p>After pre-training, nothing about the toys changes. Every experiment in this part prompts them with the same four worked exemplars (questions with 2, 3, 3 and 4 steps), then a new question, exactly as chain-of-thought prompting does; only the decoding varies.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toys are about a million times smaller than LaMDA and learned one narrow world. They reproduce the paper’s <em>mechanisms</em>, not its numbers, and every number they produce is labelled “toy”.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why were the toys trained on worked answers with the steps in random order?", "o": ["So that one question has many different correct solutions, as the paper assumes real problems do", "To make the toys train faster", "Because the paper trained its models that way"], "a": 0, "e": "The paper trains nothing; the random orders give the toy world the “several ways to attack the problem” that self-consistency relies on.", "h": "Read the first paragraph."},
+    {"q": "What is the fixed-order toy for?", "o": ["It is the largest toy", "It is a control whose correct solutions all look the same, to test whether variety matters", "It answers without working"], "a": 1, "e": "Same size and data mix, but worked answers always follow the question order.", "h": "Second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyvote" data-title="Accuracy against the number of sampled paths" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">More samples</div>
+    <h2 class="title">Accuracy against the number of sampled paths</h2>
+    <p class="lede">The book’s central experiment: greedy decoding against majority votes of 1 to 40 samples, on 200 new questions per question length.</p>
+  </header>
+  <p>For each question length from 3 to 8 steps, 200 new questions were posed to the main toy, toy-SC64 (width 64, 115,392 weights, trained on 160,000 pages). Each question was decoded once greedily and sampled 40 times at temperature 0.7 (no top-k), the paper’s GPT-3 setting <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.1</a>, and every answer was recorded. The widget re-votes those recordings in your browser: choose \(m\), and each question votes over \(m\) of its 40 samples.</p>
+  <div class="widget" data-widget="voteSim"></div>
+  <p>On 7-step questions greedy decoding solves 83.0%. A single sample solves only 71.0%: sampling at T = 0.7 sometimes takes a less likely, and more often wrong, path. But from 4 samples on the vote beats greedy, and it reaches 87.3% with 5 samples, 92.4% with 10 and 96.5% with 40, a gain of +13.5 points (toy numbers). Across question lengths: on 3 to 6 steps greedy is already 97–100% right and the vote adds at most 3 points; on 8 steps, one more than any question in the toy’s training pages, greedy solves 37.0% and the vote 56.0%. With all 40 samples, the vote fixes 27 of the 7-step questions greedy got wrong and breaks none it got right.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s Figure 2 shows the same shape for LaMDA-137B: accuracy rises with the number of sampled paths and flattens, and §5 says most of the gain comes from “a small number of paths (e.g., 5 or 10)” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §5</a>. The numbers it prints are in <a href="#ch-npaths">Chapter 28</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Unlike the paper, which ran 10 independent batches of 40 samples, the book draws its 10 repeats as random subsets of one batch of 40. At \(m = 40\) all 40 are used, so there is no spread there.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy experiment, how does one sample compare with greedy decoding?", "o": ["Worse: 71.0% vs 83.0%, because a random sample sometimes takes a less likely, wrong path", "The same, 83.0%", "Better, because sampling explores more"], "a": 0, "e": "One sample at T = 0.7 solves 71.0% of the 7-step questions, greedy 83.0%. The vote overtakes greedy at m = 4. The paper saw the same on UL2-20B (Table 6: one sample 19.7 vs greedy 23.6 on AQuA).", "h": "Read the curve at m = 1."},
+    {"q": "Roughly where does the toy’s curve flatten?", "o": ["After about 10 samples", "After 1 sample", "It never flattens before 40"], "a": 0, "e": "Most of the gain is in by 10 samples (92.4% at 10 vs 96.5% at 40 for 7 steps), as the paper says in §5.", "h": "Move the m slider and watch the green dot."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toylive" data-title="Run it yourself" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Live</div>
+    <h2 class="title">Run it yourself</h2>
+    <p class="lede">New questions, new samples, computed in your browser by the stored toy.</p>
+  </header>
+  <p>The previous widget re-counted recorded samples. This one draws everything afresh: random new questions, a greedy answer, and \(m\) new samples per question from the stored toy, with the key/value-cached sampler of <code>common.js</code>. With few questions the result is noisy, which is itself instructive: the paper averaged 10 runs over about a thousand questions per task.</p>
+  <div class="widget" data-widget="liveBatch"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why do two runs of the live widget with the same settings give different solve rates?", "o": ["The questions and samples are random, and a few dozen questions give a noisy estimate", "The toy keeps learning between runs", "The vote is computed differently each time"], "a": 0, "e": "Nothing is learned; only the random questions and samples change. The standard error of a rate \\(p\\) on \\(n\\) questions is \\(\\sqrt{p(1-p)/n}\\), about 10 points for 20 questions.", "h": "Run it a few times with 10 questions, then with 40."},
+    {"q": "What does the “one sample” bar measure?", "o": ["The vote of one sample, which is always right", "How often a single sampled solution is right, without any vote", "Greedy decoding"], "a": 1, "e": "It is the first of the m samples alone. Comparing it with greedy shows what sampling costs before the vote pays it back.", "h": "Compare the orange and grey bars."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyagg" data-title="Table 1 on the toy" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Weighting</div>
+    <h2 class="title">Table 1 on the toy</h2>
+    <p class="lede">The five aggregation rules of Table 1, applied to the same recorded samples.</p>
+  </header>
+  <p>Every recorded sample also kept its summed log-probability and its length, so the toy can repeat Table 1 exactly: majority vote, weighted sums and weighted averages, each with unnormalised and length-normalised (Equation 1) weights.</p>
+  <div class="widget" data-widget="toyAgg"></div>
+  <p>The order is the paper’s Table 1 again (toy numbers, 7 steps). The majority vote (96.5%) and the length-normalised weighted sum (96.5%) tie; the unnormalised weighted sum is lower, 93.5%; and the two weighted averages fall to 83.5% (unnormalised) and 79.5% (normalised), back to greedy decoding’s 83.0% or below. Averaging throws away the one thing that matters, how many samples agree.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On the toy, which rule is worst?", "o": ["The normalised weighted average, 79.5%", "The majority vote, 96.5%", "The normalised weighted sum, 96.5%"], "a": 0, "e": "79.5%, below greedy decoding’s 83.0%. On PaLM-540B the same rule was also the worst (22.1% on GSM8K, Table 1).", "h": "Look at the red bars."},
+    {"q": "Why can the length-normalised weights and the plain vote give almost the same result?", "o": ["When the samples’ normalised probabilities are similar, every vote is weighted by about the same amount", "Because the toy’s answers all have the same length", "Because Equation 1 ignores the probabilities"], "a": 0, "e": "Equal weights turn a weighted sum into a constant times the count. The paper finds the same for PaLM (§2).", "h": "See <a href=\"#ch-agg\">Chapter 9<\/a>."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toytemp" data-title="How adventurous should sampling be?" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Sampling settings</div>
+    <h2 class="title">How adventurous should sampling be?</h2>
+    <p class="lede">Votes over samples drawn at different temperatures, with top-k and with nucleus sampling.</p>
+  </header>
+  <p>The same 200 questions of 7 steps, sampled 40 times under each of seven settings: temperature 0.3, 0.5, 0.7, 1.0 and 1.5, temperature 0.7 with top-k 5, and nucleus sampling with \(p = 0.9\) at temperature 1.</p>
+  <div class="widget" data-widget="toyTemp"></div>
+  <p>With 40 samples every setting beats greedy decoding (83.0%), but they get there differently (toy numbers, 7 steps). At T = 0.3 a single sample is right 80.6% of the time, yet the vote reaches only 89.8%: the samples are too alike. At T = 1.0 a single sample is right only 53.8% of the time, but the vote reaches 97.3%, the best of all settings: the right samples still agree while the wrong ones scatter widely. At T = 1.5 only 21.5% of samples are right and the vote falls back to 86.0%. Top-k 5 (93.0%) and nucleus sampling with p = 0.9 (95.0%) land in between. The best temperature for one sample (low) is not the best for a vote (higher).</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper varies temperature, top-k and nucleus \(p\) on PaLM-540B and LaMDA-137B and finds every setting it tried well above greedy decoding (Figures 4 and 6) <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>. It did not try a temperature as high as 1.5.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does a very low temperature give little gain from voting?", "o": ["Its samples are nearly all the same as the greedy solution, so the vote repeats greedy’s answer", "Low temperature makes the toy slower", "The parser fails at low temperature"], "a": 0, "e": "As \\(T \\to 0\\) sampling becomes greedy decoding, and 40 copies of one answer vote for that answer.", "h": "Compare T = 0.3 with T = 0.7 in the chart."},
+    {"q": "What goes wrong at a very high temperature?", "o": ["Nothing; more variety is always better", "Samples become so random that fewer of them are right, so the right answer gets fewer votes", "The vote ties more often but is never wrong"], "a": 1, "e": "The bar list shows the share of right samples falling as T grows.", "h": "Read the bar list under the chart."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyrank" data-title="Keep the likeliest sample, or vote?" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Sample-and-rank</div>
+    <h2 class="title">Keep the likeliest sample, or vote?</h2>
+    <p class="lede">Sample-and-rank keeps the single sample the model finds most probable. The vote keeps the answer most samples share.</p>
+  </header>
+  <p>Sample-and-rank, the rival in the paper’s Figure 3, uses the same samples as self-consistency but trusts the model’s probability of one solution instead of the agreement between many <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.4</a>. On the toy we can rank by the plain probability or by the length-normalised probability of Equation 1.</p>
+  <div class="widget" data-widget="toyRank"></div>
+  <p>With 40 samples, keeping the single most probable sample solves 90.5%: better than greedy decoding (83.0%), well below the vote (96.5%). That is the ordering of the paper’s Figure 3 (toy numbers, 7 steps). On the toy the plain and length-normalised rankings give the same accuracy, because the solutions to one question nearly always have the same length (5k + 3 tokens), so dividing by it rarely changes which sample is most probable.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What information does the vote use that sample-and-rank ignores?", "o": ["How many different samples reach the same answer", "The probability of each token", "The length of each solution"], "a": 0, "e": "Sample-and-rank looks at one sample’s probability; the vote counts agreement across samples.", "h": "First paragraph."},
+    {"q": "Why might ranking by plain (unnormalised) probability favour wrong answers?", "o": ["Wrong answers have more tokens", "Plain probability rewards short outputs, and a sample that skips a step is shorter", "It never does"], "a": 1, "e": "Every token multiplies by a number below 1, so a solution with a step missing (and a wrong answer) can be more probable than a complete one.", "h": "Think of <a href=\"#ch-seqprob\">Chapter 5<\/a>."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toybeam" data-title="The most probable paths are near-copies" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Beam search</div>
+    <h2 class="title">The most probable paths are near-copies</h2>
+    <p class="lede">Beam search finds very likely solutions, but they are too alike for a vote to help.</p>
+  </header>
+  <p>Beam search keeps the \(b\) most probable partial solutions at each step and ends with \(b\) complete ones. The toy repeats the paper’s Table 6: the top beam alone, a vote over all \(b\) beams (“self-consistency using beam search”), and a vote over \(b\) samples <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 6</a>.</p>
+  <div class="widget" data-widget="toyBeam"></div>
+  <p>Here the toy differs from the paper. On UL2-20B the top beam got <em>worse</em> as the beam grew (Table 6); on the toy it gets better, from 83.0% at width 1 (which is greedy decoding) to 90.5% at width 40: the toy’s most probable complete solution is more often right than its greedy one. But the paper’s main point holds. The 40 beams contain on average only 2.3 different answers, so a vote over them (91.8%) adds little, while a vote over 40 samples reaches 96.5% (toy numbers, 7 steps).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Beam search at width \(b\): start with the single empty solution. At each step, extend every kept solution by each possible next token, score each extension by its summed log-probability, and keep the \(b\) best; a solution that has written “so N .” is set aside as finished. The book’s implementation is <code>beam</code> in <code>_work/dec.py</code>.</p>
+  </div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does voting over beams help less than voting over samples?", "o": ["The beams are the most probable variations of one solution and tend to share their answer, right or wrong", "Beam search is slower", "The beams are not parsed"], "a": 0, "e": "“Beam search yields a lower diversity in the outputs” (§3.4); the widget counts how few different answers the beams contain.", "h": "Look at the bar list of different answers."},
+    {"q": "What is beam search with width 1?", "o": ["Sampling at temperature 1", "Greedy decoding", "A vote of one sample"], "a": 1, "e": "Keeping only the single best extension at every step is exactly greedy decoding.", "h": "Read the formula box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyens" data-title="Shuffling the exemplars" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Prompt ensembles</div>
+    <h2 class="title">Shuffling the exemplars</h2>
+    <p class="lede">Variety in the prompt instead of variety in the decoding.</p>
+  </header>
+  <p>The paper’s Table 7 ensembles 40 random orders of the exemplars, each decoded greedily, and votes <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 7</a>. The toy has four exemplars, so 24 different orders; 40 random orders (with repeats) were drawn per question.</p>
+  <div class="widget" data-widget="toyEns"></div>
+  <p>Reshuffling the four exemplars hardly changes the toy’s greedy answer: on average 93% of the 40 orders give the same answer, and the ensemble’s vote stays at 84.8%, against greedy 83.0% and self-consistency 96.5% (toy numbers, 7 steps). The paper saw the same contrast on LaMDA-137B (Table 7), though its prompt ensembles gained more, up to 9 points.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In a prompt-order ensemble, where does the variety between the 40 answers come from?", "o": ["Only from the different exemplar orders; each prompt is still decoded greedily", "From sampling at temperature 0.7", "From 40 different models"], "a": 0, "e": "Each of the 40 prompts gets one greedy answer; if the order barely matters, the 40 answers are nearly all the same.", "h": "First paragraph."},
+    {"q": "What does the agreement figure under the chart measure?", "o": ["How often the ensemble is right", "The average share of the 40 prompt orders that give the most common answer", "How many exemplars there are"], "a": 1, "e": "A high share means that reshuffling rarely changes the greedy answer, so the ensemble cannot correct much.", "h": "Read the note."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyconf" data-title="The vote’s margin says how sure to be" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Confidence</div>
+    <h2 class="title">The vote’s margin says how sure to be</h2>
+    <p class="lede">Questions on which most samples agree are usually right; questions on which they split are a coin toss.</p>
+  </header>
+  <p>Figure 5 of the paper plots accuracy against consistency, the share of samples agreeing with the winning answer, and finds them “highly correlated” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>. The toy repeats it.</p>
+  <div class="widget" data-widget="toyConf"></div>
+  <p>On 7-step questions every question on which at least 60% of the samples agree (146 of 200) is answered correctly, while among the 22 questions with 20–40% agreement the vote is right on 72.7%. On the harder 8-step questions (choose 8 above) the pattern spans the whole range: 26.7% right below 20% agreement, 49.4% at 20–40%, 75.0% at 60–80% and 100% above 80% (toy numbers).</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A model that answers 40 times and agrees with itself 39 times is telling you something different from one that agrees 9 times. Greedy decoding hides the difference; the vote shows it, for free.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which toy questions are most likely to be answered wrongly by the vote?", "o": ["Those where the samples agree least", "Those where the samples agree most", "Consistency says nothing about correctness"], "a": 0, "e": "Low agreement means the right answer, if present, barely leads; the bars show lower accuracy for less consistent questions.", "h": "Read the bars from top to bottom."},
+    {"q": "How could you use consistency in practice?", "o": ["To choose the temperature", "To flag answers for checking when few samples agree", "To shorten the prompt"], "a": 1, "e": "The paper: “one can use low consistency as an indicator that the model has low confidence” (§3.5).", "h": "See <a href=\"#ch-robust\">Chapter 31<\/a>."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toystyle" data-title="Right often, and different" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Styles and diversity</div>
+    <h2 class="title">Right often, and different</h2>
+    <p class="lede">The vote needs samples that are often right and that differ from one another. Answer-only and expression-only prompts, wrong numbers in the exemplars, and a toy that always works in one order.</p>
+  </header>
+  <p>The paper finds a smaller gain when the reasoning is only equations, “since the equations are much shorter and less opportunity remains for generating diversity”, and a large gain even with exemplars whose intermediate numbers are wrong <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 8</a>. The toy can repeat both, and add two controls of its own: prompts whose exemplars give the answer directly, and the fixed-order toy of <a href="#ch-toys">Chapter 13</a>, which always works the steps in question order.</p>
+  <div class="widget" data-widget="toyStyle"></div>
+  <p>Two results match the paper and two show the limits of the toy (toy numbers, 7 steps). Wrong numbers in the exemplars’ reasoning barely matter: greedy 82.5% and vote 96.0%, against 83.0% and 96.5% with correct exemplars; in the paper imperfect exemplars cost LaMDA-137B 2.2 points with greedy decoding (17.1 → 14.9) and self-consistency more than recovered them (23.4, Table 8). The fixed-order toy is right about as often per sample (68.9% vs 71.0%), yet its vote gains only 3.5 points (72.5% → 76.0%) against 13.5 for the main toy: 8 of its samples hold on average 1.9 different texts, against 7.9. Its samples are mostly copies of one solution, right or wrong, so the vote mostly repeats it.</p>
+  <p>The toy cannot do seven steps in its head. Answering directly it is right 2.5% of the time, and 5.5% with the expression copied out, about the 5% of a random guess, and the vote stays there (4.9% and 5.5%). These samples do differ (6.8 and 7.4 different texts out of 8), but they are guesses, and no answer is more common than any other. This is not the paper’s equation result, a small gain on LaMDA-137B (5.0 → 6.5, Table 8): for the toy, the copied expression is no reasoning at all.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the vote add nothing for the toy’s answer-only prompts?", "o": ["Without working the toy is almost never right, so the right answer is never the most common one", "The samples are all identical", "Answer-only outputs cannot be parsed"], "a": 0, "e": "Answer-only greedy 2.5%, vote 4.9%: chance level. The samples differ (6.8 of 8 different texts), but they are guesses.", "h": "Compare the answer-only rows with the “different texts” bars."},
+    {"q": "What does the fixed-order toy test?", "o": ["Whether a larger model helps", "Whether the vote still helps when every correct solution is the same text", "Whether wrong exemplars hurt"], "a": 1, "e": "Its correct samples cannot differ in order, so any gain must come from scattered mistakes alone.", "h": "Read the first paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyscale" data-title="The vote needs a model that is sometimes right" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">Size and training</div>
+    <h2 class="title">The vote needs a model that is sometimes right</h2>
+    <p class="lede">Toys at chance gain nothing; the gain appears once a toy is right often enough for the right answer to lead.</p>
+  </header>
+  <p>The paper’s Figure 4 (right) and Table 2 show smaller gains for smaller models, because “certain abilities (e.g., arithmetic) only emerge when the model reaches a sufficient scale” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>. On the toys, size and training time both play the part of scale.</p>
+  <div class="widget" data-widget="toyScale"></div>
+  <p>The two narrower toys, and toy-SC64 after 16,000 or 40,000 training pages, are at chance (5–9% greedy) and the vote does nothing for them (3–8%). After 80,000 pages toy-SC64 solves 45.5% greedily and 54.5% with the vote, +9.0 points; fully trained, 83.0% and 96.5%, +13.5 (toy numbers, 7 steps). The paper’s small models behave the same way: UL2-20B gains +3.2 on GSM8K from a base of 4.1% (Table 2).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does an untrained or tiny toy gain almost nothing from the vote?", "o": ["It is rarely right, so the right answer is rarely the most common one", "It cannot be sampled", "Its samples are all identical"], "a": 0, "e": "A vote amplifies whatever the model does most often; a model that is almost never right has nothing to amplify.", "h": "Look at the smallest rows."},
+    {"q": "Why does the gain shrink again for a toy that is almost always right?", "o": ["The vote breaks good models", "Greedy decoding is already right, leaving little to fix", "It samples too few paths"], "a": 1, "e": "The gain is bounded by the questions greedy decoding gets wrong: on 3 to 6 steps, where greedy is 97–100% right, the vote adds at most 3 points.", "h": "See the question lengths in <a href=\"#ch-toyvote\">Chapter 14<\/a>."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyfail" data-title="Amplifying the model’s favourite" data-part="Part III · Clock World">
+  <header>
+    <div class="kicker">When voting fails</div>
+    <h2 class="title">Amplifying the model’s favourite</h2>
+    <p class="lede">A vote turns a model’s tendencies into certainty. When its favourite answer is wrong, more samples make the error surer.</p>
+  </header>
+  <p><a href="#ch-vote">Chapter 6</a> predicted where voting fails: when some wrong answer is more probable than the right one. The toy’s recorded samples show it. For each question, count how many of its 40 samples were right, and check whether the vote was right.</p>
+  <div class="widget" data-widget="toyFail"></div>
+  <p>On 7-step questions the vote of 40 is right on 29 questions where fewer than half of the samples were right, and never breaks a question greedy decoding got right. On 8-step questions (the widget’s default), one step longer than anything the toy trained on, the picture changes: the vote fixes 44 questions greedy got wrong but breaks 10 it got right, and many questions have only a handful of right samples out of 40. There the vote is right only when the wrong answers split more than the right ones (toy numbers).</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Self-consistency is not a fact-checker. It returns the answer the model believes most, which is usually, not always, the right one.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A question has 12 right samples out of 40 and the vote is right. How is that possible?", "o": ["The 28 wrong samples are split over several wrong answers, none with 12 or more", "The vote counts right samples twice", "It is not possible"], "a": 0, "e": "A plurality vote needs the right answer to beat each wrong answer separately.", "h": "See <a href=\"#ch-vote\">Chapter 6<\/a>."},
+    {"q": "When does the vote break a question that greedy decoding got right?", "o": ["Never", "When the greedy path is right but a wrong answer is more common among the samples", "Only at temperature 0"], "a": 1, "e": "Greedy follows one probable path; the vote follows the most common answer, and the two can differ in either direction.", "h": "Read the widget’s note."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-setup" data-title="Tasks, models, settings" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Setup</div>
+    <h2 class="title">Tasks, models, settings</h2>
+    <p class="lede">Twelve reasoning benchmarks, four language models from 20 to 540 billion parameters (GPT-3 in two versions), 40 samples per question, 10 repeats.</p>
+  </header>
+  <p>The paper tests three kinds of reasoning <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.1</a>. <strong>Arithmetic</strong>: maths word problems from AddSub, MultiArith, ASDiv, AQuA (multiple choice), GSM8K and SVAMP. <strong>Commonsense</strong>: CommonsenseQA (CSQA), StrategyQA and the ARC science exam (easy and challenge sets). <strong>Symbolic</strong>: last-letter concatenation and coin-flip tracking, in a harder setting where the prompt shows 2 letters or 2 flips and the test has 4.</p>
+  <p>All prompts are those of chain-of-thought prompting: 8 hand-written exemplars for every arithmetic task except AQuA, and 4 to 7 for the others <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.1</a>. The paper wrote new exemplars only for AQuA and ARC, listed in its Tables 14 and 15 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper App. A.3</a>.</p>
+  <div class="widget" data-widget="setupTable"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We report the results of self-consistency averaged over 10 runs, where we sampled 40 outputs independently from the decoder in each run. The baseline we compare to is chain-of-thought prompting with greedy decoding” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.2</a>. All experiments are few-shot, “without training or fine-tuning the language models” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.1</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The models differ in more than size. UL2 is an encoder-decoder model; the GPT-3 engines code-davinci-001 and -002 come from the code-trained Codex series and were used through OpenAI’s public API; the paper lists GPT-3 as 175 billion parameters for both <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.1</a>. Comparisons across models mix size, training data and architecture.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many exemplars did the arithmetic prompts have (apart from AQuA)?", "o": ["2", "8", "40"], "a": 1, "e": "Eight hand-written chain-of-thought exemplars, as in Wei et al. (2022). 40 is the number of samples.", "h": "Read the second paragraph."},
+    {"q": "In the symbolic tasks, what makes the test “out of distribution”?", "o": ["The prompt shows 2 letters or flips, the test has 4", "The test is in another language", "The test uses a different model"], "a": 0, "e": "§3.2: prompts with 2-letter or 2-flip examples, tested on 4.", "h": "First paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-arith" data-title="Table 2: large gains everywhere" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Arithmetic</div>
+    <h2 class="title">Table 2: large gains everywhere</h2>
+    <p class="lede">Self-consistency beats chain-of-thought prompting on every arithmetic benchmark and every model, by up to 23.9 points.</p>
+  </header>
+  <div class="widget" data-widget="paperT2"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 2 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 2</a>. The largest gains: LaMDA-137B on MultiArith, 51.8 → 75.7 (+23.9); code-davinci-001 on MultiArith, 59.5 → 82.7 (+23.2); PaLM-540B and code-davinci-002 on GSM8K, both +17.9. code-davinci-002 with self-consistency reaches 100.0% on MultiArith. The standard deviation of self-consistency is at most 0.5 for every task <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper fn 7</a>.</p></div>
+  <p>Two patterns stand out. Every one of the 30 model-task pairs improves. And small models gain least in absolute points: UL2-20B moves from 4.1% to 7.3% on GSM8K. The paper: “we see +3%-6% absolute accuracy improvement over UL2-20B but +9%-23% for LaMDA-137B and GPT-3” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.2</a>. A vote cannot create an answer the model never reaches; it can only pick out one the model reaches often. The paper says the same about scale: the gain “is relatively lower for smaller models due to certain abilities (e.g., arithmetic) only emerge when the model reaches a sufficient scale” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The gain is biggest in the middle: when the model is right often enough that the right answer is the most common one, but not so often that greedy decoding was already right.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which model-task pair in Table 2 has the largest gain?", "o": ["PaLM-540B on GSM8K", "LaMDA-137B on MultiArith (+23.9)", "UL2-20B on GSM8K"], "a": 1, "e": "51.8 → 75.7 is +23.9, the largest in Table 2.", "h": "Choose “gain” in the widget and scan the bars."},
+    {"q": "Why does UL2-20B gain only +3.2 on GSM8K?", "o": ["It rarely reaches the right answer at all, so the right answer is rarely the most common one", "It was sampled with fewer paths", "GSM8K has no fixed answer set"], "a": 0, "e": "A vote can only select answers the model produces; at 4.1% greedy accuracy there is little to select.", "h": "Read the paragraph after the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-common" data-title="Table 3: smaller but steady gains" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Commonsense and symbols</div>
+    <h2 class="title">Table 3: smaller but steady gains</h2>
+    <p class="lede">On everyday-knowledge questions the gains are smaller; on the out-of-distribution symbol tasks they need a large model.</p>
+  </header>
+  <div class="widget" data-widget="paperT3"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 3 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 3</a>. StrategyQA gains +6.4 with code-davinci-002 (73.4 → 79.8) and +6.3 with PaLM-540B; ARC-challenge +3.5 with PaLM-540B and +10.6 with code-davinci-001. The paper reports state-of-the-art results “on 5 out of 6 tasks” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.2</a>. UL2-20B and LaMDA-137B gain nothing on last-letter concatenation (0.0 → 0.0 and 8.2 → 8.2); PaLM-540B gains +5.0.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>In the out-of-distribution symbol tasks the larger models already solve the in-distribution version perfectly, which is why the paper tests 4 letters or flips <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.2</a>. A model at 0% on a task gets nothing from voting.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What did UL2-20B score on Letter (4), with and without self-consistency?", "o": ["0.0 and 0.0", "8.2 and 8.2", "65.8 and 70.8"], "a": 0, "e": "0.0 both ways. 8.2 is LaMDA-137B, 65.8 → 70.8 is PaLM-540B.", "h": "Pick UL2-20B in the widget."},
+    {"q": "On how many of the six tasks of Table 3 does the paper report a new state of the art?", "o": ["All six", "Five", "None"], "a": 1, "e": "“Obtained SoTA results on 5 out of 6 tasks” (§3.2).", "h": "Read the “In the paper” box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-npaths" data-title="More samples, better, with diminishing returns" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">How many paths?</div>
+    <h2 class="title">More samples, better, with diminishing returns</h2>
+    <p class="lede">Accuracy grows with the number of sampled paths and flattens after about ten.</p>
+  </header>
+  <p>The paper plots accuracy against 1, 5, 10, 20 and 40 sampled paths for LaMDA-137B (Figure 2) and for every task in the appendix (Figures 7 and 8). It summarises them in words: “sampling a higher number (e.g., 40) of reasoning paths leads to a consistently better performance” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.2</a>, and §5 adds that “in most cases the performance saturates quickly” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §5</a>.</p>
+  <p>The one place the paper prints these curves as numbers is Table 6, for the small UL2-20B model. The widget shows those numbers.</p>
+  <div class="widget" data-widget="paperPaths"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 6, “Self-consistency using sampling” rows, UL2-20B <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 6</a>: AQuA 19.7 ± 2.5 (1 path), 24.9 ± 2.6 (5), 25.3 ± 1.8 (10), 26.7 ± 1.0 (20), 26.9 ± 0.5 (40); MultiArith 9.5 ± 1.2, 11.3 ± 1.2, 12.3 ± 0.8, 13.7 ± 0.9, 14.7 ± 0.3. Note that one sampled path is <em>worse</em> than greedy decoding (23.6 on AQuA): a single random sample is a noisier guess than the most likely path.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The book quotes no value read off the paper’s plots. Figures 2, 4, 6, 7 and 8 are described only in the paper’s own words; their curves are not reproduced. The toy version of this curve, which you can compute yourself, is in <a href="#ch-toyvote">Chapter 14</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Table 6, why is one sampled path worse than greedy decoding on AQuA?", "o": ["A single sample is a random draw and may take a less likely, wrong path; the vote only helps once there are several", "Greedy decoding uses more computation", "The one-path run used a different prompt"], "a": 0, "e": "19.7 ± 2.5 for one sample vs 23.6 for greedy: one sample has no vote to correct it, and its randomness costs accuracy.", "h": "Compare the first column of the two rows in the widget."},
+    {"q": "The standard deviation over runs shrinks from ±2.5 (1 path) to ±0.5 (40 paths) on AQuA. Why?", "o": ["The paper used more runs for 40 paths", "A vote over many samples depends less on the luck of any one sample", "The model becomes deterministic"], "a": 1, "e": "With more samples the vote share settles near the model’s answer distribution, so repeated runs agree more.", "h": "Think of <a href=\"#ch-marginal\">Chapter 8<\/a>."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-hurts" data-title="Table 5: self-consistency repairs chain-of-thought" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">When reasoning hurts</div>
+    <h2 class="title">Table 5: self-consistency repairs chain-of-thought</h2>
+    <p class="lede">On some language tasks, writing a rationale makes PaLM worse. Voting over sampled rationales makes it better than either.</p>
+  </header>
+  <p>An earlier study (Ye and Durrett, 2022) found that chain-of-thought prompting sometimes does worse than standard prompting, which gives the answer directly. The paper checks six common language tasks on PaLM-540B: question answering without documents (BoolQ, HotpotQA) and natural-language inference, deciding whether one sentence follows from another (ANLI, e-SNLI, RTE) <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.3</a>.</p>
+  <div class="widget" data-widget="paperT5"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 5 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 5</a>. Chain-of-thought prompting hurts on ANLI R1 (69.1 → 68.8), e-SNLI (85.8 → 81.0) and RTE (84.8 → 79.1). Self-consistency beats both on every column, for example e-SNLI 88.4 and ANLI R1 78.5. The paper concludes that this makes it “a reliable way to add rationales in few-shot in-context learning for common NLP tasks” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On RTE, how do the three methods rank?", "o": ["Self-consistency 86.3 &gt; standard 84.8 &gt; chain of thought 79.1", "Chain of thought &gt; standard &gt; self-consistency", "All three are within 1 point"], "a": 0, "e": "Chain of thought loses 5.7 points on RTE; self-consistency gains 7.2 over it.", "h": "Find the RTE column in the widget."},
+    {"q": "Which tasks in Table 5 does chain-of-thought prompting hurt?", "o": ["All of them", "ANLI R1, e-SNLI and RTE", "None"], "a": 1, "e": "Those three columns drop from standard to chain-of-thought prompting; the others rise.", "h": "Look for falling bars in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-compare" data-title="Sample-and-rank, beam search, ensembles" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Rivals</div>
+    <h2 class="title">Sample-and-rank, beam search, ensembles</h2>
+    <p class="lede">Three other ways to use extra computation at answer time all gain less than self-consistency.</p>
+  </header>
+  <p><strong>Sample-and-rank</strong> samples solutions too, but keeps the single solution with the highest log-probability. On code-davinci-001 the paper finds that it “does improve the accuracy with additionally sampled sequences and ranking, the gain is much smaller compared to self-consistency” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.4</a> (Figure 3, shown only as a plot).</p>
+  <p><strong>Beam search</strong> keeps the \(b\) best partial solutions at every step instead of one, and finally returns the most probable complete one. It searches for one very likely path; it does not look for variety. On UL2-20B its accuracy actually falls as the beam grows <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 6</a>.</p>
+  <div class="widget" data-widget="paperT6"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 6 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 6</a>. AQuA, top beam: 23.6 (beam 1, which is greedy decoding), 19.3, 16.1, 15.0, 10.2 (beam 40). Self-consistency can also vote over the \(b\) beams, but that does worse than voting over samples (24.2 vs 26.9 at 40). “Beam search yields a lower diversity in the outputs [...] while in self-consistency the diversity of the reasoning paths is the key to a better performance” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.4</a>.</p></div>
+  <p><strong>Ensembles</strong> vote over the greedy answers of several prompts: the exemplars shuffled into 40 random orders, or 3 different hand-written prompt sets. On LaMDA-137B they gain about 2 to 9 points; self-consistency gains 4 to 24 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 7</a>. Voting across <em>different models</em> is worse still: PaLM-540B together with weaker models scores below PaLM-540B alone <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 10</a>.</p>
+  <div class="widget" data-widget="paperEns"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 11 combines them on PaLM-540B GSM8K <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 11</a>: 40 prompt sets 58.9, 40 prompt orders 59.6, self-consistency 74.4, self-consistency over 40 prompt sets 75.4, self-consistency over 40 prompt orders 73.8. Self-consistency “can ‘override’ the performance gains achieved by other ensemble strategies” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper App. A.1.4</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>All four rivals spend extra computation. Only self-consistency spends it on <em>variety</em> in the reasoning and then on <em>agreement</em> in the answer. Prompt ensembles vary the input but keep greedy decoding; beam search and sample-and-rank still trust the model’s probability of a single path.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does sample-and-rank keep?", "o": ["The most common final answer", "The one sampled solution with the highest log-probability", "All solutions whose answers agree"], "a": 1, "e": "It ranks by each sequence’s log-probability and takes the top-ranked one’s answer (§3.4).", "h": "First paragraph."},
+    {"q": "On AQuA with UL2-20B, what happens to beam search as the beam grows from 1 to 40?", "o": ["Accuracy falls, from 23.6 to 10.2", "Accuracy rises, from 23.6 to 26.9", "Nothing changes"], "a": 0, "e": "The top beam gets worse (Table 6). 26.9 is self-consistency with 40 samples.", "h": "Read the first row of the widget."},
+    {"q": "Why did ensembling PaLM-540B with LaMDA and GPT-3 score below PaLM alone?", "o": ["The models used different prompts", "The weaker models’ wrong answers outvote PaLM’s right ones", "Ensembles cannot use majority vote"], "a": 1, "e": "A.1.3: “lower-capacity models drag down the performance of higher-capacity models”; with two or three voters, the weaker ones decide many votes.", "h": "Compare the rows of the ensembles widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-robust" data-title="Sampling settings, prompts, scale" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Robustness</div>
+    <h2 class="title">Sampling settings, prompts, scale</h2>
+    <p class="lede">Self-consistency keeps working when the sampling settings change, when the exemplars contain mistakes, when the reasoning is only equations, and with no exemplars at all.</p>
+  </header>
+  <p><strong>Sampling settings.</strong> Figure 4 (left) varies the temperature (0.3, 0.5, 0.7 with top-k 40), top-k (20, 40, none) and nucleus \(p\) (0.9, 0.95) for PaLM-540B on GSM8K; all settings beat greedy decoding by a wide margin, and the paper calls self-consistency “robust to sampling strategies and parameters” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>. Figure 6 does the same for LaMDA-137B <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper App. A.1.1</a>. Both are shown only as plots.</p>
+  <p><strong>Prompts.</strong> Three different hand-written prompt sets give 56.5, 54.6 and 54.0 with greedy decoding and 74.4, 72.1 and 70.4 with self-consistency on PaLM-540B GSM8K <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 9</a>. With <em>imperfect</em> exemplars, whose reasoning contains wrong numbers (the paper swaps “all the numbers in the reasoning paths with random numbers except the final answer” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper fn 9</a>), LaMDA-137B drops from 17.1 to 14.9, and self-consistency lifts it back to 23.4 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper Table 8</a>.</p>
+  <div class="widget" data-widget="paperT8"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 8 also shows reasoning written as bare equations (“3 + 2 = 5” instead of a sentence): LaMDA-137B 5.0 → 6.5 with self-consistency, a smaller gain “since the equations are much shorter and less opportunity remains for generating diversity in the decoding process”. And with no exemplars at all, zero-shot chain of thought (“Let’s think step by step”) on PaLM-540B goes from 43.0 to 69.2, +26.2 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>.</p></div>
+  <p><strong>Scale.</strong> Figure 4 (right) runs the LaMDA model family; self-consistency helps at every size, less so for small models <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>.</p>
+  <p><strong>Consistency as confidence.</strong> The paper measures, for each question, the share of the 40 samples that agree with the winning answer. Questions with high agreement are far more often answered correctly (Figure 5), so “one can use low consistency as an indicator that the model has low confidence; i.e., self-consistency confers some ability for the model to ‘know when it doesn’t know’” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §3.5</a>. You can test this on the toys in <a href="#ch-toyconf">Chapter 21</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What were the “imperfect prompts” of Table 8?", "o": ["The usual exemplars with the numbers inside the reasoning replaced by random numbers, keeping the final answers", "Exemplars with spelling mistakes", "Prompts with only one exemplar"], "a": 0, "e": "Footnote 9: “swap all the numbers in the reasoning paths with random numbers except the final answer”.", "h": "Read the Prompts paragraph."},
+    {"q": "Why does self-consistency gain less with equation-only reasoning?", "o": ["Equations cannot be parsed", "Equations are short, leaving less room for different paths", "The model refuses to sample equations"], "a": 1, "e": "§3.5: “less opportunity remains for generating diversity in the decoding process.”", "h": "Read the “In the paper” box after the widget."},
+    {"q": "What does high consistency (most samples agree) tell you, according to Figure 5?", "o": ["That the answer is more likely to be correct", "That the model has memorised the question", "Nothing; consistency and accuracy are unrelated"], "a": 0, "e": "Consistency “is highly correlated with accuracy” (§3.5), so it works as a confidence score.", "h": "Last paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="What self-consistency cannot do" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Limits</div>
+    <h2 class="title">What self-consistency cannot do</h2>
+    <p class="lede">It costs more, it needs comparable answers, and it cannot fix a model that is wrong in the same way every time.</p>
+  </header>
+  <p>The paper names its limits in §5 <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §5</a>. Cost, first (<a href="#ch-cost">Chapter 11</a>). Second, the sampled reasoning can be wrong even when the vote is right: “language models can sometimes generate incorrect or nonsensical reasoning paths”, as in the StrategyQA example of Table 4, where “the two population numbers are not exactly correct”, and “further work is needed to better ground models’ rationale generations”. It also suggests a use beyond voting: generating better training data, so that a fine-tuned model could answer well in a single run. Third, the method needs a fixed answer set (<a href="#ch-parse">Chapter 10</a>).</p>
+  <p>One more limit follows from <a href="#ch-vote">Chapter 6</a>, and the toy shows it in <a href="#ch-toyfail">Chapter 24</a>: if the model’s favourite answer to a question is wrong, more samples make the vote more surely wrong. Voting turns a model’s tendencies into certainty, whatever those tendencies are.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The ethics statement repeats the warning: language models “can sometimes generate nonsensical or non-factual reasoning paths, so one should use language models’ outputs with extra caution”, and the generated rationales are “only used for inspecting how a model reaches its answer” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper p. 10</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which of these is a limitation the paper itself names in §5?", "o": ["Sampled reasoning paths can be incorrect or nonsensical even when the final answer is right", "Self-consistency requires fine-tuning the model", "It only works on PaLM"], "a": 0, "e": "§5 names the computation cost and “incorrect or nonsensical reasoning paths”.", "h": "First paragraph."},
+    {"q": "A model answers a question wrongly in 70% of its samples, always with the same wrong number. What do 40 samples and a vote give?", "o": ["The right answer, because 40 samples are many", "The wrong answer, almost certainly", "A tie"], "a": 1, "e": "The wrong number has 70% of the probability, so it wins the vote more and more surely as samples are added.", "h": "See <a href=\"#ch-vote\">Chapter 6<\/a>."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-next" data-title="Voting became standard practice" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">What came next</div>
+    <h2 class="title">Voting became standard practice</h2>
+    <p class="lede">Sampling many solutions and voting is now a routine way to buy accuracy with computation, and the starting point for searching over reasoning.</p>
+  </header>
+  <p>Self-consistency arrived a few months after chain-of-thought prompting, from an overlapping team, and the two are now usually used together. The idea is so cheap to try that it spread quickly. Google’s Minerva model for mathematics (Lewkowycz et al., 2022, later work not discussed in the paper) reported its best results with “majority voting” over many sampled solutions, the same aggregation.</p>
+  <p>The paper itself points to two directions. First, its §5 suggests using self-consistency “to generate better supervised data to fine-tune the model, such that the model can give more accurate predictions in a single inference run after fine-tuning” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §5</a>: the vote’s winners become training examples. Second, its §2 notes that the method could reach open-ended text “if a good metric of consistency can be defined between multiple generations” <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</p>
+  <p>A third direction changes what is sampled. Self-consistency samples whole solutions independently and only compares them at the very end. <a href="../tree_of_thoughts/">Tree of Thoughts (lesson 16)</a> instead lets the model propose and judge <em>partial</em> solutions and search over them, so a promising line of reasoning can be extended and a bad one abandoned halfway.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Self-consistency showed that a model’s single best guess and the answer it believes most are different things, and that the second can be read out with nothing but sampling and counting.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does Tree of Thoughts change compared with self-consistency?", "o": ["It votes over more samples", "It searches over partial solutions instead of only comparing finished ones", "It removes the reasoning from the prompt"], "a": 1, "e": "Self-consistency compares only final answers of independent samples; Tree of Thoughts evaluates and extends partial reasoning.", "h": "Third paragraph."},
+    {"q": "Which future use does the paper itself suggest in §5?", "o": ["Using the vote’s answers as better training data, so one run is enough after fine-tuning", "Replacing chain-of-thought prompting by beam search", "Training a verifier on the votes"], "a": 0, "e": "§5: “use self-consistency to generate better supervised data to fine-tune the model”.", "h": "Second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-summary" data-title="The whole book on one page" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">Summary</div>
+    <h2 class="title">The whole book on one page</h2>
+    <p class="lede">Prompt with worked examples, sample many solutions, keep the most common answer.</p>
+  </header>
+  <p><strong>The method.</strong> Prompt exactly as in chain-of-thought prompting. Instead of greedy decoding, sample \(m\) solutions (the paper: \(m = 40\), temperature 0.5 to 0.7). Parse each final answer and take the majority vote \(\arg\max_a \sum_i \mathbb 1(a_i = a)\) <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §2</a>.</p>
+  <p><strong>Why it works.</strong> The vote estimates which <em>answer</em> the model believes most, summing over every way of reasoning to it, while greedy decoding follows one likely <em>path</em>. Right solutions agree on their final answer; wrong ones scatter. So the right answer can win the vote even when most samples are wrong, as long as no single wrong answer is more common.</p>
+  <p><strong>What the paper shows.</strong> Gains on every arithmetic task for every model, up to +23.9 points (Table 2); smaller but steady gains on commonsense tasks (Table 3); repairs for tasks where chain of thought hurts (Table 5). Weighting votes by the model’s probability adds nothing over the plain vote (Table 1). Beam search, sample-and-rank and prompt ensembles gain much less (Tables 6, 7, Figure 3). It works across sampling settings, prompts, equation-only reasoning and zero-shot prompting (Figure 4, Tables 8, 9), and the agreement rate is a useful confidence score (Figure 5).</p>
+  <p><strong>What it costs.</strong> \(m\) times the generation; 5 to 10 samples give most of the gain <a class="cite" href="https://arxiv.org/pdf/2203.11171v4">Paper §5</a>. It needs answers that can be compared, and it cannot fix a model whose favourite answer is wrong.</p>
+  <p><strong>What the toys showed.</strong> On 7-step clock sums, the main toy goes from 83.0% with greedy decoding to 96.5% with a vote of 40 samples, and 87.3% already at 5 (toy numbers); the plain vote matches the best weighted rule; and the vote fails exactly where one wrong answer is more common than the right one.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In one sentence, what is self-consistency?", "o": ["Sample many chain-of-thought solutions and return the most common final answer", "Train the model to agree with itself", "Decode with a wide beam and return the top beam"], "a": 0, "e": "Sample diverse reasoning paths, marginalise them out, and take the majority vote over final answers.", "h": "The first paragraph."},
+    {"q": "Which aggregation did the paper find as good as any weighting?", "o": ["Weighted average with normalised probabilities", "The plain, unweighted majority vote", "Keeping the most probable sample"], "a": 1, "e": "Table 1: majority vote 74.4 vs normalised weighted sum 74.1 on GSM8K; averages and sample-and-rank do worse.", "h": "Third paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Equation cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Equation cheat sheet</h2>
+    <p class="lede">The formulas the book uses, in one place. The majority vote and Equation 1 are the paper’s; the rest are standard definitions.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ Language model and decoding</div>
+    <p><b>Softmax</b>: \(p_k = e^{z_k} / \sum_{j} e^{z_j}\). <b>Chain rule</b>: \(P(t_1 \dots t_K) = \prod_{k} P(t_k \mid t_1 \dots t_{k-1})\).</p>
+    <p><b>Greedy</b>: write \(\arg\max_k p_k\) at every step. <b>Temperature</b>: \(p_k(T) \propto e^{z_k / T} \propto p_k^{1/T}\). <b>Top-k</b>: keep the \(k\) largest, renormalise. <b>Nucleus</b>: keep the smallest top set with total \(\ge p\), renormalise.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Self-consistency (§2)</div>
+    <p><b>Majority vote</b>: \(\hat a = \arg\max_a \sum_{i=1}^{m} \mathbb 1(a_i = a)\).</p>
+    <p><b>Marginal</b>: \(P(a \mid \text{prompt}, q) = \sum_r P(r, a \mid \text{prompt}, q) \approx \frac1m \sum_i \mathbb 1(a_i = a)\).</p>
+    <p><b>Equation 1</b> (length-normalised weight): \(\exp\big(\frac1K \sum_{k=1}^K \log P(t_k \mid \text{prompt}, q, t_1 \dots t_{k-1})\big)\). Unnormalised: drop the \(\frac1K\).</p>
+    <p><b>Weighted sum</b>: \(S(a) = \sum_{i: a_i = a} w_i\). <b>Weighted average</b>: \(S(a) / \sum_i \mathbb 1(a_i = a)\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Counts (our own)</div>
+    <p><b>Cost</b>: about \(2N\) multiply-adds per generated token for \(N\) weights; \(m\) samples of \(K\) tokens ≈ \(2N(P + mK)\) with a shared prompt of \(P\) tokens. <b>Consistency</b> of a question: share of the \(m\) samples that agree with the winning answer.</p>
+    <p><b>Clock World</b>: \(\text{answer} = (s + \sum_j o_j) \bmod 20\); a question with \(k\) different steps has \(k!\) correct worked orders. A worked answer has \(5k + 3\) tokens.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Corpus; Cross-entropy; Embedding; Gradient descent; Logit; Loss; Parameter; Probability distribution; Softmax; Token; Vocabulary">
+    <dt>Aggregation</dt><dd>Turning many sampled answers into one, here by a (possibly weighted) vote.</dd>
+    <dt>Beam search</dt><dd>Decoding that keeps the b most probable partial outputs at every step and returns the most probable complete one.</dd>
+    <dt>Chain of thought</dt><dd>Written-out intermediate reasoning steps before a final answer (lesson 12).</dd>
+    <dt>Consistency</dt><dd>The share of sampled answers that agree with the winning answer; the paper uses it as a confidence score.</dd>
+    <dt>Decoding</dt><dd>The rule that turns a language model’s next-token probabilities into written text.</dd>
+    <dt>Ensemble</dt><dd>Combining the outputs of several models or prompts, usually by voting.</dd>
+    <dt>Exemplar</dt><dd>A solved example placed in the prompt before the real question.</dd>
+    <dt>Greedy decoding</dt><dd>Writing the single most probable next token at every step.</dd>
+    <dt>Latent variable</dt><dd>A quantity produced along the way that is not itself graded; here, the reasoning path.</dd>
+    <dt>Length normalisation</dt><dd>Dividing a sequence’s summed log-probability by its number of tokens (Equation 1).</dd>
+    <dt>Majority vote</dt><dd>Picking the answer given by the most samples (strictly, a plurality vote).</dd>
+    <dt>Marginalising</dt><dd>Removing a variable by adding up probabilities over all its values.</dd>
+    <dt>Nucleus sampling</dt><dd>Sampling from the smallest set of most likely tokens whose probabilities add up to at least p (also top-p).</dd>
+    <dt>Reasoning path</dt><dd>One sampled worked solution, \(r_i\), before its final answer \(a_i\).</dd>
+    <dt>Sample-and-rank</dt><dd>Sampling several outputs and keeping the one with the highest log-probability.</dd>
+    <dt>Sampling</dt><dd>Drawing the next token at random according to the model’s probabilities.</dd>
+    <dt>Self-consistency</dt><dd>Sampling many reasoning paths and taking the most common final answer.</dd>
+    <dt>Temperature</dt><dd>A number T that sharpens (T &lt; 1) or flattens (T &gt; 1) the next-token distribution before sampling.</dd>
+    <dt>Top-k sampling</dt><dd>Sampling from only the k most likely next tokens.</dd>
+    <dt>Verifier</dt><dd>A separately trained model that judges candidate solutions (Cobbe et al., 2021); self-consistency needs none.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-refs" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Xuezhi Wang, Jason Wei, Dale Schuurmans, Quoc Le, Ed H. Chi, Sharan Narang, Aakanksha Chowdhery, Denny Zhou. <a href="https://arxiv.org/abs/2203.11171v4">Self-Consistency Improves Chain of Thought Reasoning in Language Models</a>. ICLR 2023; arXiv:2203.11171v4 (7 Mar 2023), licence CC BY 4.0. Section, table, figure and appendix numbers in this book follow v4.</li>
+    <li><b>No official code.</b> The paper releases no code; it lists its prompts in Appendix A.3 and notes that two of its models (UL2 and the GPT-3 engines) were public. The book’s toys are built from the paper’s equations (the majority vote and Equation 1) and its described settings.</li>
+    <li><b>In this book:</b> <a href="gpt.js">gpt.js</a> (the toy GPT, copied from lesson 10), <a href="clockworld.js">clockworld.js</a> (Clock World: vocabulary, questions, worked answers in any step order, prompts and the answer parser), <a href="common.js">common.js</a> (the key/value-cached sampler, temperature, top-k and nucleus, and the vote), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-results.js">toy-results.js</a> and <a href="toy-weights.js">toy-weights.js</a> (the offline toy experiments and the stored toys).</li>
+    <li><b>Cited by the paper and named in the book:</b> Wei et al. (2022), chain-of-thought prompting; Brown et al. (2020), GPT-3; Cobbe et al. (2021), GSM8K and verifiers; Thoppilan et al. (2022), LaMDA; Chowdhery et al. (2022), PaLM; Tay et al. (2022), UL2; Chen et al. (2021), Codex; Ackley et al. (1985) and Ficler and Goldberg (2017), temperature sampling; Fan et al. (2018), Holtzman et al. (2018) and Radford et al. (2019), top-k sampling; Holtzman et al. (2020), nucleus sampling; Adiwardana et al. (2020), sample-and-rank; Li and Jurafsky (2016), beam diversity; Zhao et al. (2021) and Lu et al. (2021), prompt order; Gao et al. (2021), multiple prompts; Ye and Durrett (2022), when explanations hurt; Kojima et al. (2022), zero-shot chain of thought.</li>
+    <li><b>Later work in the discussion</b> (not from the paper): Lewkowycz et al. (2022), Minerva; Yao et al. (2023), Tree of Thoughts.</li>
+    <li><b>In this collection:</b> earlier, <a href="../gpt3/">GPT-3 (10)</a> and <a href="../chain_of_thought/">Chain-of-Thought (12)</a>; later, <a href="../react/">ReAct (15)</a> and <a href="../tree_of_thoughts/">Tree of Thoughts (16)</a>.</li>
+  </ul>
+  <p class="small">Figures: the paper’s figures are not reproduced. Figure 1 is quoted in part as text; Tables 1–3 and 5–11 are redrawn as interactive charts from the paper’s numbers; the curves of Figures 2–8 are described in words only. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">Self-Consistency Interactive Web Book, lesson 13 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Wang et al. (ICLR 2023), not an official publication of the authors or of Google; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, toy world, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/lib/nn.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="gpt.js"></script>
+<script src="clockworld.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="common.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
