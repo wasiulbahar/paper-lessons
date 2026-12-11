@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree of Thoughts · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “Tree of Thoughts: Deliberate Problem Solving with Large Language Models” (Yao et al., NeurIPS 2023) from absolute zero: left-to-right writing and why it fails at puzzles, search trees, breadth-first and depth-first search, a language model that proposes and judges its own steps, every experiment of the paper, the authors’ released search trees, and tiny language models that search in the page.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #2b6f8a; --accent-soft: #e2f0f6; --accent-ink: #184c61; }
+  :root[data-theme="dark"] { --accent: #86c8e3; --accent-soft: #17303a; --accent-ink: #d8f0fa; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #86c8e3; --accent-soft: #17303a; --accent-ink: #d8f0fa; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .traj { font:12.5px/1.75 var(--font-mono); white-space:pre-wrap; overflow-wrap:anywhere; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:6px 0; max-height:420px; overflow:auto; }
+  .traj .ok { color: #2f855a; font-weight:600; } .traj .bad { color: #c0392b; } .traj .dim { color: var(--muted); }
+  .traj .tT { color: var(--accent-ink); } .traj .tA { color: #2b6cb0; font-weight:600; } .traj .tO { color: var(--muted); } .traj .tQ { font-weight:700; } .traj .tE { background: var(--accent-soft); }
+  :root[data-theme="dark"] .traj .tA { color:#8ab8f0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .traj .tA { color:#8ab8f0; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body data-store="ai49:tree_of_thoughts:" data-lesson="tree_of_thoughts" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">ToT</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 16</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Tree of Thoughts,<br><em>from zero.</em></h1>
+  <p class="sub">A language model writes one word at a time, left to right, and never goes back. For a story that is fine. For a puzzle it is fatal: one bad first move and everything after it is wasted. Give GPT-4 four numbers and ask for 24, and with step-by-step reasoning it solved 4 games in 100. In 2023 a team from Princeton and Google DeepMind let the same model do what people do: write several possible next steps, judge each one in words (“sure”, “likely”, “impossible”), keep the best few, and back up when a path dies. They called it Tree of Thoughts. On the same 100 games it reached 74%. This book starts from “how does a language model write?”, builds search trees, breadth-first and depth-first search and the model-as-judge piece by piece, walks through every experiment with its exact numbers, opens the authors’ own released search trees, and trains tiny language models that propose, judge and search in front of you.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2305.10601">Shunyu Yao, Dian Yu, Jeffrey Zhao, Izhak Shafran, Thomas L. Griffiths, Yuan Cao and Karthik Narasimhan, “Tree of Thoughts: Deliberate Problem Solving with Large Language Models”, NeurIPS 2023 (arXiv:2305.10601v2)</a>, licence CC BY 4.0; the figures shown are the paper’s own, reused under that licence. Code, prompts and released trajectories: <a href="https://github.com/princeton-nlp/tree-of-thought-llm/tree/8050e67d0e3a0fddc424d7fa5801538722a4c4cc">princeton-nlp/tree-of-thought-llm</a> (MIT). This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2305.10601">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">36 short chapters, 5 parts, and 35 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 16 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own. <a href="../gpt3/">GPT-3 (lesson 10)</a> explains language models and prompting in depth, <a href="../chain_of_thought/">Chain-of-Thought (lesson 12)</a> and <a href="../self_consistency/">Self-Consistency (lesson 13)</a> the two methods this paper starts from, and <a href="../react/">ReAct (lesson 15)</a> is by the same first author.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–7. The Game of 24, how a model writes left to right and why that commits it, chain-of-thought and voting, problems as trees, breadth-first and depth-first search, and heuristics.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 8–15. The four design questions, generating thoughts, valuing and voting on states, the two search algorithms step by step, older methods as small trees, and the released code.</span></div>
+    <div class="card"><b>Part III · The toy</b><span>Chapters 16–26. Tiny language models trained to write the Game of 24 in the paper’s four prompt formats, run live: chain-of-thought against tree search, where chains die, how good the toy’s judgment is, generator against evaluator, depth-first search and cost.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 27–32. Every result with its exact numbers: Game of 24, creative writing, mini crosswords, other models, easier tasks and cost, and the released runs, opened and recounted.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 33–36. Related work, limits, what came next, and a one-page summary.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. The paper’s notation (§2–3: states, generator, evaluator, Algorithms 1 and 2) is used as written; other formulas are standard definitions or the book’s own, and say so.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a> link to it.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The authors released their code, every prompt, and the full trajectories of their runs. These boxes cite it by file and line, at commit 8050e67. The book’s own files are <a href="gpt.js">gpt.js</a> (the toy model), <a href="toy24.js">toy24.js</a> (the game’s rules and the toy’s language) and <a href="common.js">common.js</a> (running a stored toy and searching with it).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy models</div><p>What is <b>exact</b>: every number about the paper’s models, from the paper; the real prompts; the 1,362 games; and the authors’ released runs, which the book parses and recounts. What is a <b>toy</b>: two small GPT-style models (lesson 10’s gpt.js) trained offline by a numpy copy on Game of 24 text written with 69 word tokens, with 27,680 and 104,512 weights. The toys show <em>mechanisms</em> the paper describes, not its numbers; every toy number is marked “toy”.</p></div>
+</section>
+<section class="chapter" id="ch-idea" data-title="Try several, judge, keep the best" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · The idea</div>
+    <h2 class="title">Try several, judge, keep the best</h2>
+    <p class="lede">A language model writes one step at a time and never takes a step back. Tree of Thoughts lets it propose several next steps, judge them in words, and search.</p>
+  </header>
+  <p>Give someone four numbers, say 4, 9, 10 and 13, and ask them to make 24 with + − × ÷, using each number once. Almost nobody writes the answer straight down. They try something (“13 − 9 is 4… then 4, 4, 10… 10 − 4 is 6, and 4 × 6 is 24!”), and when a try goes nowhere (“4 + 9 is 13, leaving 10, 13, 13: those are too big”) they drop it and go back. Two habits do the work: <b>trying several possibilities</b> and <b>judging which ones are worth continuing</b>.</p>
+  <p>A language model, as it is normally used, has neither habit. It writes the answer one word after another, left to right, and each word is final. If the first step is a dead end, everything after it is wasted, and the model has no way to notice or go back. The paper’s answer is to wrap the model in a search: ask it for several candidate next steps (each a <b>thought</b>), ask it again to judge how promising each one is, keep the best, and repeat. Because the possible steps branch like a tree, they call it <b>Tree of Thoughts</b>, ToT for short <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §1</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“ToT allows LMs to perform deliberate decision making by considering multiple different reasoning paths and self-evaluating choices to decide the next course of action, as well as looking ahead or backtracking when necessary to make global choices.” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper Abstract</a></p></div>
+  <figure><img src="img/fig1.jpg" alt="Figure 1 of the paper: input-output prompting, chain of thought, self-consistency with chain of thought, and Tree of Thoughts drawn as graphs of thought boxes from Input to Output." loading="lazy" style="width:100%"><figcaption>Figure 1 of the paper (CC BY 4.0). Each box is a thought. (a) IO prompting goes straight from input to output; chain of thought writes one line of thoughts; self-consistency writes several and takes a majority vote; Tree of Thoughts branches at every step, judges the branches (green good, red bad) and continues from the best. (The paper labels the second panel “(c)”; it is the second of four.)</figcaption></figure>
+  <p>Before any model, play the game yourself. The widget checks exactly, after every move, whether 24 can still be reached. Watch how often a natural first move already loses.</p>
+  <div class="widget" data-widget="play24"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Think of a hiker at a fork in a maze who must commit to a path and may never turn around, against one who can peek a few metres down each path and come back. The first hiker’s chance depends on luck at every fork. The second spends more steps, but rarely ends at a wall. ToT turns the model from the first hiker into the second.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What two habits does Tree of Thoughts add to a language model?", "o": ["Reading the web and calling a calculator", "Proposing several candidate steps, and judging which are worth continuing (with search to back up from dead ends)", "Training on more data and using a bigger model"], "a": 1, "e": "ToT generates several thoughts, has the model evaluate them, and searches over them, keeping the best and backtracking when needed. No training and no external tools are involved.", "h": "The name is about branching and choosing."},
+    {"q": "Does ToT change the model’s weights?", "o": ["Yes, it fine-tunes on search traces", "No: it only changes how the model is called, by prompts and a search program around it", "Only the last layer"], "a": 1, "e": "ToT works with an off-the-shelf model; the paper lists “no extra training is needed” as one of its benefits.", "h": "Think of the word “framework” in the abstract."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-game" data-title="The Game of 24" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · The task</div>
+    <h2 class="title">The Game of 24</h2>
+    <p class="lede">Four numbers, four operations, one target. Easy to check, hard to find: a puzzle that needs search.</p>
+  </header>
+  <p>The Game of 24 is an old arithmetic card game. The input is four numbers from 1 to 13; the output is an expression that uses each exactly once, with + − × ÷ and brackets, and equals 24. For “4 9 10 13” one answer is (10 − 4) × (13 − 9) = 24. Checking an answer is trivial. Finding one may take a person a minute.</p>
+  <p>The authors scraped 1,362 games from the website 4nums.com, which ranks them by how long people took to solve them, and tested on a block of hard ones: ranks 901 to 1,000 <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.1</a>. A game counts as solved if the output is a valid equation that equals 24 and uses the four input numbers exactly once; the score is the share of the 100 games solved.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We scrape data from 4nums.com, which has 1,362 games that are sorted from easy to hard by human solving time, and use a subset of relatively hard games indexed 901-1,000 for testing.” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.1</a></p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The games are in <code>src/tot/data/24/24.csv</code>, one row per game with its rank, numbers, mean human solving time and the share of people who solved it. The test check is <code>test_output</code> <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/tasks/game24.py#L44">game24.py L44–55</a>: it takes the last line, removes “Answer: ”, checks that the numbers used match the input exactly, and asks <code>sympy</code> whether the expression equals 24.</p></div>
+  <div class="widget" data-widget="gameStats"></div>
+  <p>The bars show why the test games are hard in a way that matters for a language model. On an easy game about half of all first moves still leave a way to 24. On the test games the share is much lower: a writer that picks its first step without looking ahead will usually have lost before the second.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which games did the paper test on?", "o": ["100 random games from the 1,362", "The 100 games ranked 901 to 1,000 by human solving time: relatively hard ones", "The 100 hardest games"], "a": 1, "e": "§4.1: “a subset of relatively hard games indexed 901-1,000”.", "h": "The ranks are by solving time."},
+    {"q": "What makes an output count as a success?", "o": ["It ends with “= 24”", "Any expression close to 24", "A valid equation equal to 24 that uses each input number exactly once"], "a": 2, "e": "The check parses the final expression, compares its numbers to the input, and evaluates it exactly.", "h": "The numbers must match too."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lm" data-title="Why one wrong step is final" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Writing left to right</div>
+    <h2 class="title">Why one wrong step is final</h2>
+    <p class="lede">A language model picks each word given the words before it. It cannot revise. In a puzzle, the first few words can decide everything.</p>
+  </header>
+  <p>A language model (lesson 10 builds one) is a function that, given the text so far, gives a probability to every possible next word. To write, you pick a word from those probabilities (the most likely one, or a random draw), append it, and ask again. This is <b>autoregressive</b>, left-to-right decoding: “token-level, left-to-right decision-making” in the paper’s words <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper Abstract</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For an input \(x\) and an output \(y = (y_1, \dots, y_n)\) made of words (tokens), the model defines</p>
+  \[ p_\theta(y \mid x) = \prod_{i=1}^{n} p_\theta(y_i \mid x, y_1, \dots, y_{i-1}). \]
+  <p>\(p_\theta\) is the language model with weights \(\theta\); \(\prod\) multiplies the \(n\) factors; each factor is the probability of the \(i\)-th word given the input and the words already written. Sampling draws \(y_1\), then \(y_2\) given \(y_1\), and so on. Nothing ever changes \(y_1\) once it is drawn.</p>
+  </div>
+  <p>For text that is fine. For the Game of 24 the first equation (“13 − 9 = 4”) is three or four words, and the widget below shows that on a hard game most first equations already make 24 unreachable. A model that writes a doomed first step will keep writing confidently: it may produce “10 × 1 = 24” at the end, because that is what a finished solution looks like.</p>
+  <div class="widget" data-widget="commitDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper measures this on GPT-4: “around 60% of CoT samples already failed the task after generating the first step, or equivalently, the first three words (e.g. “4 + 9”). This highlights the issues with direct left-to-right decoding.” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.1</a></p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A left-to-right writer is a chess player who must move instantly and may never think about the reply. In most positions of a hard puzzle almost every move loses; such a player wins only by luck. Thinking ahead, which ToT adds, means looking at a move’s consequences before committing to it.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can’t a language model repair a bad first step on its own while decoding?", "o": ["Each word is chosen given only the words before it and is never changed afterwards", "Because its vocabulary has no numbers", "Because the temperature is too high"], "a": 0, "e": "Autoregressive decoding appends words one at a time; earlier words are fixed context for the later ones.", "h": "Look at the product formula: \\(y_1\\) is drawn first."},
+    {"q": "On GPT-4 with chain-of-thought prompting, roughly what share of samples were already lost after the first step?", "o": ["4%", "25%", "About 60%"], "a": 2, "e": "Figure 3(b) and §4.1: around 60% failed after the first step.", "h": "“Around … % of CoT samples already failed”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-prompting" data-title="IO, chain of thought, and voting" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Three ways to prompt</div>
+    <h2 class="title">IO, chain of thought, and voting</h2>
+    <p class="lede">The paper compares against three standard methods: answer directly, write the steps first, or write many and vote.</p>
+  </header>
+  <p>The paper writes its baselines in one notation <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §2</a>. <b>Input-output (IO) prompting</b> shows a few solved examples and asks for the answer directly. <b>Chain-of-thought (CoT)</b> prompting (lesson 12) shows examples whose answers are preceded by intermediate steps \(z_1, \dots, z_n\), here three equations like “13 − 9 = 4 (left: 4 4 10)”. <b>Self-consistency with CoT (CoT-SC)</b> (lesson 13) samples \(k\) chains and returns the most common final answer.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>IO: \(y \sim p_\theta^{IO}(y \mid x)\). CoT: \([z_{1 \cdots n}, y] \sim p_\theta^{CoT}(z_{1 \cdots n}, y \mid x)\), sampled as one continuous text. CoT-SC: draw \(k\) chains independently, \([z^{(i)}_{1 \cdots n}, y^{(i)}] \sim p_\theta^{CoT}(z_{1\cdots n}, y \mid x)\) for \(i = 1, \dots, k\), then return</p>
+  \[ \hat y = \arg\max_y \#\{ i \mid y^{(i)} = y \}. \]
+  <p>\(\sim\) means “sampled from”; \(\#\{\dots\}\) counts the samples whose answer \(y^{(i)}\) equals \(y\); \(\arg\max_y\) picks the \(y\) with the largest count. <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §2</a></p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Within each chain there is no local exploration of different thought steps, and the “most frequent” heuristic only applies when the output space is limited (e.g. multi-choice QA).” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §2</a></p></div>
+  <p>The widget shows that limit. Voting turns a weak model into a stronger one only when the right answer is already the <em>most common</em> answer. In the Game of 24 there are many different wrong expressions and GPT-4’s CoT is right in only 4% of samples, so voting barely helps: the paper reports 9.0% for CoT-SC with \(k = 100\) <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper Table 2</a>. The orange curve is “best of \(k\)”: at least one sample right. It rises fast, but using it needs something that recognises the right answer, an oracle the paper also reports for comparison.</p>
+  <div class="widget" data-widget="scMath"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does CoT-SC return?", "o": ["The first chain that ends in 24", "The answer that appears most often among k independently sampled chains", "The longest chain"], "a": 1, "e": "The argmax over answers of the number of samples giving that answer.", "h": "Self-consistency is a vote."},
+    {"q": "Why does voting help little in the Game of 24?", "o": ["The model writes too few chains", "The right answer is rare and the wrong answers are many and varied, so the right one is seldom the most common", "Votes are counted wrongly"], "a": 1, "e": "A majority only finds the right answer if it is the plurality; with p around 4%, it rarely is.", "h": "Move the p slider down to 0.04."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-tree" data-title="Search through a problem space" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Problems as trees</div>
+    <h2 class="title">Search through a problem space</h2>
+    <p class="lede">Newell and Simon’s picture: states are partial solutions, steps are branches, and solving is finding a path.</p>
+  </header>
+  <p>In the 1950s and 60s Allen Newell, Cliff Shaw and Herbert Simon described human problem solving as <b>search through a problem space</b>: a tree whose nodes are partial solutions and whose branches are the operators that change one partial solution into another <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>. The paper takes this picture literally.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Research on human problem-solving suggests that people search through a combinatorial problem-space – a tree where the nodes represent partial solutions, and the branches correspond to operators that modify them [21, 22]. Which branch to take is determined by heuristics that help to navigate the problem-space and guide the problem-solver towards a solution.” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a></p></div>
+  <p>For the Game of 24, a node is the list of numbers still in play, and a branch is one equation: pick two numbers, combine them, put the result back. Four numbers become three, then two, then one. Every path has exactly three steps. The tree is not deep; it is <b>wide</b>, and almost all of it is dead.</p>
+  <div class="widget" data-widget="treeCount"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>A <b>state</b> in ToT is the input plus the thoughts so far:</p>
+  \[ s = [x, z_1, \dots, z_i]. \]
+  <p>For the Game of 24, \(x\) is the four numbers and \(z_j\) is the \(j\)-th equation, such as “13 − 9 = 4 (left: 4 4 10)”. The root is \(s = [x]\); a leaf after three thoughts holds one number. <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a></p>
+  </div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the Game of 24 tree, what is a branch?", "o": ["A whole solution", "One equation: two numbers combined into one", "A word of the answer"], "a": 1, "e": "Each thought is one intermediate equation, so three branches lead from the input to a single number.", "h": "Four numbers become three."},
+    {"q": "Why is the Game of 24 hard to search even though every path has three steps?", "o": ["The tree is wide: there are many possible equations at each step, and most paths are dead", "The tree is infinitely deep", "Fractions are not allowed"], "a": 0, "e": "Depth 3 but a branching factor of dozens; the counts in the widget show how few nodes stay alive.", "h": "Look at the “distinct” and “reachable” columns."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-bfsdfs" data-title="Breadth-first and depth-first" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Two classic searches</div>
+    <h2 class="title">Breadth-first and depth-first</h2>
+    <p class="lede">Explore level by level, or go deep and back up. Both are blind unless something tells them which branches look good.</p>
+  </header>
+  <p>There are two textbook ways to walk a tree. <b>Breadth-first search</b> (BFS) expands every node at depth 1, then every node at depth 2, and so on. <b>Depth-first search</b> (DFS) follows one branch as deep as it goes; at a dead end it <b>backtracks</b> to the last fork and tries the next branch. ToT uses both: BFS for the Game of 24 and creative writing, DFS for crosswords <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>.</p>
+  <p>Blind, both are wasteful on a wide tree. The fix is a <b>heuristic</b>, a judgment of which nodes look promising, used to expand good nodes first and skip hopeless ones. The widget compares blind search with search that has a perfect judge, one that knows exactly whether 24 is still reachable. No real heuristic is perfect, but the gap shows what a good one is worth.</p>
+  <div class="widget" data-widget="bfsDfsRace"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Breadth-first search on its own keeps <em>every</em> node of a level. ToT’s BFS keeps only the best \(b\) nodes per level, which is what computer scientists call <b>beam search</b> with beam width \(b\). <a href="#ch-alg1">Chapter 12</a> spells it out.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does depth-first search do at a dead end?", "o": ["Starts over from the root", "Backtracks to the most recent fork and tries the next branch", "Stops and reports failure"], "a": 1, "e": "Backtracking is what lets DFS recover from a bad choice without starting over.", "h": "“Back up”."},
+    {"q": "What is the role of a heuristic in search?", "o": ["It lists all the moves", "It estimates which nodes are promising, so search expands those first and can skip hopeless ones", "It checks the final answer"], "a": 1, "e": "Heuristics guide which branch to take; ToT makes the language model itself the heuristic.", "h": "Compare blind search with the perfect judge."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-heuristic" data-title="Programmed, learned, or asked" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Where judgments come from</div>
+    <h2 class="title">Programmed, learned, or asked</h2>
+    <p class="lede">Chess programs used hand-written rules; AlphaGo learned its judgment. ToT asks the language model, in words.</p>
+  </header>
+  <p>A heuristic has to come from somewhere. Classic programs <b>program</b> it: Deep Blue scored chess positions with rules written by experts. Modern ones <b>learn</b> it: AlphaGo trained a network on millions of positions. The paper proposes a third source: <b>ask the language model to reason about the state</b>, in a prompt, and turn its answer into a score <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“While heuristics are a standard approach to solving search problems, they are typically either programmed (e.g. DeepBlue [3]) or learned (e.g. AlphaGo [29]). We propose a third alternative, by using the LM to deliberately reason about states.” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a></p></div>
+  <p>The paper’s value prompt for the Game of 24 mixes two kinds of reasoning: quick <b>lookahead</b> (“10 14: 10 + 14 = 24. sure”) and <b>common sense</b> (“1 3 3 are all too small”, “10 10 10 are all too big”). The widget writes the common-sense half as code and scores it against the exact answer. It catches many dead states, and also kills some live ones: “all too small” misses tricks like (1 + 1) × 12.</p>
+  <div class="widget" data-widget="heurRule"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A judge does not need to be perfect to help. If it removes most dead branches and only occasionally a live one, search gets far cheaper and usually still succeeds. The paper says so: valuations “do not need to be perfect, and only need to be approximately helpful for decision making” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the paper’s third source of heuristics, besides programmed and learned?", "o": ["Random guessing", "The language model reasoning about a state in a prompt", "Human judges"], "a": 1, "e": "The LM is prompted to evaluate states (sure/likely/impossible) or vote between them.", "h": "“Using the LM to deliberately reason about states”."},
+    {"q": "What does a heuristic that wrongly says “impossible” cost?", "o": ["It prunes a branch that could have reached 24, which may lose the game", "Nothing, search will find it anyway", "It makes search slower but never wrong"], "a": 0, "e": "Pruning removes the branch from the search, so a wrong “impossible” on the only live branch makes the game unsolvable for the search.", "h": "Look at the “wrongly pruned” cell."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-four" data-title="Building a Tree of Thoughts" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Four questions</div>
+    <h2 class="title">Building a Tree of Thoughts</h2>
+    <p class="lede">Any ToT answers four design questions: what a thought is, how to generate thoughts, how to judge states, and which search to run.</p>
+  </header>
+  <p>The paper frames ToT not as one algorithm but as a recipe with four slots <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>. Filling them for a task gives one instance of ToT.</p>
+  <ol><li><b>Thought decomposition.</b> What is one step? A thought should be “small” enough that the model can produce several good, different ones, and “big” enough that the model can judge whether it helps. One token is too small to judge; a whole book is too big to write well in one go.</li><li><b>Thought generator</b> \(G(p_\theta, s, k)\). How to get \(k\) candidate next thoughts from a state \(s\).</li><li><b>State evaluator</b> \(V(p_\theta, S)\). How to score a set of states \(S\), so search knows which to keep and in which order.</li><li><b>Search algorithm.</b> Breadth-first or depth-first (the paper leaves A* and Monte Carlo tree search to future work).</li></ol>
+  <p>The three tasks fill the first slot very differently <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper Table 1</a>:</p>
+  <table class="data"><tr><th></th><th>Game of 24</th><th>Creative Writing</th><th>5×5 Crosswords</th></tr><tr><td>Input</td><td>4 numbers (4 9 10 13)</td><td>4 random sentences</td><td>10 clues (h1. presented; …)</td></tr><tr><td>Output</td><td>an equation reaching 24</td><td>a passage of 4 paragraphs ending in the 4 sentences</td><td>a 5×5 grid of letters</td></tr><tr><td>Thought</td><td>one intermediate equation (13 − 9 = 4 (left 4 4 10))</td><td>a short writing plan</td><td>a word for a clue (h1. shown)</td></tr><tr><td>Steps</td><td>3</td><td>1</td><td>5–10 (variable)</td></tr></table>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“In general, a thought should be “small” enough so that LMs can generate promising and diverse samples (e.g. generating a whole book is usually too “big” to be coherent), yet “big” enough so that LMs can evaluate its prospect toward problem solving (e.g. generating one token is usually too “small” to evaluate).” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a></p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A thought is the unit at which you would ask “is this going well?”. For arithmetic that is one equation; for an essay it is a plan; for a crossword it is one word. Choosing it is the designer’s job; the paper does not learn it.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why not make each thought a single token?", "o": ["Tokens are too expensive", "One token is usually too small for the model to judge whether it helps", "The model cannot generate single tokens"], "a": 1, "e": "The paper: generating one token is usually too “small” to evaluate.", "h": "Thoughts must be judged."},
+    {"q": "What is a thought in the Game of 24?", "o": ["The final expression", "One intermediate equation, with the numbers left", "One digit"], "a": 1, "e": "Table 1: three intermediate equations, each a thought.", "h": "Three steps."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-generate" data-title="Sample, or propose" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Generating thoughts</div>
+    <h2 class="title">Sample, or propose</h2>
+    <p class="lede">Two ways to get k candidates: draw them independently, or ask for a list in one go.</p>
+  </header>
+  <p>The generator \(G(p_\theta, s, k)\) has two versions <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>(a) <b>Sample</b> i.i.d. (independent, identically distributed) thoughts from a CoT prompt:</p>
+  \[ z^{(j)} \sim p_\theta^{CoT}(z_{i+1} \mid s) \quad (j = 1 \cdots k), \]
+  <p>where \(s = [x, z_{1\cdots i}]\), so the condition is the input and the thoughts so far.</p>
+  <p>(b) <b>Propose</b> them in one text, with a propose prompt:</p>
+  \[ [z^{(1)}, \dots, z^{(k)}] \sim p_\theta^{propose}(z^{(1 \cdots k)}_{i+1} \mid s). \]
+  <p>In (a) each \(z^{(j)}\) is drawn separately, so two can be identical. In (b) the model writes a list and sees its earlier items while writing the later ones, so it can avoid repeats. <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a></p>
+  </div>
+  <p>Sampling suits rich thought spaces, where every draw is different anyway: a paragraph-long writing plan. Proposing suits constrained ones, where a sampler would keep producing the same most-likely line: an equation, or a crossword word. The widget computes how many <em>different</em> thoughts \(k\) samples give.</p>
+  <div class="widget" data-widget="dupMath"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>For the Game of 24 the propose prompt is one example (“Input: 2 8 8 14 / Possible next steps: …”, eight lines) followed by the current numbers <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/prompts/game24.py#L52">prompts/game24.py L52–64</a>. <code>get_proposals</code> calls the model once and splits its answer into lines, each a candidate <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/methods/bfs.py#L34">bfs.py L34–37</a>. So \(k\) is not fixed: it is however many lines GPT-4 writes.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "When does proposing beat sampling?", "o": ["When thoughts are long paragraphs", "When the thought space is constrained, like one equation or one word, so independent samples would repeat", "Never"], "a": 1, "e": "§3: proposing “works better when the thought space is more constrained … so proposing different thoughts in the same context avoids duplication”.", "h": "Play with q in the widget."},
+    {"q": "In the released Game of 24 code, how many proposals does one generator call give?", "o": ["Exactly 5", "Exactly 8", "As many lines as the model writes"], "a": 2, "e": "get_proposals splits the single completion on newlines.", "h": "Look at bfs.py L36."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-value" data-title="Value each state" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Judging states</div>
+    <h2 class="title">Value each state</h2>
+    <p class="lede">Ask the model, for each state on its own, how likely it is to succeed, and turn the words into numbers.</p>
+  </header>
+  <p>The first kind of evaluator looks at states one at a time <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>(a) <b>Value</b> each state independently:</p>
+  \[ V(p_\theta, S)(s) \sim p_\theta^{value}(v \mid s) \quad \forall s \in S. \]
+  <p>\(S\) is the set of candidate states; \(\forall s \in S\) means “for every state in it”. The value prompt reasons about \(s\) and ends with a number (1–10) or a class (sure / likely / impossible), which is turned into a number. Sampling the prompt several times and adding the results trades cost for a steadier judgment. <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a></p>
+  </div>
+  <p>The reasoning in the value prompt is of two kinds: a few lookahead trials (“5 + 5 + 14 = 24: sure”) to promote good states, and common sense (“1 2 3 are too small”) to eliminate bad ones. The paper samples the Game of 24 value prompt three times per state <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.1</a>.</p>
+  <figure><img src="img/fig2.jpg" alt="Figure 2 of the paper: a partial tree for input 4 9 10 13, the propose prompt and the model's proposed next steps, and the value prompt with the model's evaluation ending in impossible." loading="lazy" style="width:100%"><figcaption>Figure 2 of the paper (CC BY 4.0). Left: part of the tree for “4 9 10 13”; green steps lead to 24, red do not. (a) The propose prompt and the model’s proposals. (b) The value prompt and the model judging “10 13 13” impossible.</figcaption></figure>
+  <div class="widget" data-widget="valueMap"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The conversion is <code>value_outputs_unwrap</code> <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/tasks/game24.py#L86">game24.py L86–92</a>: it reads the last line of each sample, counts “impossible”, “likely” and “sure”, and adds 0.001, 1 and 20 per count. <code>get_values</code> gives 0 to a candidate that already appeared in the list <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/methods/bfs.py#L16">bfs.py L16–26</a>, and <code>get_value</code> caches values by prompt for the whole run, so the same numbers are never judged twice <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/methods/bfs.py#L6">bfs.py L6–14</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper’s value prompt has three classes (sure / likely / impossible), but the released code maps them to 20 / 1 / 0.001 with the comment “TODO: ad hoc”. The ranking depends on these numbers: one “sure” beats any three “likely”s.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many times is each Game of 24 state valued?", "o": ["Once", "Three times, and the three values added", "Five times, and the majority taken"], "a": 1, "e": "§4.1: “We sample values 3 times for each thought”; the code sums the mapped values.", "h": "n_evaluate_sample in bfs.sh."},
+    {"q": "What value does a candidate get if it repeats an earlier candidate in the same list?", "o": ["0", "The same value as the first copy", "20"], "a": 0, "e": "get_values sets value = 0 for duplicates, so repeats are never kept ahead of real alternatives.", "h": "local_value_cache."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-vote" data-title="Vote across states" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Judging states</div>
+    <h2 class="title">Vote across states</h2>
+    <p class="lede">When a state is hard to score on its own, show the model all of them and ask which is best.</p>
+  </header>
+  <p>The second kind of evaluator compares states <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>(b) <b>Vote</b> across states:</p>
+  \[ V(p_\theta, S)(s) = \mathbb{1}[s = s^*], \]
+  \[ s^* \sim p_\theta^{vote}(s^* \mid S). \]
+  <p>\(\mathbb{1}[\cdot]\) is 1 when the condition holds and 0 otherwise; \(s^*\) is the state the vote prompt picks after comparing all of \(S\). Sampling the vote several times and counting gives each state its number of votes. <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a></p>
+  </div>
+  <p>This is how the paper judges writing plans, whose quality (coherence) is hard to put on an absolute scale but easy to compare. The vote prompt asks the model to “analyze each choice in detail, then conclude in the last line “The best choice is {s}””; five votes are sampled <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.2</a>. The paper calls this a “step-wise” self-consistency: the vote happens at every step, between partial solutions, rather than once between final answers.</p>
+  <div class="widget" data-widget="voteMath"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>vote_outputs_unwrap</code> <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/tasks/text.py#L69">text.py L69–80</a> reads “best choice is N” from each vote with a regular expression and adds one to choice N; votes that do not match are ignored. Selection is then the same greedy sort as for values, so ties go to the candidate listed first.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "When is voting preferable to valuing?", "o": ["When the task has a single right answer", "When a state is hard to score on its own but easy to compare with others, like the coherence of a plan", "When the model is small"], "a": 1, "e": "§3: “When problem success is harder to directly value (e.g. passage coherency), it is natural to instead compare different partial solutions and vote.”", "h": "Creative writing."},
+    {"q": "In the vote formula, what does a state get if it is not the one picked?", "o": ["A value between 0 and 1", "0", "−1"], "a": 1, "e": "The indicator is 1 for the chosen state and 0 for the rest, per vote.", "h": "\\(\\mathbb{1}[s = s^*]\\)."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-alg1" data-title="Algorithm 1: ToT-BFS" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Search, breadth-first</div>
+    <h2 class="title">Algorithm 1: ToT-BFS</h2>
+    <p class="lede">Expand every kept state, value all the new ones, keep the best b. Repeat for T steps.</p>
+  </header>
+  <p>ToT-BFS keeps a set of at most \(b\) states per level. At each step it expands every kept state into candidates, values them all, and keeps the best \(b\) <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p><b>Algorithm 1</b> ToT-BFS\((x, p_\theta, G, k, V, T, b)\) <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>:</p>
+  \[ S_0 \leftarrow \{x\} \]
+  <p>for \(t = 1, \dots, T\):</p>
+  \[ S'_t \leftarrow \{ [s, z] \mid s \in S_{t-1},\ z_t \in G(p_\theta, s, k) \} \]
+  \[ V_t \leftarrow V(p_\theta, S'_t) \]
+  \[ S_t \leftarrow \arg\max_{S \subset S'_t,\ |S| = b} \sum_{s \in S} V_t(s) \]
+  <p>return \(G(p_\theta, \arg\max_{s \in S_T} V_T(s), 1)\).</p>
+  <p><br>\(S'_t\) is every kept state extended by every thought the generator gives for it; \([s, z]\) means state \(s\) with thought \(z\) appended. \(V_t\) holds a value for each. The \(\arg\max\) over subsets of size \(b\) with the largest total value is simply “the \(b\) highest values”. At the end the best state is turned into the output with one more generator call.</p>
+  </div>
+  <div class="widget" data-widget="bfsStepper"></div>
+  <p>For the Game of 24 the paper uses \(T = 3\) equations and \(b = 5\) <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.1</a>. The released code actually runs four steps: three equations and a fourth whose proposal, once only “24” is left, is the final “Answer: …” line written with the CoT prompt; the fourth step values answers with a separate judge prompt.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>solve</code> <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/methods/bfs.py#L49">bfs.py L49–88</a> is Algorithm 1 nearly line for line: <code>ys = ['']</code> is \(S_0\); the generation loop builds <code>new_ys</code> (\(S'_t\)); <code>get_values</code> or <code>get_votes</code> gives \(V_t\); <code>sorted(ids, key=lambda x: values[x], reverse=True)[:n_select_sample]</code> keeps the best \(b\). The Game of 24 settings are in <code>scripts/game24/bfs.sh</code>: propose, value, greedy, 3 value samples, 5 kept, temperature 0.7.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper says it returns the single best final state. The released <code>run.py</code> logs all \(b\) final states and reports two scores: the average correctness of the \(b\) states, and whether <em>any</em> of them is correct <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/run.py#L33">run.py L33–39</a>. <a href="#ch-t2">Chapter 27</a> shows which one matches the paper’s 74%.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In ToT-BFS, what is \\(S'_t\\)?", "o": ["The b best states", "Every kept state extended by each of its generated thoughts", "The final answers"], "a": 1, "e": "\\(S'_t = \\{[s, z] \\mid s \\in S_{t-1}, z_t \\in G(p_\\theta, s, k)\\}\\): all candidates at step t.", "h": "The prime marks “before selection”."},
+    {"q": "What does ToT-BFS with b = 1 do?", "o": ["Keeps only the single best state at each step: greedy search guided by the evaluator", "The same as CoT", "Keeps every state"], "a": 0, "e": "With one state kept per level there is no backtracking, but each step is still chosen among k judged candidates.", "h": "Set b = 1 in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-alg2" data-title="Algorithm 2: ToT-DFS" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Search, depth-first</div>
+    <h2 class="title">Algorithm 2: ToT-DFS</h2>
+    <p class="lede">Follow the most promising thought as deep as it goes; prune states judged hopeless; back up and try the next.</p>
+  </header>
+  <p>ToT-DFS explores the best-looking candidate first, all the way down, and only then the others <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p><b>Algorithm 2</b> ToT-DFS\((s, t, p_\theta, G, k, V, T, v_{th})\) <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>:</p>
+  <p><br>if \(t > T\): record output \(G(p_\theta, s, 1)\).</p>
+  <p><br>for \(s' \in G(p_\theta, s, k)\), sorted by value:</p>
+  <p><br>&nbsp;&nbsp;if \(V(p_\theta, \{s'\})(s) > v_{th}\): DFS\((s', t + 1)\)</p>
+  <p><br>\(T\) is the step limit and \(v_{th}\) a value threshold. A candidate valued at or below \(v_{th}\) is <b>pruned</b>: its whole subtree is skipped. When the loop over candidates ends, the call returns, which is the <b>backtrack</b> to the parent. (The paper’s pseudocode writes the threshold as both \(v_{th}\) and \(v_{thres}\), and \(V(\cdot)(s)\) where \(V(\cdot)(s')\) is meant.)</p>
+  </div>
+  <div class="widget" data-widget="dfsStepper"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>For crosswords the paper limits DFS to 100 steps and outputs the deepest state explored, and runs two ablations: “−prune”, which never prunes, and “−backtrack”, which “keeps filling the most promising clue for at most 20 steps, allowing overwrites”, like a greedy BFS with \(b = 1\) <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.3</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>BFS hedges: it keeps several partial solutions alive at once and needs a reliable value to rank them. DFS commits: it bets on one path, and relies on the evaluator mainly to say “stop, this is dead”. A judge that is good at spotting dead ends but poor at ranking live ones suits DFS.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What happens in ToT-DFS when a candidate’s value is at or below the threshold?", "o": ["It is explored last", "It is pruned: its subtree is skipped entirely", "The search stops"], "a": 1, "e": "Pruning trades exploration for exploitation; the subtree is never visited.", "h": "\\(V > v_{th}\\) is the condition to go deeper."},
+    {"q": "How does DFS backtrack in Algorithm 2?", "o": ["With an explicit “undo” command", "By returning from the recursive call when the parent’s loop moves to its next candidate", "It does not backtrack"], "a": 1, "e": "The recursion’s return is the backtrack to the parent state.", "h": "Look at the for-loop."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-general" data-title="The older methods are small trees" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Generality</div>
+    <h2 class="title">The older methods are small trees</h2>
+    <p class="lede">IO, CoT and CoT-SC are ToT with depth 1, breadth 1, or no choice until the end.</p>
+  </header>
+  <p>The paper lists four benefits of the framework <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §3</a>: <b>generality</b> (IO, CoT, CoT-SC and self-refinement are special cases: trees of limited depth and breadth), <b>modularity</b> (model, decomposition, generator, evaluator and search can be changed independently), <b>adaptability</b> (to task, model and budget), and <b>convenience</b> (no extra training).</p>
+  <div class="widget" data-widget="specialTrees"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The difference that matters is <em>where choices happen</em>. CoT never chooses. CoT-SC chooses once, at the end, among finished answers, and only by frequency. ToT chooses at every step, among partial solutions, by judgment. That is why it can recover from a bad first step and the others cannot.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which method is ToT with one chain and no choices?", "o": ["IO", "CoT", "CoT-SC"], "a": 1, "e": "Breadth 1 at every level, depth n: a single chain of thoughts.", "h": "Set the widget to CoT."},
+    {"q": "Where does CoT-SC make its only choice?", "o": ["At the first step", "At the end, by majority vote over finished answers", "Nowhere"], "a": 1, "e": "The k chains are independent; the vote happens after all are finished.", "h": "Figure 1(c)."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code" data-title="What the program sends GPT-4" data-part="Part II">
+  <header>
+    <div class="kicker">The method · The released code</div>
+    <h2 class="title">What the program sends GPT-4</h2>
+    <p class="lede">A short tour of the released implementation, with the exact prompts it builds.</p>
+  </header>
+  <p>The released repository is small: one search file (<code>methods/bfs.py</code>, 95 lines), one file per task (<code>tasks/</code>) and one per task’s prompts (<code>prompts/</code>), plus <code>run.py</code> and shell scripts with the paper’s settings. The crossword DFS was run from a notebook (<code>scripts/crosswords/search_crosswords-dfs.ipynb</code>). All three tasks share the same model call, <code>gpt()</code> in <code>models.py</code>, which sends one chat message with temperature 0.7 by default.</p>
+  <p>The widget builds the prompts exactly as <code>propose_prompt_wrap</code> and <code>value_prompt_wrap</code> do. Two details are easy to miss. The generator and evaluator see <b>only the numbers left</b>, not the equations so far: history is kept by the program, not shown to the model. And once the numbers left are just “24”, the propose step switches to the CoT prompt so the model writes the final answer line.</p>
+  <div class="widget" data-widget="promptWrap"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>get_current_numbers</code> <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/tasks/game24.py#L9">game24.py L9–11</a> reads the numbers after “left: ” in the last line. <code>propose_prompt_wrap</code> <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/tasks/game24.py#L66">L66–73</a> fills the propose prompt with them, or switches to the CoT prompt when they are “24”. <code>value_prompt_wrap</code> <a class="cite" href="https://github.com/princeton-nlp/tree-of-thought-llm/blob/8050e67d0e3a0fddc424d7fa5801538722a4c4cc/src/tot/tasks/game24.py#L76">L76–83</a> fills the value prompt, or for a finished answer the separate judge prompt <code>value_last_step_prompt</code>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Does the Game of 24 propose prompt include the equations written so far?", "o": ["Yes, the whole history", "No, only the numbers left after the last equation", "Only the first equation"], "a": 1, "e": "get_current_numbers extracts the “left:” numbers and only they are put into propose_prompt.", "h": "Look at the prompt the widget builds after 2 steps."},
+    {"q": "What happens when the numbers left are just “24”?", "o": ["The search stops", "The CoT prompt is used, with the steps so far, so the model writes the final “Answer:” line", "A value prompt is sent"], "a": 1, "e": "propose_prompt_wrap checks for “24” and switches prompts.", "h": "Set “steps so far” to 3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy" data-title="A tiny GPT trained on the paper’s four prompts" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · A model that writes 24</div>
+    <h2 class="title">A tiny GPT trained on the paper’s four prompts</h2>
+    <p class="lede">GPT-4 cannot run in a web page. A model of a hundred thousand weights, trained on Game of 24 text, can, and it can play every role ToT needs.</p>
+  </header>
+  <p>The paper’s experiments need one language model playing four roles: answer directly (IO), write a chain of equations (CoT), propose next steps, and judge a state. To watch all of that happen, this book trains its own model. It is the GPT of lesson 10 (gpt.js): word embeddings, attention layers that read earlier words, and a prediction of the next word, with ALiBi positions (lesson 14). It is trained on text in the four formats, each a shortened copy of the paper’s prompts:</p>
+  <ul><li><code>io 4 9 10 13 : ( 13 - 9 ) * ( 10 - 4 ) END</code>: the standard prompt’s answer.</li><li><code>cot 4 9 10 13 : 13 - 9 = 4 left 4 4 10 ; 10 - 4 = 6 left 4 6 ; 6 * 4 = 24 left 24 END</code>: three equations, each followed by the numbers left.</li><li><code>propose 4 9 10 13 : 13 - 9 = 4 left 4 4 10 ; 4 + 9 = 13 left 10 13 13 ; … END</code>: up to 8 different legal next steps, in random order.</li><li><code>value 4 4 10 : sure END</code>: whether the numbers can still reach 24.</li></ul>
+  <p>The toy’s game is slightly simpler than the real one: every step puts the bigger number first and must give a whole number from 0 to 50. That keeps the vocabulary to 69 words (the numbers 0–50 and a few symbols). All 100 test games still have a solution under this rule, which the book checked exactly.</p>
+  <div class="widget" data-widget="toyText"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Two choices make the toy honest about generalisation. No io, cot or four-number propose example from the 100 test games is ever trained on, so the toy has never seen a test game’s solution. And the value examples are balanced, half “sure” and half “impossible”: random states are mostly dead, and a model trained on them as they come learns to say “impossible” to everything.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The book’s files: <code>_work/toy.py</code> writes the training text, <code>_work/ttrain.py</code> trains with the numpy model, <code>_work/tot.py</code> runs IO, CoT, ToT-BFS and ToT-DFS exactly as the released code does, and <code>toy24.js</code> and <code>common.js</code> repeat the same rules and search in the page. A check (<code>_work/dectest.js</code>) confirms the page computes the same probabilities as numpy to within about one in a million and writes the same words.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which of the paper’s roles does the toy play?", "o": ["Only CoT", "All four: IO, CoT, propose and value, each from its own prompt format", "Only the evaluator"], "a": 1, "e": "The toy is trained on all four formats so it can play generator and evaluator, like GPT-4 does with different prompts.", "h": "Look at the four lines."},
+    {"q": "Why are value examples balanced half sure, half impossible?", "o": ["To make training faster", "Random states are mostly dead, so unbalanced data teaches the model to always say “impossible”", "The paper does the same"], "a": 1, "e": "Early in training the model scored 87% just by answering “impossible” to everything; balancing removes that shortcut.", "h": "What would a lazy judge say?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-train" data-title="Learning arithmetic, copying and judging" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Training</div>
+    <h2 class="title">Learning arithmetic, copying and judging</h2>
+    <p class="lede">400,000 examples, about an hour on a laptop. The toy learns to write legal steps first, and to judge last.</p>
+  </header>
+  <p>Two sizes are trained: <b>s32</b>, width 32 with 27,680 weights, and <b>m64</b>, width 64 with 104,512 weights, both with 2 layers and 4 attention heads. Each sees 400,000 examples, mixed 15% io, 25% cot, 30% propose and 30% value. The loss counts only the words after the colon, the part the model is meant to write. The larger toy took 52 minutes.</p>
+  <div class="widget" data-widget="trainCurves"></div>
+  <p>The curves show the order in which skills arrive. Legal proposals come quickly: copying numbers and simple arithmetic are pattern matching. Judging improves slowly: deciding whether three numbers can reach 24 requires something like lookahead, compressed into two layers. CoT success is measured greedily on the test games and climbs with everything else.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which skill does the toy learn last?", "o": ["Writing legal steps", "Judging whether a state can still reach 24", "Writing END"], "a": 1, "e": "Legality reaches 100% early; value accuracy keeps improving to the end.", "h": "Compare the orange and teal curves."},
+    {"q": "What does the loss count?", "o": ["Every word of the text", "Only the words after the colon, which the model will have to write", "Only the last word"], "a": 1, "e": "The prompt part is given at test time, so only the answer part is trained to be predicted.", "h": "The shaded words in the previous widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ask" data-title="Ask the toy" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Live</div>
+    <h2 class="title">Ask the toy</h2>
+    <p class="lede">Run any of the four prompts through a stored toy, word by word, and check what it writes.</p>
+  </header>
+  <p>Here the stored toy runs in your browser. Ask it to answer directly, to write a chain, to propose next steps, or to judge a state. Every word is drawn from the model’s probabilities, shown by its brightness; the verdict under the box is computed exactly.</p>
+  <div class="widget" data-widget="toyAsk"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Try CoT on several test games at temperature 0.7. Often the chain is legal all the way and still wrong: the first step was legal but doomed, and the rest follows confidently. Then try “propose” on the same game: usually at least one of the eight lines is a live first step. The model “knows” good steps; it just cannot tell, while writing left to right, which one it has picked.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the propose prompt give that a single CoT sample does not?", "o": ["A longer answer", "Several different candidate first steps at once, so a live one is likely to be among them", "A guaranteed solution"], "a": 1, "e": "A proposal list covers several branches; the evaluator then picks among them.", "h": "Count the live proposals."},
+    {"q": "What does temperature 0 do?", "o": ["Always picks the most likely next word (greedy)", "Picks words uniformly at random", "Stops the model"], "a": 0, "e": "Temperature scales the log-probabilities before sampling; at 0 the top word is always chosen.", "h": "Greedy."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy-t2" data-title="Table 2, on the toy" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · The main table</div>
+    <h2 class="title">Table 2, on the toy</h2>
+    <p class="lede">The same methods on the same 100 games, with a model of about a hundred thousand weights. ToT wins again; CoT is much stronger than GPT-4’s.</p>
+  </header>
+  <p>The toy runs the paper’s Game of 24 experiments exactly: IO and CoT sampled 100 times per game at temperature 0.7, CoT-SC voting over those 100, and ToT-BFS with \(b = 1\) and \(b = 5\), 3 value samples, the toy proposing and judging itself. For ToT the score is the top kept state.</p>
+  <div class="widget" data-widget="toyTable2"></div>
+  <p>On the main toy (m64): IO 6.9%, CoT 28.7%, CoT-SC 52%, ToT with \(b = 1\) 52% and with \(b = 5\) 74% (toy numbers). The order matches the paper (ToT above CoT-SC above CoT), and so does the gain from a wider beam. One thing does not match, and it is instructive: the toy’s CoT is right in 28.7% of samples, far more than GPT-4’s 4.0%. The toy was trained on nothing but correct chains, so it has a strong sense of what a solution looks like; GPT-4 was not trained for this game at all. The second toy (s32, a quarter the size) shows the same pattern at lower levels: CoT 19.8%, ToT \(b = 5\) 58%.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>A toy result is not evidence about GPT-4. What the toy shows is the <em>mechanism</em>: with the same model, putting a propose-judge-select loop around it beats sampling chains and voting, because choices are made at each step rather than once at the end.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which toy result differs most from the paper?", "o": ["ToT beating CoT", "CoT alone: the toy’s chains are right far more often than GPT-4’s 4%", "IO being weak"], "a": 1, "e": "The toy was trained only on correct chains; GPT-4 was not trained on this game.", "h": "Compare the blue bar with its grey paper number."},
+    {"q": "What score does the toy table use for ToT?", "o": ["Whether the top kept state after three steps is a correct chain", "Whether any of the 5 kept states is correct", "The average of the values"], "a": 0, "e": "The top state, the one Algorithm 1 returns. The widget also reports “any of 5”.", "h": "Read the widget’s note."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy-search" data-title="Watch the toy search" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Live</div>
+    <h2 class="title">Watch the toy search</h2>
+    <p class="lede">Proposals, judgments and selections, one step at a time, with the truth beside each.</p>
+  </header>
+  <p>This is the whole method running live: the toy proposes from each kept state, judges every new state three times, and keeps the best \(b\). Beside each candidate the widget shows what the search cannot see: whether the step is legal, and whether 24 is still reachable after it.</p>
+  <div class="widget" data-widget="toyBfs"></div>
+  <p>Watch for three kinds of mistakes. A <b>false “sure”</b> keeps a dead state, which wastes one of the \(b\) slots. A <b>false “impossible”</b> drops a live state, the costly error when it was the only one. And an <b>illegal step</b> (wrong arithmetic, or a wrong list of numbers left) can look fine to the judge, which only sees the numbers left; the error is caught only by the final check. Switching to the exact evaluator removes the first two; nothing in ToT removes the third.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can an illegal step survive the toy’s evaluator?", "o": ["The evaluator is too slow", "The evaluator only sees the numbers left, not whether the arithmetic that produced them was right", "Illegal steps are always valued 0"], "a": 1, "e": "As in the released code, the value prompt is built from the “left” numbers alone.", "h": "What goes into the value prompt?"},
+    {"q": "What is the costly kind of evaluator error in BFS?", "o": ["Calling a dead state “sure”", "Calling the only live state “impossible”, so it is dropped", "Valuing the same state twice"], "a": 1, "e": "A false “impossible” removes the branch for good in that run; a false “sure” only wastes a slot.", "h": "Which error can lose the game?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy-scale" data-title="Success against nodes visited" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Figure 3(a)</div>
+    <h2 class="title">Success against nodes visited</h2>
+    <p class="lede">Is ToT just “more tries”? Compare it with best-of-k sampling at the same number of nodes.</p>
+  </header>
+  <p>A fair question about ToT is whether it wins only by spending more. The paper answers with Figure 3(a): success against the number of nodes visited, treating IO and CoT best-of-\(k\) as visiting \(k\) nodes. The toy repeats it.</p>
+  <div class="widget" data-widget="toyScale"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Best of \(k\) from \(n\) samples, \(c\) of them right, estimated without bias (the standard “pass@k” formula, not from the paper):</p>
+  \[ \text{best of } k = 1 - \binom{n - c}{k} \Big/ \binom{n}{k}. \]
+  <p>\(\binom{a}{b}\) counts the ways to choose \(b\) of \(a\) items; the fraction is the chance that \(k\) samples drawn without replacement are all wrong. Averaged over the 100 games.</p>
+  </div>
+  <p>On the toy the picture differs from the paper’s. Because the toy’s single chain is right 28.7% of the time, best of 58 CoT samples (the number of nodes ToT \(b = 5\) values) is higher than ToT’s 74%. But best-of-\(k\) is an <b>oracle</b>: it assumes something tells you which sample is right. Without one, sampling must vote, and CoT-SC reaches 52%. For GPT-4, whose CoT is right only 4% of the time, ToT beat even the oracle: 74% against 49% for best of 100 <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper Table 2</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is “best of k” not a method you could deploy?", "o": ["It is too slow", "It needs a checker that recognises the right sample; without one you must pick by vote or judgment", "It only works for IO"], "a": 1, "e": "The paper calls the best-of-k setup an oracle.", "h": "The paper’s word for it."},
+    {"q": "When does ToT beat best-of-k even with the oracle?", "o": ["Never", "When single samples are rarely right, as with GPT-4’s 4%, so even many samples seldom contain a right one", "Always"], "a": 1, "e": "With p small, best-of-k grows slowly; ToT’s step-wise choices find solutions sampling would almost never draw.", "h": "Compare the toy’s CoT rate with GPT-4’s."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy-fail" data-title="Where chains die" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Figure 3(b)</div>
+    <h2 class="title">Where chains die</h2>
+    <p class="lede">Most of the toy’s wrong chains are already lost after the first equation, as with GPT-4.</p>
+  </header>
+  <p>Figure 3(b) of the paper asks at which step samples fail. The toy’s answer is the paper’s: on the main toy 66% of CoT samples are lost after the first equation (around 60% for GPT-4). Once a chain is on a dead branch, writing more cannot help.</p>
+  <div class="widget" data-widget="toyFail"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This is the clearest picture of why search helps. A chain’s fate is mostly sealed by its first equation, and the model writes that equation without looking ahead. ToT replaces one blind first step with a judged choice among several, and the failures at step 1 shrink accordingly.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What share of the toy’s CoT samples are lost at the first step?", "o": ["About 10%", "About two thirds", "None"], "a": 1, "e": "66% on m64: most failures happen before the second equation.", "h": "The first blue bar."},
+    {"q": "What does “lost at step 1” mean here?", "o": ["The first equation has a typo", "The first equation is illegal, or leaves numbers from which 24 cannot be reached", "The model stopped writing"], "a": 1, "e": "The exact test checks legality and reachability after each step.", "h": "Read the widget title."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy-judge" data-title="How good is the toy’s judgment?" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · The evaluator</div>
+    <h2 class="title">How good is the toy’s judgment?</h2>
+    <p class="lede">The toy catches most dead states but misses many live ones. And sometimes no live step is proposed at all.</p>
+  </header>
+  <p>Two numbers describe a judge: how many live states it calls “sure” (its <b>recall</b>), and how many dead ones it calls “impossible”. On states with three numbers left, the main toy recognises 62% of the live ones and 90% of the dead ones. On two numbers, a single step of lookahead, it is much better.</p>
+  <div class="widget" data-widget="toyJudge"></div>
+  <p>The second line of the widget matters as much. At the root of the test games, the toy proposes about eight legal steps, but only a few of the possible steps keep 24 reachable, and in 84% of propose calls at least one of them is among the eight. In the other calls the search is lost before any judgment: the generator never offered a live branch.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What limits ToT when the generator proposes no live step?", "o": ["Nothing the evaluator does can help: every candidate is dead", "The evaluator can repair the step", "Search backtracks to the input"], "a": 0, "e": "Selection can only keep what was proposed; BFS with three steps has no second chance at the root.", "h": "Read the share of calls with a live proposal."},
+    {"q": "Why is judging two numbers easier than three?", "o": ["There are fewer words", "With two numbers, one step of lookahead (a + b, a × b, …) decides it; with three, it takes two", "The toy saw only two-number states in training"], "a": 1, "e": "Two numbers reach 24 only if one operation gives 24; three need a search of their own.", "h": "The value prompt’s examples do exactly this lookahead."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy-abl" data-title="Generator or evaluator?" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Ablations</div>
+    <h2 class="title">Generator or evaluator?</h2>
+    <p class="lede">Swap in a perfect judge, a random judge, more value samples, or a smaller model for one of the roles.</p>
+  </header>
+  <p>The paper’s Appendix B.2 asks which half of ToT is the bottleneck by mixing models: GPT-4 generating with GPT-3.5 judging scored 64%, GPT-3.5 generating with GPT-4 judging 31%, so generation mattered more <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper App B.2</a>. The toy runs the same mix with its two sizes, and goes further: it can replace the evaluator by the exact truth (an oracle) or by random numbers.</p>
+  <div class="widget" data-widget="toyAbl"></div>
+  <p>Three lessons, all on toy numbers. First, the evaluator does real work: with random values ToT-BFS collapses to 2%. Second, at \(b = 5\) a perfect judge (67%) does not beat the toy’s own (74%): five slots forgive many misjudgments, and the remaining failures come from what is proposed. Third, the mix of toys lands between the two sizes (68% and 65%) without the strong asymmetry the paper found; with toys this close in size, the experiment cannot tell the roles apart.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Every bar here is a single run over 100 games. A difference of 5 points is about one standard error, so read the large gaps (random against everything else) and not the small ones (1 vs 3 vs 5 value samples: 75%, 74%, 81%).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What happens to toy ToT with a random evaluator?", "o": ["Nothing changes", "It nearly always fails: choosing among proposals at random keeps dead states", "It improves"], "a": 1, "e": "2%: the value prompt is doing the real work of choosing.", "h": "The grey bar."},
+    {"q": "In the paper’s App. B.2, which mix scored higher?", "o": ["GPT-4 generating with GPT-3.5 evaluating (64%)", "GPT-3.5 generating with GPT-4 evaluating (31%)", "Both the same"], "a": 0, "e": "The paper concludes that generation is the bottleneck in the Game of 24.", "h": "“thought generation” is named the bottleneck."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy-dfs" data-title="Depth-first search on the toy" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Depth-first</div>
+    <h2 class="title">Depth-first search on the toy</h2>
+    <p class="lede">DFS with pruning is cheap but trusts the judge; without pruning it explores more and solves more.</p>
+  </header>
+  <p>Algorithm 2 on the toy: sort the toy’s proposals by value, try the best first, prune states valued at or below 1 (all three samples “impossible”), back up from dead ends, and stop at the first chain reaching 24 or after 100 generator calls.</p>
+  <div class="widget" data-widget="toyDfs"></div>
+  <p>Over the 100 test games, DFS with pruning solves 66% with 3.5 generator calls per game; without pruning it solves 79% with 16.6 calls. Pruning saves work but kills live branches whenever the toy wrongly says “impossible” three times, and its recall on three-number states is only 62%. The paper saw the same tension on crosswords: pruning gave better scores overall, yet the unpruned search reached the full solution in 4 games (though its output rule returned only 1), 3 of which the pruned search could not solve within 100 steps, because GPT-4 judged some rare real words impossible <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.3</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does pruning lower the toy’s DFS success?", "o": ["Pruning is a bug", "The toy wrongly calls some live states impossible, and pruning removes them for good", "Without pruning DFS uses fewer calls"], "a": 1, "e": "Pruning is only as good as the judge’s recall on live states.", "h": "Compare the recall number with the success numbers."},
+    {"q": "What does DFS without pruning cost?", "o": ["More generator calls per game", "Nothing", "Fewer calls"], "a": 0, "e": "16.6 against 3.5 calls per game.", "h": "Read the bar notes."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toy-cost" data-title="What the search costs" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Cost</div>
+    <h2 class="title">What the search costs</h2>
+    <p class="lede">ToT is many calls per game. Count the words the toy writes for each method.</p>
+  </header>
+  <p>ToT is not free. Each of the three steps calls the generator once per kept state and the evaluator three times per new state. The paper measures it in GPT-4 tokens and dollars (Table 7). The toy measures it in words written: the stored IO and CoT runs give the cost of 100 samples, and the widget runs ToT live and counts.</p>
+  <div class="widget" data-widget="toyCost"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Spending is not the same as wasting. Best of 100 CoT samples writes about as much as ToT, but without a checker you cannot use it, and its vote (CoT-SC) is weaker. ToT spends its budget on judgment at the points where a choice matters.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does ToT spend its extra computation on?", "o": ["Longer answers", "Proposing several steps and judging each, at every level of the tree", "Training the model"], "a": 1, "e": "Generator and evaluator calls at every step make up the cost.", "h": "Count the calls in Algorithm 1."},
+    {"q": "Do cached values cost anything in the toy count?", "o": ["Yes, the same as new ones", "No: a state judged once is not judged again in the same run, as in the released code", "Only half"], "a": 1, "e": "get_value caches by prompt; the toy caches by the numbers left.", "h": "value_cache."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t2" data-title="From 4% to 74%" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Game of 24</div>
+    <h2 class="title">From 4% to 74%</h2>
+    <p class="lede">GPT-4 with chain-of-thought got 4% of its answers to 100 hard games right. With Tree of Thoughts and a beam of 5, it solved 74 of them.</p>
+  </header>
+  <p>All Game of 24 experiments use GPT-4 in chat mode at temperature 0.7, run between May 5 and 16, 2023 <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4</a>. The baselines: IO with 5 worked examples, CoT with the same examples plus three intermediate equations, both sampled 100 times per game; CoT-SC as the majority of 100 CoT samples; and IO + Refine, up to 10 rounds in which the model sees its mistakes and tries again, using the true correct/incorrect signal <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.1</a>. ToT uses the propose and value prompts with \(b = 5\) (and \(b = 1\)).</p>
+  <div class="widget" data-widget="t2Bars"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“As shown in Table 2, IO, CoT, and CoT-SC prompting methods perform badly on the task, achieving only 7.3%, 4.0%, and 9.0% success rates. In contrast, ToT with a breadth of b = 1 already achieves a success rate of 45%, while b = 5 achieves 74%.” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.1</a></p></div>
+  <p>Recounting the released logs reproduces every baseline: IO 7.34%, CoT 4.03%, CoT-SC 9%, and best of 100 at 33% and 49%. For ToT the repository’s README is candid: the released ToT log was re-run after the paper, because the original ran in a notebook, and scored 69% “due to randomness in GPT decoding”. That 69% is <code>run.py</code>’s “any” score: a game counts as solved if any of the 5 final states is right. Counting only the top-ranked state, which is what Algorithm 1 returns, the released run solves 62%. The paper does not say which score its 74% is.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Two things to keep apart when quoting 74%. It is one run of a sampled method, and a re-run gave 69%. And, judging by the released code, it most likely counts a game as solved when any of the 5 kept answers is right, a mild oracle like best-of-k. Both caveats leave the main result standing: even the strictest count (62%) is far above every baseline without an oracle.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the released ToT log score, counted as run.py counts it?", "o": ["74%", "69%: any of the 5 final states right", "49%"], "a": 1, "e": "The README reports 69% for the re-run; counting only the top state gives 62%.", "h": "README, “instead of the original 74%”."},
+    {"q": "Which baseline uses a ground-truth signal?", "o": ["CoT-SC", "IO + Refine: the model is told whether its equation is correct", "IO (best of 100)"], "a": 1, "e": "§4.1: the refine baseline “uses groundtruth feedback signals about equation correctness”.", "h": "“Note that it uses …”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-trees" data-title="Inside GPT-4’s search" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · The released trees</div>
+    <h2 class="title">Inside GPT-4’s search</h2>
+    <p class="lede">Every candidate, every value, every choice of the released run, game by game.</p>
+  </header>
+  <p>The repository’s ToT log records, for each game and step, every candidate GPT-4 proposed, its value, and which were kept. It is the most direct view of the method in action. Each line below is a thought exactly as GPT-4 wrote it.</p>
+  <div class="widget" data-widget="treeBrowse"></div>
+  <p>Browsing shows how the parts behave. GPT-4’s proposals are mostly legal but not always (look for “≈” and decimals). Its value judgments are coarse: most candidates get 3.0 (three “likely”), 0.003 (three “impossible”) or 60 (three “sure”), with mixtures in between. And the fourth step, writing the answer line, sometimes fails even when a kept chain reaches 24: values of 0 there mark lines the code refuses because they lack “Answer”.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a value of 60 mean in the logs?", "o": ["All three value samples said “sure”", "The state was kept 60 times", "60% chance of success"], "a": 0, "e": "3 × 20 = 60, with the code’s value map.", "h": "sure = 20."},
+    {"q": "How many candidates does each step consider in the released run?", "o": ["Exactly 5", "However many lines GPT-4 proposed for each of the (up to) 5 kept states, often dozens", "100"], "a": 1, "e": "Each kept state gets one propose call, and every returned line is a candidate.", "h": "Count the lines of a step."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-fig3" data-title="Scale and errors, recomputed" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Figure 3</div>
+    <h2 class="title">Scale and errors, recomputed</h2>
+    <p class="lede">Is ToT just sampling more? Where do chains fail? Both panels, from the released runs.</p>
+  </header>
+  <p>Figure 3(a) of the paper plots success against nodes visited: IO and CoT best-of-\(k\) for \(k\) from 1 to 100, and ToT for \(b\) from 1 to 5. Figure 3(b) counts at which step samples fail. The released logs allow both panels to be recomputed (ToT only for \(b = 5\), the only released run).</p>
+  <div class="widget" data-widget="fig3Real"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Not surprisingly, CoT scales better than IO, and best of 100 CoT samples achieve a success rate of 49%, but still much worse than exploring more nodes in ToT (b > 1).” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.1</a></p></div>
+  <p>The recount confirms both claims. GPT-4’s CoT samples are lost at the first equation 63% of the time, and the released ToT run, with about the nodes of best of 60, is far above CoT best-of-60. This is the opposite of the toy (<a href="#ch-toy-scale">Chapter 21</a>), and the difference is the base rate: one GPT-4 CoT sample is right 4% of the time, one toy sample about 29%.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Figure 3(a), how are IO and CoT best-of-k placed on the nodes axis?", "o": ["At 1 node each", "As visiting k nodes, one per sample", "At 100 nodes"], "a": 1, "e": "§4.1: “treating IO/CoT (best of k) as visiting k nodes in a bandit”.", "h": "Each sample is one node."},
+    {"q": "What share of GPT-4’s CoT samples fail at step 1, recounted from the log?", "o": ["4%", "About 63%", "100%"], "a": 1, "e": "The exact recount gives 63%; the paper says around 60%.", "h": "First blue bar."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-writing" data-title="Plans, votes, passages" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Creative writing</div>
+    <h2 class="title">Plans, votes, passages</h2>
+    <p class="lede">Four random sentences must end four paragraphs of one coherent passage. ToT plans five ways, votes, writes five passages, votes again.</p>
+  </header>
+  <p>The second task is open-ended. The input is four sentences picked at random from randomwordgenerator.com; the output must be four short paragraphs, each ending in one of them, and coherent as a whole <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.2</a>. There is no right answer, so outputs are judged for coherence: by GPT-4 itself (a 1–10 score, the mean of 5 samples; their standard deviation is about 0.56) and by a blind comparison of 100 CoT/ToT pairs by a subset of the authors.</p>
+  <p>ToT here has depth 2 with one intermediate thought, a <b>plan</b>. The model samples 5 plans with the CoT prompt (temperature 1.0), votes 5 times for the best, then samples 5 passages from the winning plan and votes again. \(b = 1\): only one choice survives each step.</p>
+  <figure><img src="img/fig4.jpg" alt="Figure 4 of the paper: a creative writing input, five sampled plans of which plan 2 gets 3 of 5 votes, and the vote text concluding the best choice is 2." loading="lazy" style="width:100%"><figcaption>Figure 4 of the paper (CC BY 4.0). (a) The input; (b) plans, with plan 2 winning 3 of 5 votes; (c) one vote’s reasoning. The same sample-then-vote step then chooses among passages.</figcaption></figure>
+  <div class="widget" data-widget="f5Bars"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“ToT (7.56) is deemed to generate more coherent passages than IO (6.19) and CoT (6.93) on average … humans prefer ToT over CoT in 41 out of 100 passage pairs, while only prefer CoT over ToT in 21 (other 38 pairs are found “similarly coherent”).” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.2</a></p></div>
+  <p>Iterative refinement helps more here than on the Game of 24: IO + refine reaches 7.67 and ToT + refine 7.91. The paper suggests refining as a third way to generate thoughts, from old thoughts rather than from scratch.</p>
+  <div class="widget" data-widget="writingBrowse"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How is ToT shaped for creative writing?", "o": ["Depth 3, breadth 5, value prompt", "Depth 2: 5 plans, vote, then 5 passages from the winning plan, vote; one choice kept per step", "One passage, refined 5 times"], "a": 1, "e": "§4.2: k = 5 samples and 5 votes at each of two steps, b = 1.", "h": "“we build a ToT with depth 2”."},
+    {"q": "How did the human comparison come out?", "o": ["ToT preferred in 41 pairs, CoT in 21, similar in 38", "CoT preferred in most pairs", "All pairs similar"], "a": 0, "e": "Figure 5(b).", "h": "Three bars."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cross" data-title="Depth-first search over words" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Mini crosswords</div>
+    <h2 class="title">Depth-first search over words</h2>
+    <p class="lede">Ten clues, a 5×5 grid. DFS fills the most promising word, checks every remaining clue, prunes and backs up.</p>
+  </header>
+  <p>The third task is the deepest search: 5×5 mini crosswords from GooBix, 20 test games, 5 others for prompts <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.3</a>. A thought is one word for one clue; a full solution needs up to 10. ToT uses DFS: at each state, the filled letters are turned into constraints for the remaining clues (“v1. To heap: tm_s_”), a propose prompt is sampled 5 times for candidate words with confidence levels, and the candidates are sorted. Each new state is judged clue by clue: if any remaining clue is judged impossible to fill, the state is pruned and DFS backs up. The search stops after 100 steps and outputs the deepest state.</p>
+  <figure><img src="img/fig6.jpg" alt="Figure 6 of the paper: a partially filled crossword, proposals with confidence aggregated into a DFS order, and the state evaluator judging each remaining clue sure, impossible or maybe, with a pruned subtree and a backtrack." loading="lazy" style="width:100%"><figcaption>Figure 6 of the paper (CC BY 4.0). (a) Proposals aggregated into a priority order for DFS. (b) The evaluator checks each remaining clue; “tm_s_” for “To heap” is judged impossible, so the subtree under h4. salon is pruned and the search backtracks.</figcaption></figure>
+  <div class="widget" data-widget="t3Bars"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“When outputting from the oracle best DFS state (instead of the heuristically determined best state) per task, ToT performance is even higher and actually solves 7/20 games … Interestingly, sometimes when the crosswords game is actually solved, the state evaluator might still deem some words as “impossible” and prune — possibly because 5 × 5 crosswords by design have some rare or obselete words that GPT-4 cannot recognize.” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §4.3</a></p></div>
+  <p>The released DFS traces reproduce Table 3’s ToT, +best state and −prune rows exactly. Below, one search at a time: the order of states, the depth, and how the judge saw the remaining clues.</p>
+  <div class="widget" data-widget="crossBrowse"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the crossword DFS output?", "o": ["The state with most correct words", "The deepest state it explored (the first if several), within 100 steps", "The last state"], "a": 1, "e": "§4.3: “simply render the deepest explored state (the first explored one if multiple)”. The most-correct state is the “+best state” oracle.", "h": "The rule cannot see the answers."},
+    {"q": "Why does pruning sometimes hurt on crosswords?", "o": ["Pruning is slow", "GPT-4 judges some rare but real words impossible, so correct states get pruned", "There are too many clues"], "a": 1, "e": "The paper’s example: “agend”, an obsolete form of “agendum”, judged a typo.", "h": "Footnote 2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-more" data-title="Other models, easier tasks, and the bill" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Appendix B</div>
+    <h2 class="title">Other models, easier tasks, and the bill</h2>
+    <p class="lede">ToT helps GPT-3.5 too, helps little where CoT already works, and costs 5 to 100 times more tokens.</p>
+  </header>
+  <p>Appendix B asks three follow-up questions. On tasks GPT-4 already solves with CoT (GSM8K grade-school maths, StrategyQA), a generic zero-shot ToT (5 strategies, vote, 5 solutions, vote) adds little. With GPT-3.5, the order ToT > CoT > IO holds on both main tasks, but the Game of 24 drops to 19%; mixing models shows that the generator is the bottleneck there <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper App B.2</a>.</p>
+  <div class="widget" data-widget="moreTables"></div>
+  <p>And the cost. ToT on the Game of 24 generates about as many tokens as 100 CoT samples and costs more per game, because the many short prompts add up. The paper puts the main ToT experiments at about $106 and gives practical advice: use ToT only where CoT struggles, trade breadth and votes against budget, and stop early once a solution is found <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper App B.3</a>.</p>
+  <div class="widget" data-widget="costTable"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Where did zero-shot ToT help least?", "o": ["StrategyQA (82 → 83), whose bottleneck is outside knowledge, not reasoning", "The Game of 24", "Creative writing with GPT-3.5"], "a": 0, "e": "Table 4 and App. B.1: CoT is already strong, and StrategyQA needs facts.", "h": "Table 4."},
+    {"q": "Which printed cost figure is inconsistent with its own price?", "o": ["IO best of 100", "ToT on the Game of 24: 5.5k + 1.4k tokens cannot cost $0.74 at GPT-4 prices; the log’s 13.9k prompt tokens do", "Creative writing ToT"], "a": 1, "e": "5.5 × 0.06 + 1.4 × 0.03 = $0.37; with 13.9k prompt tokens it is $0.74.", "h": "Multiply it out."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-related" data-title="Where ToT sits" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · Related work</div>
+    <h2 class="title">Where ToT sits</h2>
+    <p class="lede">Planning with language models, self-evaluation, program-guided generation, and classical heuristic search.</p>
+  </header>
+  <p>The paper places ToT among four lines of work <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §5</a>. <b>Planning and decision making</b>: language models already propose plausible plans; ToT considers several at each step and keeps the most promising, using the model itself for value estimates instead of a trained reward model. RAP, a concurrent paper, also runs Monte Carlo tree search with a language model; the authors judge its tasks simpler and its framework less modular. <b>Self-reflection</b>: models criticising their own outputs; closest is “self-eval guided decoding”, a tree search whose leaves are judged by the model, but with thoughts written as code, which does not reach tasks like creative writing. <b>Program-guided generation</b>: systems that embed a model in a fixed procedure, for example expanding a search tree with retrieved paragraphs, or handing planning to a classical planner. <b>Classical search</b>: ToT is heuristic search like A*, with the model’s self-assessment as the heuristic.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The novelty is less any single piece than where the heuristic comes from. Search algorithms are seventy years old; language models proposing steps were not new either. Using the same model, in plain language, as the judge that steers the search is what makes the method general enough to cover arithmetic, prose and crosswords with one recipe.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does ToT use as its search heuristic, in the classical-search reading?", "o": ["A trained value network", "The language model’s own assessment of each state", "The number of steps taken"], "a": 1, "e": "§5: “the heuristic at each search node is provided by the LM’s self-assessment”.", "h": "A* with an LM heuristic."},
+    {"q": "What distinguishes ToT from self-eval guided decoding, per the paper?", "o": ["Self-eval decoding writes thoughts as code, which makes tasks like creative writing hard; ToT’s thoughts are free text", "Self-eval decoding has no tree", "ToT uses training"], "a": 0, "e": "§5: the PAL formulation “represents thoughts as codes”.", "h": "Code against language."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="What ToT does not settle" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · Limits</div>
+    <h2 class="title">What ToT does not settle</h2>
+    <p class="lede">Three hand-picked tasks, hand-written prompts per task, a large bill, and judges that are sometimes confidently wrong.</p>
+  </header>
+  <p>The authors list the limits themselves <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §6</a>. ToT may be unnecessary where GPT-4 already does well, and the paper explores only three “relatively simple” tasks that challenge it. It needs more resources than sampling, though its modularity lets users trade cost for performance. And it uses an off-the-shelf model; training models to deliberate might do better.</p>
+  <p>The book adds four observations, from the paper, the released code and the toy:</p>
+  <ul><li><b>Each task needs its own design.</b> The decomposition, the propose and value prompts, the value map and the search are written by hand per task. The released value map is marked “TODO: ad hoc”.</li><li><b>The evaluator can only judge what it is shown.</b> In the Game of 24 the value prompt sees the numbers left, not the arithmetic that produced them, so an illegal step that leaves good-looking numbers survives until the final check (<a href="#ch-toy-search">Chapter 20</a>).</li><li><b>Wrong pruning is permanent.</b> On crosswords GPT-4 called rare real words impossible; on the toy, pruning lowered DFS success because the toy misses many live states (<a href="#ch-cross">Chapter 31</a> and <a href="#ch-toy-dfs">Chapter 25</a>).</li><li><b>One run per number.</b> The headline 74% is one sampled run; the released re-run scored 69% (62% counting only the top answer). The paper notes the variance and hopes to average runs later.</li></ul>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Deliberate search such as ToT might not be necessary for many existing tasks that GPT-4 already excels at … and as an initial step this work only explores three relatively simple tasks that challenges GPT-4.” <a class="cite" href="https://arxiv.org/abs/2305.10601">Paper §6</a></p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which limit does the paper itself name?", "o": ["ToT needs model training", "It costs more than sampling and was tested on only three relatively simple tasks", "It cannot use GPT-3.5"], "a": 1, "e": "§6 names cost and the small set of tasks, and suggests training as future work.", "h": "“Limitations and future directions”."},
+    {"q": "Why can an illegal Game of 24 step pass the evaluator?", "o": ["The value prompt sees only the numbers left after the step", "The evaluator ignores every step", "Illegal steps are pruned automatically"], "a": 0, "e": "value_prompt_wrap builds the prompt from the “left:” numbers.", "h": "What goes into the value prompt?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-next" data-title="Search at test time" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · What came next</div>
+    <h2 class="title">Search at test time</h2>
+    <p class="lede">ToT helped start a line of work on letting models spend more computation thinking before answering.</p>
+  </header>
+  <p>ToT was one of several 2023 papers that treated a language model’s reasoning as something to search over rather than sample once. The next lesson, Reflexion (lesson 17), keeps the try-judge-retry loop but remembers what went wrong between attempts, in words. Work that followed generalised the tree to graphs of thoughts, ran Monte Carlo tree search with language-model values, and trained separate “reward models” to judge each reasoning step instead of prompting the same model.</p>
+  <p>The idea that matters most for later systems is the one in the paper’s last paragraph: that a model might be <em>trained</em> to deliberate, choosing among possible next steps, instead of having a search program wrapped around it. Reasoning models released from 2024 on spend many generated tokens exploring and checking before answering, a learned version of what ToT did with prompts and a hand-written search. (This paragraph describes later work, not the paper.)</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>ToT’s lasting contribution is a framing: answering is a search problem, the model can both propose and judge, and more computation at answer time can buy accuracy that a bigger model alone does not.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What future direction does the paper itself suggest in §6?", "o": ["Larger vocabularies", "Fine-tuning models with ToT-style high-level counterfactual decision making", "Removing the evaluator"], "a": 1, "e": "§6: training on deliberation over potential choices for the next paragraph, instead of predicting the next token.", "h": "The end of “Limitations”."},
+    {"q": "Which later lesson keeps ToT’s retry idea but adds memory of past failures?", "o": ["Reflexion (lesson 17)", "Toolformer (lesson 18)", "GPT-3 (lesson 10)"], "a": 0, "e": "Reflexion stores written reflections on failures and uses them in the next attempt.", "h": "The next lesson."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-summary" data-title="Tree of Thoughts on one page" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · Summary</div>
+    <h2 class="title">Tree of Thoughts on one page</h2>
+    <p class="lede">The idea, the algorithms, the numbers, and the caveats.</p>
+  </header>
+  <ul><li><b>Problem.</b> Language models decide token by token, left to right, and cannot revise. In the Game of 24, about 60% of GPT-4’s CoT samples are lost after the first equation.</li><li><b>Idea.</b> Treat problem solving as search over a tree of <b>thoughts</b> (coherent intermediate steps). The same model <b>generates</b> candidate thoughts (sampling or a propose prompt) and <b>evaluates</b> states (valuing each, sure/likely/impossible, or voting between them). A search algorithm (<b>BFS</b> keeping the best \(b\), or <b>DFS</b> with pruning and backtracking) decides what to explore.</li><li><b>Numbers.</b> Game of 24 with GPT-4: IO 7.3%, CoT 4.0%, CoT-SC 9.0%, ToT 45% (\(b = 1\)) and 74% (\(b = 5\)), best of 100 CoT 49%. Creative writing coherency: IO 6.19, CoT 6.93, ToT 7.56; humans preferred ToT 41 to 21. Mini crosswords: words 60% against 15.6% for CoT, 4 of 20 games solved.</li><li><b>Cost.</b> 5–100 times the generated tokens of CoT; about $0.74 per Game of 24 game.</li><li><b>Released runs.</b> Every baseline recomputes exactly. The ToT re-run scores 69% (any of 5) or 62% (top state). Crossword rows reproduce exactly. One printed cost (1.4k prompt tokens) contradicts its own price.</li><li><b>Toy.</b> A 104,512-weight GPT playing all four roles shows the mechanism: ToT 74% against CoT 28.7% and CoT-SC 52%; 66% of CoT chains lost at step 1; a random judge collapses search; the proposals, not the judge, limit the wide beam.</li></ul>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What are ToT’s two uses of the language model?", "o": ["Generating candidate thoughts and evaluating states", "Writing code and running it", "Training and testing"], "a": 0, "e": "The thought generator G and the state evaluator V both call the same model with different prompts.", "h": "G and V."},
+    {"q": "Which search did the paper use for crosswords?", "o": ["BFS with b = 5", "DFS with pruning and backtracking", "Random sampling"], "a": 1, "e": "§4.3: depth-first search, pruning states with any impossible clue, at most 100 steps.", "h": "Algorithm 2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The paper’s formulas, the released code’s settings and the book’s own counts, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ Prompting methods (§2)</div>
+    <p><b>IO</b>: \(y \sim p_\theta^{IO}(y \mid x)\). <b>CoT</b>: \(z_i \sim p_\theta^{CoT}(z_i \mid x, z_{1\cdots i-1})\), then \(y \sim p_\theta^{CoT}(y \mid x, z_{1\cdots n})\). <b>CoT-SC</b>: \(k\) i.i.d. chains, \(\hat y = \arg\max_y \#\{i \mid y^{(i)} = y\}\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Thought generator and state evaluator (§3)</div>
+    <p><b>State</b> \(s = [x, z_{1\cdots i}]\). <b>Sample</b>: \(z^{(j)} \sim p_\theta^{CoT}(z_{i+1} \mid s)\), \(j = 1\cdots k\). <b>Propose</b>: \([z^{(1)}, \dots, z^{(k)}] \sim p_\theta^{propose}(z^{(1\cdots k)}_{i+1} \mid s)\).</p>
+    <p><b>Value</b>: \(V(p_\theta, S)(s) \sim p_\theta^{value}(v \mid s)\); released Game of 24 map: sure 20, likely 1, impossible 0.001, summed over 3 samples; a repeated candidate scores 0. <b>Vote</b>: \(V(p_\theta, S)(s) = \mathbb 1[s = s^*]\), \(s^* \sim p_\theta^{vote}(s^* \mid S)\), counted over 5 votes.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Search (§3)</div>
+    <p><b>BFS</b>: \(S'_t = \{[s, z] \mid s \in S_{t-1}, z_t \in G(p_\theta, s, k)\}\), \(S_t = \arg\max_{S \subset S'_t, |S| = b} \sum_{s \in S} V_t(s)\) (the \(b\) highest values). Game of 24: \(T = 3\), \(b = 5\), temperature 0.7. Writing: depth 2, \(k = 5\), 5 votes, \(b = 1\), temperature 1.0.</p>
+    <p><b>DFS</b>: explore candidates best-first; prune if \(V \le v_{th}\); back up when a state’s candidates are used up; stop at \(T\) or a step limit (crosswords: 100) and output the deepest state.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Scores (our own counts)</div>
+    <p><b>Best of \(k\)</b> from \(n\) samples with \(c\) right: \(1 - \binom{n-c}{k} / \binom{n}{k}\). <b>Top state</b>: the first of the \(b\) final states is right. <b>Any</b> (run.py’s <code>cnt_any</code>): some final state is right. <b>Fail step</b>: the first equation that is illegal or leaves numbers that cannot reach 24, by an exact solver.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Dataset; Embedding; Learning rate; Logit; Loss; Parameter; Probability distribution; Softmax; Test set; Token; Training; Vocabulary">
+    <dt>A* search</dt><dd>A best-first search that expands the state with the lowest cost so far plus estimated cost to go.</dd>
+    <dt>ALiBi</dt><dd>A way to give attention a sense of word order: a penalty growing with distance is added to attention scores.</dd>
+    <dt>Backtracking</dt><dd>Returning from a dead end to an earlier state to try its next option.</dd>
+    <dt>Beam / breadth \(b\)</dt><dd>How many states breadth-first search keeps at each level.</dd>
+    <dt>Best of \(k\)</dt><dd>Counting a problem solved if any of \(k\) samples is right: an oracle score, since it needs a checker.</dd>
+    <dt>Breadth-first search (BFS)</dt><dd>Search that expands all kept states one level at a time.</dd>
+    <dt>Chain-of-thought (CoT)</dt><dd>Prompting a model to write intermediate steps before its answer.</dd>
+    <dt>CoT-SC</dt><dd>Chain-of-thought with self-consistency: sample many chains, take the most common answer.</dd>
+    <dt>Depth-first search (DFS)</dt><dd>Search that follows one path as deep as it goes before trying alternatives.</dd>
+    <dt>Evaluator (state evaluator)</dt><dd>The part of ToT that scores states, here by prompting the same language model.</dd>
+    <dt>Game of 24</dt><dd>A puzzle: combine four numbers with + − × ÷, each used once, to make 24.</dd>
+    <dt>Generator (thought generator)</dt><dd>The part of ToT that produces candidate next thoughts from a state.</dd>
+    <dt>Greedy decoding</dt><dd>Writing the single most probable next word at every step (temperature 0).</dd>
+    <dt>Heuristic</dt><dd>A rule of thumb that estimates how promising a state is, used to guide search.</dd>
+    <dt>i.i.d.</dt><dd>Independent and identically distributed: drawn separately from the same distribution.</dd>
+    <dt>IO prompting</dt><dd>Input–output prompting: examples of inputs and answers, with no intermediate steps.</dd>
+    <dt>Language model</dt><dd>A model that predicts the next token of a text; it writes by repeating that prediction.</dd>
+    <dt>Monte Carlo tree search (MCTS)</dt><dd>Tree search that estimates the value of states by sampled play-outs.</dd>
+    <dt>Node</dt><dd>One state in a search tree; “nodes visited” measures how much a search explored.</dd>
+    <dt>Oracle</dt><dd>An idealised helper that knows the right answer, used to bound what a method could reach.</dd>
+    <dt>Propose prompt</dt><dd>A prompt asking the model to list several possible next steps in one answer.</dd>
+    <dt>Pruning</dt><dd>Skipping a state and everything below it because it was judged hopeless.</dd>
+    <dt>Recall</dt><dd>The share of truly positive cases a judge recognises, here live states called “sure”.</dd>
+    <dt>Refine (iterative refinement)</dt><dd>Showing the model its output and feedback and asking it to improve the output.</dd>
+    <dt>State</dt><dd>The input plus the thoughts written so far: a node of the tree.</dd>
+    <dt>Temperature</dt><dd>A number that sharpens (low) or flattens (high) the model’s probabilities before sampling.</dd>
+    <dt>Thought</dt><dd>A coherent piece of text that is one intermediate step towards solving a problem.</dd>
+    <dt>Tree of Thoughts (ToT)</dt><dd>Solving problems by search over a tree of thoughts, with the model generating and judging them.</dd>
+    <dt>Value prompt</dt><dd>A prompt asking the model to judge one state, ending in a class such as sure / likely / impossible.</dd>
+    <dt>Vote prompt</dt><dd>A prompt showing several states and asking the model which is best.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-refs" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Shunyu Yao, Dian Yu, Jeffrey Zhao, Izhak Shafran, Thomas L. Griffiths, Yuan Cao, Karthik Narasimhan. <a href="https://arxiv.org/abs/2305.10601">Tree of Thoughts: Deliberate Problem Solving with Large Language Models</a>. NeurIPS 2023; arXiv:2305.10601v2, licence CC BY 4.0. Section, table, figure and appendix numbers follow this version.</li>
+    <li><b>The code:</b> <a href="https://github.com/princeton-nlp/tree-of-thought-llm/tree/8050e67d0e3a0fddc424d7fa5801538722a4c4cc">princeton-nlp/tree-of-thought-llm</a> at commit 8050e67, MIT licence: the search (methods/bfs.py), the tasks and prompts (tasks/, prompts/), run.py and the scripts, cited by file and line.</li>
+    <li><b>Released runs:</b> <a href="realruns.js">realruns.js</a> holds numbers extracted here from the repository’s logs (logs/game24, logs/text, logs/crosswords; MIT licence): per-game sample correctness, the ToT search trees, the writing scores, plans and votes, and the crossword DFS traces. <a href="realprompts.js">realprompts.js</a> holds the released prompts. Game of 24 puzzles and solve rates are from 4nums.com, writing inputs from randomwordgenerator.com and crosswords from GooBix, as distributed with the code; the crossword answers are not included.</li>
+    <li><b>In this book:</b> <a href="gpt.js">gpt.js</a> (the toy GPT, from lesson 10), <a href="toy24.js">toy24.js</a> (the toy’s game rules and text formats, and an exact solver), <a href="common.js">common.js</a> (incremental decoding, the value map, ToT-BFS and ToT-DFS), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-results.js">toy-results.js</a> and <a href="toy-weights.js">toy-weights.js</a> (the offline toy experiments and the two stored toys).</li>
+    <li><b>Cited by the paper and named in the book:</b> Wei et al. (2022), chain-of-thought; Wang et al. (2022), self-consistency; Hao et al. (2023), RAP; Xie et al. (2023), self-eval guided decoding; Madaan et al. (2023), Self-Refine; Newell, Shaw and Simon (1959), problem solving as search; Hart, Nilsson and Raphael (1968), A*; Kahneman (2011), dual process theories; OpenAI (2023), GPT-4.</li>
+    <li><b>Later work in the discussion</b> (not from the paper): graph-of-thoughts and step-level reward model methods, and reasoning models from 2024 on, described in general terms.</li>
+    <li><b>In this collection:</b> earlier, <a href="../gpt3/">GPT-3 (10)</a>, <a href="../chain_of_thought/">Chain-of-Thought (12)</a>, <a href="../self_consistency/">Self-Consistency (13)</a>, <a href="../react/">ReAct (15)</a>; later, <a href="../reflexion/">Reflexion (17)</a>, <a href="../toolformer/">Toolformer (18)</a>.</li>
+  </ul>
+  <p class="small">Figures: Figures 1, 2, 4 and 6 are reproduced from arXiv:2305.10601v2 under its CC BY 4.0 licence, credited in each caption. Table numbers are redrawn as interactive charts from the paper’s tables. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">Tree of Thoughts Interactive Web Book, lesson 16 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Yao et al. (NeurIPS 2023), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, game rules, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/lib/nn.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="gpt.js"></script>
+<script src="toy24.js"></script>
+<script src="realprompts.js"></script>
+<script src="realruns.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="common.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
