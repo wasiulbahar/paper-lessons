@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain-of-Thought · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches chain-of-thought prompting, “Chain-of-Thought Prompting Elicits Reasoning in Large Language Models” (Wei et al., NeurIPS 2022), from absolute zero, with live widgets for every result table of the paper and tiny language models, trained in a toy world of step-by-step sums, that you can prompt in your browser. Lesson 12 of Modern AI in 49 Papers.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #8a4fbf; --accent-soft: #f1e8f8; --accent-ink: #5a2d82; }
+  :root[data-theme="dark"] { --accent: #c9a2ef; --accent-soft: #2a1d36; --accent-ink: #ead9fa; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #c9a2ef; --accent-soft: #2a1d36; --accent-ink: #ead9fa; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body data-store="ai49:chain_of_thought:" data-lesson="chain_of_thought" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">CoT</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 12</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Chain-of-Thought,<br><em>from zero.</em></h1>
+  <p class="sub">In 2022 the largest language models could write fluent essays but still fumbled a two-step school sum. A team at Google found that nothing about the models had to change. Show them a few solved examples whose answers <em>write out the steps</em>, and the largest models start writing out steps too, and solve three times as many maths word problems. This book starts from “what is a token?”, explains why writing steps can help a model that does a fixed amount of work per word, lets you explore every results table of the paper, and repeats its key experiments on tiny language models that you can prompt here in the page.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2201.11903v6">Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia, Ed H. Chi, Quoc V. Le and Denny Zhou, “Chain-of-Thought Prompting Elicits Reasoning in Large Language Models”, NeurIPS 2022</a> (arXiv:2201.11903v6; licence CC BY 4.0). The paper releases no code; the book cites the public benchmark repositories <a href="https://github.com/openai/grade-school-math/tree/3101c7d5072418e28b9008a6636bde82a006892c">openai/grade-school-math</a> (MIT) and <a href="https://github.com/google/BIG-bench/tree/092b196c1f8f14a54bbc62f24759d43bde46dd3b">google/BIG-bench</a> (Apache 2.0). This book is an independent educational companion, not an official publication of the authors or of Google.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2201.11903v6">The paper</a>
+    <a class="btn" href="https://github.com/openai/grade-school-math/tree/3101c7d5072418e28b9008a6636bde82a006892c">GSM8K code</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">48 short chapters, 6 parts, and 64 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 12 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own. <a href="../gpt3/">GPT-3 (lesson 10)</a> goes deeper into few-shot prompting and the model, and <a href="../self_consistency/">Self-Consistency (lesson 13)</a> continues where this paper stops.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–12. The idea in one page, tokens, vectors, neurons, probabilities, loss, learning, language models, greedy decoding, few-shot prompting, model scale and how answers are scored.</span></div>
+    <div class="card"><b>Part II · Inside the model</b><span>Chapters 13–17. Attention, the causal mask, one block, the whole model, and the key point: a fixed amount of work per token.</span></div>
+    <div class="card"><b>Part III · The method</b><span>Chapters 18–24. What a chain of thought is, its four properties, the hand-written exemplars, the benchmarks, the models, scoring, and the tasks beyond arithmetic.</span></div>
+    <div class="card"><b>Part IV · Step World</b><span>Chapters 25–28. The toy world, its pages, the stored toy models, and a toy you train in the page.</span></div>
+    <div class="card"><b>Part V · Results</b><span>Chapters 29–44. Every experiment of the paper with its table, and toy re-runs: scale, difficulty, error types, the calculator, the ablations, robustness, exemplar number and order, commonsense and length generalisation.</span></div>
+    <div class="card"><b>Part VI · Discussion</b><span>Chapters 45–50. Emergence, limitations, when to use it, related work, what came next, and a summary.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. The paper prints no equations; the ones here are standard definitions or the book’s own counts, and say so.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.2</a> link to it; numbers follow arXiv v6, which contains the appendices.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The paper has no official code. Links point to the GSM8K repository <a href="https://github.com/openai/grade-school-math/tree/3101c7d5072418e28b9008a6636bde82a006892c">openai/grade-school-math</a> (answer grader and calculator) and to <a href="https://github.com/google/BIG-bench/tree/092b196c1f8f14a54bbc62f24759d43bde46dd3b">google/BIG-bench</a>, at fixed commits, and to this book’s own <a href="gpt.js">gpt.js</a> and <a href="stepworld.js">stepworld.js</a>.</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy models</div><p>What is <b>exact</b>: the method. The toys are GPT-style language models (lesson 10’s gpt.js, gradients checked against finite differences), prompted with eight fixed exemplars, decoded greedily, and scored on the final answer only, as in the paper. What is a <b>toy</b>: everything else. The toys read <b>Step World</b>, short calculations on the numbers 0–19 (50 tokens in all), written in seven styles, among them answer-only pages and worked pages, just as the web holds both. The book stores 4 toys: toy-S, toy-M, toy-L and toy-XL have 2 blocks, 4 heads and widths 16, 32, 48 and 64, so 11,488, 35,264, 71,328 and 119,680 weights. PaLM 540B is about 4.5 million times larger than the largest. They were pre-trained offline by a numpy copy of gpt.js that matches it. The toys reproduce the paper’s <em>mechanisms</em>, not its numbers; where they disagree with the paper the book says so, and every toy number is marked “toy”.</p></div>
+</section>
+<section class="chapter" id="ch-idea" data-title="Show your work" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">The idea</div>
+    <h2 class="title">Show your work</h2>
+    <p class="lede">Ask a large language model a word problem and it often blurts out a wrong number. Show it a few solved examples that write out the steps, and it writes out steps too, and gets far more answers right.</p>
+  </header>
+  <p>Here is a school word problem. “The cafeteria had 23 apples. If they used 20 to make lunch and bought 6 more, how many apples do they have?” You probably did it in two small steps: 23 − 20 = 3, then 3 + 6 = 9. Now imagine you had to answer instantly, with no time to think between reading and speaking. You might say 27, as if the 20 had been added instead of taken away.</p>
+  <p>That second situation is roughly how a <strong>language model</strong> answers a question. A language model is a program that reads text and writes the next piece of text, one piece at a time. You give it a question; it writes an answer. If it must write the answer straight away, every bit of calculation has to happen inside the model while it produces that one piece. If it is allowed to write some steps first, each step is a small, easy piece, and the steps it has written are there for it to read while it writes the next one.</p>
+  <p>The paper this book teaches, by Jason Wei and eight colleagues at Google, turned that idea into a method so simple it fits in a sentence <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §1</a>. Before asking the question, show the model a few solved examples, and in each example write out the reasoning before the answer. The paper calls the written reasoning a <strong>chain of thought</strong>: “a series of intermediate natural language reasoning steps that lead to the final output” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §1</a>. Showing such examples is <strong>chain-of-thought prompting</strong>. Nothing in the model is changed; only the examples in its input are.</p>
+  <div class="widget" data-widget="twoPrompts"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Figure 1 of the paper shows exactly this pair of prompts. With the standard prompt the model answers the cafeteria question “The answer is 27.” With the chain-of-thought prompt it writes “The cafeteria had 23 apples originally. They used 20 to make lunch. So they had 23 - 20 = 3. They bought 6 more apples, so they have 3 + 6 = 9. The answer is 9.” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Fig. 1</a></p></div>
+  <p>How much does it help? On GSM8K, a collection of 1,319 grade-school maths word problems <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 12</a>, Google’s largest model at the time, PaLM with 540 billion internal numbers, solved 17.9% of the problems with ordinary prompting and 56.9% with chain-of-thought prompting <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 2</a>. That beat the best earlier result, 55%, from a GPT-3 model fine-tuned on GSM8K’s training problems together with a separately trained checker, a “verifier” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Fig. 2</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Abstract</a>.</p>
+  <p>Two more findings make the paper famous. First, the trick only works for very large models. Small models write fluent steps that do not make sense, and do worse than without them <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.2</a>. Second, it is not only for arithmetic: the same kind of prompt helps with everyday-knowledge questions and with small symbol puzzles <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §4</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §5</a>.</p>
+  <div class="widget" data-widget="heroCompare"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The widget above is not PaLM. It is a tiny language model built for this book, small enough to run in your browser, which you will meet properly in Part IV. Its world is a made-up one, short calculations on whole numbers from 0 to 19, and every number it produces is marked “toy”.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Chain-of-thought prompting gives the model scratch paper. A person doing long division in their head gets lost; the same person with a pencil does not. The paper’s surprise is that a large model, shown how to use the pencil a few times, picks it up.</p></div>
+  <p>The rest of Part I builds the ideas you need from nothing: what a token is, how a model turns text into numbers and numbers into a guess for the next piece, how it learns, how it is prompted, and how its answers are scored. Part II opens up the model and shows why writing steps can help it. Part III is the method in detail, Part IV the toy world, Part V every experiment of the paper, and Part VI what it all means.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does chain-of-thought prompting change?", "o": ["The model’s internal numbers, by retraining it on worked examples", "Only the examples placed in the model’s input: each now shows reasoning steps before the answer", "The question, which is rewritten in simpler words"], "a": 1, "e": "The paper never retrains anything: “No language models were finetuned in the process of writing this paper” (§6). Only the exemplars in the prompt gain a chain of thought.", "h": "Compare the two prompts in the first widget."},
+    {"q": "PaLM 540B solved 17.9% of GSM8K with standard prompting. With chain-of-thought prompting?", "o": ["18.9%", "56.9%", "93.3%"], "a": 1, "e": "56.9% (Table 2), more than three times as many problems; 93.3% is PaLM 540B on the easier MAWPS set.", "h": "The number is in the paragraph after the first widget."},
+    {"q": "Do small models benefit from chain-of-thought prompting?", "o": ["Yes, about as much as large ones", "No: below roughly 100 billion parameters it usually does not help, and often hurts", "It was never tested on small models"], "a": 1, "e": "“Chain-of-thought prompting does not positively impact performance for small models, and only yields performance gains when used with models of ∼100B parameters” (§3.2).", "h": "Read the “two more findings”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-tokens" data-title="Text becomes tokens" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Tokens</div>
+    <h2 class="title">Text becomes tokens</h2>
+    <p class="lede">A model cannot read letters. Text is cut into pieces called tokens, each piece is given a number, and the model reads and writes those numbers.</p>
+  </header>
+  <p>A computer can only calculate with numbers. So the first step of every language model is to cut text into pieces, called <strong>tokens</strong>, and to replace each piece by a number. The fixed list of all pieces a model knows is its <strong>vocabulary</strong>, and a token’s number, its <strong>id</strong>, is its position in that list.</p>
+  <p>The large models in the paper cut text into sub-word pieces. A common word such as “apples” is usually one token; a rare word or a number like “1,319” is split into several. <a href="../gpt3/#ch-tokens">Lesson 10</a> builds one such cutter, byte-pair encoding, from scratch. For this book the details do not matter. What matters is that a model sees a sequence of ids, and writes its answer one id at a time.</p>
+  <p>The toy of this book has a much smaller vocabulary. Its world is short calculations, so its 50 tokens are the whole numbers 0 to 19, the 20 steps it can take (add 1 to 9, take away 1 to 9, double, halve), and ten marks: Q and ? around a question, A before an answer, = and ; inside a worked step, “so” before the final answer, a full stop after it, ~ (a placeholder you will meet in <a href="#ch-ablate">Chapter 34</a>), a page start | and a padding mark.</p>
+  <div class="widget" data-widget="tokenizer"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Tokens are to a language model what letters are to us: the smallest units it reads and writes. A model never sees “nine”; it sees, say, id 19, and it must learn from use what that id means.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a token?", "o": ["A piece of text with a fixed id in the model’s vocabulary", "A whole sentence", "A single bit"], "a": 0, "e": "Text is cut into pieces from a fixed list (the vocabulary); each piece’s id is its position in that list.", "h": "See the first paragraph."},
+    {"q": "How many tokens does the toy vocabulary have?", "o": ["20", "50", "106"], "a": 1, "e": "20 numbers + 20 steps + 10 marks = 50.", "h": "Add the three groups."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-vectors" data-title="Tokens become lists of numbers" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Vectors</div>
+    <h2 class="title">Tokens become lists of numbers</h2>
+    <p class="lede">An id is just a label. The model replaces each id by a learned list of numbers, a vector, which it can calculate with.</p>
+  </header>
+  <p>An id like 19 says nothing by itself: id 19 is not “more” than id 18 in any useful sense. So a language model keeps a table with one row per token in its vocabulary. Each row is a <strong>vector</strong>, a list of numbers, and looking up a token’s row is called an <strong>embedding</strong>. The table starts random and is adjusted during training, so tokens used in similar ways end up with similar rows.</p>
+  <p>A vector can be pictured as an arrow. Two arrows that point the same way have a large <strong>dot product</strong>, the sum of their numbers multiplied pairwise; arrows at right angles have dot product zero. Dot products are how a model compares things, and you will see them again in attention (<a href="#ch-attention">Chapter 13</a>).</p>
+  <div class="widget" data-widget="r_vectors"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For two vectors \(a = (a_1, \dots, a_d)\) and \(b = (b_1, \dots, b_d)\) of length \(d\):</p>
+  \[ a \cdot b = a_1 b_1 + a_2 b_2 + \dots + a_d b_d = \sum_{i=1}^{d} a_i b_i . \]
+  <p>\(d\) is the <strong>width</strong> of the model. The toys in this book have widths from 16 to 64; PaLM 540B has width 18,432 (PaLM paper, not this one).</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The width of PaLM comes from the PaLM paper (Chowdhery et al., 2022), not from the chain-of-thought paper, which does not describe the models’ insides.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does a model replace token ids by vectors?", "o": ["Ids are arbitrary labels; learned vectors can place tokens used alike near each other and can be calculated with", "Vectors use less memory than ids", "Ids are secret"], "a": 0, "e": "The embedding table is learned, so similar tokens get similar rows.", "h": "Is id 19 “more” than id 18?"},
+    {"q": "The dot product of (1, 2) and (3, −1) is …", "o": ["5", "1", "7"], "a": 1, "e": "1·3 + 2·(−1) = 3 − 2 = 1.", "h": "Multiply pairwise and add."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-neuron" data-title="Neurons and layers" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Layers</div>
+    <h2 class="title">Neurons and layers</h2>
+    <p class="lede">A layer multiplies a vector by a table of weights, adds a bias, and bends the result. Stacking layers lets a model compute almost anything.</p>
+  </header>
+  <p>A single <strong>neuron</strong> takes a vector, multiplies each entry by a weight, adds the products and a number called the bias, then passes the total through a bending function, the <strong>activation</strong>. A <strong>layer</strong> is many neurons side by side reading the same input. All the weights and biases together are the model’s <strong>parameters</strong>; when the paper says PaLM has 540 billion parameters, it is counting these numbers.</p>
+  <div class="widget" data-widget="r_neuron"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>A layer with input \(x\) (length \(d_\text{in}\)), weight table \(W\) (\(d_\text{in} \times d_\text{out}\)) and bias \(b\) computes</p>
+  \[ y = f(xW + b), \]
+  <p>where \(f\) bends each entry. The models in this book use GELU, \(f(u) \approx u \cdot \Phi(u)\), a smooth version of “keep positives, zero negatives”; \(\Phi\) is the bell-curve probability that a random draw is below \(u\).</p>
+  </div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Without the bend, any stack of layers would collapse into one big multiplication, which can only draw straight lines. The bend is what lets depth buy power.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does “540 billion parameters” count?", "o": ["Tokens of training text", "Adjustable numbers (weights and biases) inside the model", "Questions in the test set"], "a": 1, "e": "Parameters are the learned numbers, mostly weights in tables like W.", "h": "See the first paragraph."},
+    {"q": "Why must layers bend their output?", "o": ["Otherwise a stack of layers equals a single linear layer", "To make training faster", "To keep numbers positive"], "a": 0, "e": "Composing linear maps gives a linear map; the activation breaks that.", "h": "What is a multiplication of multiplications?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-softmax" data-title="Scores become probabilities" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Probabilities</div>
+    <h2 class="title">Scores become probabilities</h2>
+    <p class="lede">At the end, a language model gives every token in its vocabulary a score. Softmax turns those scores into probabilities that add up to one.</p>
+  </header>
+  <p>After all its layers, a language model produces one score per token in its vocabulary, called a <strong>logit</strong>. A higher score means “more likely to come next”. To turn scores into probabilities, the model applies <strong>softmax</strong>: raise e (about 2.718) to the power of each score, then divide each result by their total.</p>
+  <div class="widget" data-widget="r_softmax"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For scores \(z_1, \dots, z_V\) over a vocabulary of \(V\) tokens,</p>
+  \[ p_k = \frac{e^{z_k}}{\sum_{j=1}^{V} e^{z_j}} . \]
+  <p>Every \(p_k\) is positive and they add up to 1. Adding the same number to every score changes nothing; only differences matter.</p>
+  </div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Two tokens have scores 2 and 0. What is the probability of the first, roughly?", "o": ["0.50", "0.88", "1.00"], "a": 1, "e": "e² ≈ 7.39, e⁰ = 1, so 7.39 / 8.39 ≈ 0.88.", "h": "Use the formula with V = 2."},
+    {"q": "If every score is raised by 5, the probabilities …", "o": ["stay the same", "all grow", "all shrink"], "a": 0, "e": "The factor e⁵ appears on top and bottom and cancels.", "h": "Only differences between scores matter."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-loss" data-title="Measuring a wrong guess" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Loss</div>
+    <h2 class="title">Measuring a wrong guess</h2>
+    <p class="lede">Training needs one number that says how wrong the model is. For a language model it is cross-entropy: minus the log of the probability it gave the true next token.</p>
+  </header>
+  <p>To improve a model we need a single number, the <strong>loss</strong>, that is large when the model is wrong and small when it is right. A language model is shown real text and asked, at each position, for the probability of the token that actually comes next. If it gave that token probability \(p\), its loss there is \(-\log p\). Probability 1 costs nothing; probability 0.5 costs about 0.69; probability 0.01 costs about 4.6. This is <strong>cross-entropy</strong>, averaged over all positions.</p>
+  <div class="widget" data-widget="lossLab"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For a text of tokens \(t_1, \dots, t_n\),</p>
+  \[ \mathcal{L} = -\frac{1}{n-1} \sum_{i=1}^{n-1} \log P(t_{i+1} \mid t_1, \dots, t_i) . \]
+  <p>Each term asks: given everything so far, how much probability went to what really came next?</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The toys of this book are trained with exactly this loss on Step World pages, in <a href="gpt.js">gpt.js</a> (<code>Model.prototype.lm</code>) and its offline numpy copy. Padding at the end of a short page is not scored.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The model gave the true next token probability 0.5. Its loss at that position is about …", "o": ["0.5", "0.69", "2"], "a": 1, "e": "−ln 0.5 ≈ 0.693.", "h": "The text lists it."},
+    {"q": "What loss does a perfect prediction (probability 1) get?", "o": ["0", "1", "Infinite"], "a": 0, "e": "−log 1 = 0.", "h": "log 1 = ?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-descent" data-title="Learning by small downhill steps" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Learning</div>
+    <h2 class="title">Learning by small downhill steps</h2>
+    <p class="lede">Training nudges every parameter a little in the direction that lowers the loss, millions of times. That is gradient descent.</p>
+  </header>
+  <p>How does a model learn? For each parameter we can compute how the loss would change if the parameter moved a tiny bit: the <strong>gradient</strong>. Moving every parameter a small step against its gradient lowers the loss a little. Repeating that on batch after batch of text is <strong>gradient descent</strong>. The size of the step is the <strong>learning rate</strong>.</p>
+  <div class="widget" data-widget="r_descent"></div>
+  <p>Repeated over a large amount of text, these small steps turn a random model into one that predicts text well. That is called <strong>pre-training</strong>. The models in the paper were pre-trained by their makers on hundreds of billions of tokens of web pages, books and code; the paper then uses them as they are.</p>
+  <div class="widget" data-widget="r_trainNet"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“For all three language models we evaluated, we did prompting-based inference only. No finetuning was done for this paper.” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. E.2</a></p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a gradient?", "o": ["How much the loss changes when one parameter moves a tiny bit", "The size of the model", "The answer to a question"], "a": 0, "e": "Gradients point uphill; training steps go the other way.", "h": "“how the loss would change if the parameter moved”."},
+    {"q": "How many gradient steps does the paper itself take?", "o": ["None: it only prompts models that others pre-trained", "One per exemplar", "Millions"], "a": 0, "e": "App. E.2: prompting-based inference only, no finetuning.", "h": "Read the quote."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lm" data-title="Guess the next token" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Language models</div>
+    <h2 class="title">Guess the next token</h2>
+    <p class="lede">A language model does one thing: given the text so far, it gives a probability for every possible next token. Writing a whole answer is that one thing repeated.</p>
+  </header>
+  <p>A <strong>language model</strong> answers a single question over and over: given the tokens so far, how likely is each token to come next? To write, it picks a next token, adds it to the text, and asks again. Everything else, answering questions, doing sums, writing steps, is that loop.</p>
+  <p>This has a consequence that matters for this paper. When a model writes the token after “so”, the only things it can use are the tokens already in the text and the calculation it does for that one position. If the steps “23 - 20 = 3” are already written, the hard part is done; if not, it must all happen in one go.</p>
+  <div class="widget" data-widget="nextToken"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The probability of a whole continuation is the product of next-token probabilities (the chain rule of probability):</p>
+  \[ P(t_{k+1}, \dots, t_n \mid t_1, \dots, t_k) = \prod_{i=k}^{n-1} P(t_{i+1} \mid t_1, \dots, t_i) . \]
+  </div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a language model output at each step?", "o": ["The whole answer at once", "A probability for every token in its vocabulary", "A yes or no"], "a": 1, "e": "One distribution over the vocabulary per position; writing repeats this.", "h": "See the widget’s bars."},
+    {"q": "When the model writes the answer after “so”, what can it use?", "o": ["The text so far (including any steps it wrote) and its computation at that position", "A hidden calculator", "The correct answer"], "a": 0, "e": "Only the text and the model’s own computation; that is why written steps help.", "h": "Second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-greedy" data-title="Greedy decoding: always take the top token" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Decoding</div>
+    <h2 class="title">Greedy decoding: always take the top token</h2>
+    <p class="lede">To turn probabilities into text you must pick a token each step. The paper picks the single most probable one every time.</p>
+  </header>
+  <p>Turning next-token probabilities into text is called <strong>decoding</strong>. One could draw tokens at random according to their probabilities (that is <strong>sampling</strong>, the subject of <a href="../gpt3/#ch-sample">lesson 10</a>). The paper does the simplest thing: <strong>greedy decoding</strong>, which always takes the most probable token <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a>. Greedy decoding is deterministic: the same prompt always gives the same output.</p>
+  <div class="widget" data-widget="greedyLab"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We sample from the models via greedy decoding (though follow-up work shows chain-of-thought prompting can be improved by taking the majority final answer over many sampled generations (Wang et al., 2022a)).” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a> That follow-up, self-consistency, is <a href="../self_consistency/">lesson 13</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Greedy decoding is a person who never changes their mind mid-sentence. If an early step of the chain goes wrong, everything after it builds on the mistake.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which decoding does the paper use?", "o": ["Greedy: always the most probable token", "Sampling with temperature 1", "Beam search with width 4"], "a": 0, "e": "§3.1: “We sample from the models via greedy decoding”.", "h": "See the quote."},
+    {"q": "Why is greedy decoding convenient for an experiment?", "o": ["It is the most accurate method known", "It is deterministic, so each prompt gives one fixed answer to score", "It needs no model"], "a": 1, "e": "No randomness: rerunning gives the same output.", "h": "What happens if you rerun it?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-fewshot" data-title="Few-shot prompting: examples instead of training" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Prompting</div>
+    <h2 class="title">Few-shot prompting: examples instead of training</h2>
+    <p class="lede">A large model can be shown a task by putting a few solved examples, called exemplars, before the question. The model continues the pattern.</p>
+  </header>
+  <p>In 2020, GPT-3 showed that a large enough language model can do a new task from a few solved examples placed in its input, with no training at all (Brown et al., 2020; <a href="../gpt3/">lesson 10</a>). The input with the examples is the <strong>prompt</strong>; each solved example is an <strong>exemplar</strong>; using a few of them is <strong>few-shot prompting</strong>. The model sees “Q: … A: …” several times, then a new “Q: … A:”, and continues the pattern.</p>
+  <p>The paper calls this <strong>standard prompting</strong>: the exemplars are question–answer pairs, “and the model gives the answer directly” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a>. Chain-of-thought prompting changes only the answers inside the exemplars: each becomes a triple, “input, chain of thought, output” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §1</a>.</p>
+  <div class="widget" data-widget="fewShotBuilder"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper names the two ideas it combines <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §1</a>. Rationales (written reasoning) help arithmetic, but earlier work needed thousands of them to train or fine-tune a model, which is costly. Few-shot prompting needs only a handful of examples, but “works poorly on tasks that require reasoning abilities, and often does not improve substantially with increasing language model scale”. Chain-of-thought prompting takes the rationales of the first and the handful of the second.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In few-shot prompting, what is an exemplar?", "o": ["A solved example placed in the prompt before the real question", "The model’s weights", "A test question"], "a": 0, "e": "Exemplars show the task; the model then answers the final question.", "h": "See the widget’s grey blocks."},
+    {"q": "How does a chain-of-thought exemplar differ from a standard one?", "o": ["It has no answer", "It has reasoning steps between the question and the answer", "It is longer only because the question is longer"], "a": 1, "e": "The triple input, chain of thought, output (§1).", "h": "Switch the widget’s style."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-scale" data-title="Five model families, from 350 million to 540 billion" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Scale</div>
+    <h2 class="title">Five model families, from 350 million to 540 billion</h2>
+    <p class="lede">The paper tries the same prompts on five families of language models of many sizes. Size turns out to be the most important ingredient.</p>
+  </header>
+  <p>The paper does not train any model. It prompts models built by others, in several sizes each <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a>:</p>
+  <ul><li><strong>GPT-3</strong> (OpenAI), as four versions in OpenAI’s service (text-ada-001, text-babbage-001, text-curie-001, text-davinci-002) that “presumably correspond to InstructGPT models of 350M, 1.3B, 6.7B, and 175B parameters”.</li><li><strong>LaMDA</strong> (Google): 422M, 2B, 8B, 68B and 137B.</li><li><strong>PaLM</strong> (Google): 8B, 62B and 540B.</li><li><strong>UL2 20B</strong> (Google).</li><li><strong>Codex</strong> (OpenAI, code-davinci-002), a model trained on code; its size is not given.</li></ul>
+  <p>M means million and B billion parameters. The largest, PaLM 540B, is over 1,500 times larger than the smallest, GPT 350M.</p>
+  <div class="widget" data-widget="scaleLadder"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Two small inconsistencies in the paper: §3.1 calls the smallest LaMDA 422M, while Tables 2–5 print 420M; and the GPT-3 sizes are the authors’ guess (“presumably”), because OpenAI did not publish the sizes of these service versions.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Size here is not just bigger memory. Results in Part V show some abilities appear only beyond a size threshold, which the paper calls “emergent”.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which model is the largest in the paper?", "o": ["GPT-3 175B", "LaMDA 137B", "PaLM 540B"], "a": 2, "e": "540 billion parameters.", "h": "Look at the top of the ladder."},
+    {"q": "Why does the paper say the GPT-3 sizes “presumably” correspond to 350M–175B?", "o": ["OpenAI’s service names (ada, babbage, curie, davinci) do not state sizes", "The authors trained them", "The sizes changed during the experiments"], "a": 0, "e": "The versions were used through OpenAI’s service; the mapping to sizes is an inference.", "h": "See the warning."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-metrics" data-title="Solve rate: is the final answer right?" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Scores</div>
+    <h2 class="title">Solve rate: is the final answer right?</h2>
+    <p class="lede">Every result in the paper is one number: the share of test problems whose final answer is exactly right. The reasoning text itself is not scored.</p>
+  </header>
+  <p>How is a chain of thought graded? It is not. The model writes free text; a simple rule finds the final answer (in the paper’s prompts, what follows “The answer is”) and compares it with the correct one. The share of test questions answered correctly is the <strong>solve rate</strong> or <strong>accuracy</strong>, given in percent. A chain with a silly step and a right answer counts as right; a perfect chain with a copying slip at the end counts as wrong.</p>
+  <p>For multiple-choice sets (AQuA, CommonsenseQA) the answer is a letter; for yes/no sets (StrategyQA, Sports, Coin flip) it is yes or no, so guessing already scores about 50%. Keep that in mind when you read 49.0% for coin flip in Part V: that is chance <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 5</a>.</p>
+  <div class="widget" data-widget="solveRate"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The authors did read some chains by hand. Of 50 GSM8K problems that LaMDA 137B answered correctly, 49 chains had correct logic and maths; only one was “correct by chance” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. D.1</a>. They warn that for multiple-choice and yes/no questions, a right answer from wrong reasoning is much more likely <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. D.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What exactly does the solve rate measure?", "o": ["The share of test problems whose final answer matches the correct one", "How sensible the chain of thought is", "How fast the model answers"], "a": 0, "e": "Only the final answer is compared; reasoning is not graded.", "h": "First paragraph."},
+    {"q": "On a yes/no task, what solve rate does random guessing give?", "o": ["0%", "About 50%", "100%"], "a": 1, "e": "Two possible answers, so half by chance.", "h": "How many answers are possible?"},
+    {"q": "Of 50 correct GSM8K answers by LaMDA 137B, how many had correct reasoning?", "o": ["25", "43", "49"], "a": 2, "e": "App. D.1: 49 had correct logic and maths; one was correct by chance.", "h": "See the paper box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-attention" data-title="Attention: how a token reads the others" data-part="Part II · Inside the model">
+  <header>
+    <div class="kicker">Attention</div>
+    <h2 class="title">Attention: how a token reads the others</h2>
+    <p class="lede">To use the steps it has already written, a model needs a way to look back at any earlier token. Attention is that way.</p>
+  </header>
+  <p>A vector on its own knows nothing about its neighbours. Take a worked line from the toy world: <code>Q 3 +4 x2 ? A 3 +4 = 7 ; 7 x2 =</code>. The next token should be 14. To produce it, the last position has to find the 7 that was just written and the step x2 that comes after it. No fixed wiring can do that, because where they stand changes from problem to problem.</p>
+  <p><strong>Self-attention</strong> solves this with three small vectors per token, each made by multiplying the token’s vector by a learned table:</p>
+  <ul><li>a <strong>query</strong> q: what this token is looking for,</li><li>a <strong>key</strong> k: what this token offers,</li><li>a <strong>value</strong> v: what this token hands over if chosen.</li></ul>
+  <p>The looking token compares its query with every key by a dot product (<a href="#ch-vectors">Chapter 3</a>). The scores go through a softmax (<a href="#ch-softmax">Chapter 5</a>) and become weights that add up to 1. The output is the weighted average of the values.</p>
+  <div class="widget" data-widget="attnStep"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_{\text{head}}}}\right) V \]
+  <p>\(Q, K, V\): tables with one row per token. Row \(i\), column \(j\) of \(QK^\top\) says how well key \(j\) answers query \(i\). Dividing by \(\sqrt{d_{\text{head}}}\) keeps scores from growing just because vectors are longer. Softmax is taken along each row.</p>
+  </div>
+  <p>A real layer runs several such look-ups side by side, called <strong>heads</strong>, each looking for something different (the previous token, the last number written, the next step in the question). Their outputs are joined and mixed by one more learned table.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper never describes how its models work inside; all five families are Transformer language models (Vaswani et al., 2017). <a href="../transformer/">Lesson 8</a> draws every matrix of attention; <a href="../gpt3/#ch-attention">lesson 10</a> is the GPT version used here.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which of query, key and value decides WHAT is copied from a chosen token?", "o": ["The query", "The key", "The value"], "a": 2, "e": "Query and key only set the weights; the output is a weighted mix of values.", "h": "Two are for matching, one for content."},
+    {"q": "Why must a token use attention to find the last number written in a chain?", "o": ["Its position changes from problem to problem, so no fixed connection can point at it", "Because numbers cannot be embedded", "Attention is only for numbers"], "a": 0, "e": "Attention matches by content (query against key), wherever the content stands.", "h": "Where does the 7 stand in a different problem?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-causal" data-title="Looking only backwards" data-part="Part II · Inside the model">
+  <header>
+    <div class="kicker">The mask</div>
+    <h2 class="title">Looking only backwards</h2>
+    <p class="lede">A language model writes left to right, so each position may only read itself and earlier tokens. A mask enforces it.</p>
+  </header>
+  <p>A language model predicts each token from the ones before it. In training it sees whole pages at once, so something must stop position 5 from simply reading token 6. That something is the <strong>causal mask</strong>: before the softmax, every score for a later token is set to a huge negative number, which the softmax turns into a weight of exactly zero.</p>
+  <div class="widget" data-widget="maskGrid"></div>
+  <p>The mask has a consequence that matters for chain-of-thought. When the model writes a step, the result goes into the text, and from then on every later position can read it through attention. Written text is the model’s only memory that grows. Each token it writes is a new place to store an intermediate result.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the causal mask do?", "o": ["Stops each position from attending to tokens after it", "Hides some words from the vocabulary", "Removes padding"], "a": 0, "e": "Scores for later tokens become −∞ before the softmax, so their weights are 0.", "h": "Click a row in the widget."},
+    {"q": "Why does the mask make written steps useful?", "o": ["It doesn’t; steps are ignored", "Once a step is written, every later position can read it, so it acts as stored working memory", "It lets the model see the correct answer"], "a": 1, "e": "Text already written is visible to all later positions.", "h": "Second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-block" data-title="One block: attention, a small network, two shortcuts" data-part="Part II · Inside the model">
+  <header>
+    <div class="kicker">One layer</div>
+    <h2 class="title">One block: attention, a small network, two shortcuts</h2>
+    <p class="lede">A Transformer block lets each token gather from others (attention), then think on its own (a small two-layer network), adding each result back onto its vector.</p>
+  </header>
+  <p>A <strong>block</strong> has two halves. First, attention: each position gathers information from earlier positions. Second, a <strong>feed-forward network</strong> (MLP): two layers (<a href="#ch-neuron">Chapter 4</a>) applied to each position on its own. Each half reads a normalised copy of the vector (<strong>layer normalisation</strong> rescales it to mean 0 and spread 1) and its output is <em>added</em> to the vector. These additions are <strong>residual connections</strong>: the vector is a running notepad each half writes onto.</p>
+  <div class="widget" data-widget="blockTrace"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For the vector \(x\) of one position:</p>
+  \[ \begin{aligned} x' &= x + \mathrm{Attn}(\mathrm{LN}_1(x)), \\ x'' &= x' + \mathrm{MLP}(\mathrm{LN}_2(x')), \\ \mathrm{MLP}(u) &= \mathrm{GELU}(u W_1 + b_1) W_2 + b_2 . \end{aligned} \]
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The toy’s block is in <a href="gpt.js">gpt.js</a>, <code>Model.prototype.forward</code>: pre-norm, GELU, four heads, the layout of OpenAI’s GPT-2 code, copied unchanged from <a href="../gpt3/">lesson 10</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a residual connection do?", "o": ["Adds a half-block’s output back onto the vector it read", "Removes the vector", "Connects the first and last tokens"], "a": 0, "e": "x' = x + Attn(LN(x)); the original is kept and something is added.", "h": "Look at the “+” in the formula."},
+    {"q": "Which half of a block mixes information between positions?", "o": ["Attention", "The MLP", "Layer normalisation"], "a": 0, "e": "The MLP works on each position separately; only attention reads other positions.", "h": "“each position on its own”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-stack" data-title="From tokens to next-token probabilities" data-part="Part II · Inside the model">
+  <header>
+    <div class="kicker">The whole model</div>
+    <h2 class="title">From tokens to next-token probabilities</h2>
+    <p class="lede">Embeddings at the bottom, a stack of blocks in the middle, and at the top one score per vocabulary token. That is a GPT-style language model.</p>
+  </header>
+  <p>The whole model: each token’s id is turned into a vector by the embedding table (<a href="#ch-vectors">Chapter 3</a>), plus a second learned vector for its position. The vectors pass through a stack of blocks. A final normalisation, then a dot product with every row of the embedding table gives one score per vocabulary token, and softmax gives the next-token probabilities.</p>
+  <div class="widget" data-widget="gptForward"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>LaMDA, GPT-3 and PaLM are all decoder-only Transformers of this shape, with different sizes and some details (PaLM, for example, uses a different activation and attention variant; see the PaLM paper). UL2 20B is an encoder–decoder trained with a mixture of objectives. The chain-of-thought paper treats them all as black boxes that continue text.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Where does the toy get its next-token scores?", "o": ["From a separate output table", "From the dot product of the last vector with every row of the token embedding table", "From a lookup of the training data"], "a": 1, "e": "The toy ties the output to the embedding table (“logits = h·wteᵀ”).", "h": "See the last strip and the bars."},
+    {"q": "Does the chain-of-thought paper change the inside of any model?", "o": ["Yes, it adds a reasoning layer", "No: it only changes the prompt", "It removes the mask"], "a": 1, "e": "All models are used as they are; only prompts change.", "h": "See the paper box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-depth" data-title="A fixed amount of work per token" data-part="Part II · Inside the model">
+  <header>
+    <div class="kicker">The key point</div>
+    <h2 class="title">A fixed amount of work per token</h2>
+    <p class="lede">However hard the question, a model does the same amount of computation for each token it writes. Writing more tokens is the only way to do more work.</p>
+  </header>
+  <p>Count what happens when a model writes one token: one pass through every block, a fixed number of multiplications. A model with 2 layers does 2 layers’ worth of work per token, whether the question is “3 +1” or a six-step calculation. The answer to a hard question, written straight after “A”, must be computed in that one pass.</p>
+  <p>Chain-of-thought prompting changes the bookkeeping. If the model writes 25 tokens of steps before the answer, it gets 25 passes, and every pass can read what the previous ones wrote. The paper lists this as the first attractive property of chain of thought: it “allows models to decompose multi-step problems into intermediate steps, which means that additional computation can be allocated to problems that require more reasoning steps” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §2</a>.</p>
+  <div class="widget" data-widget="depthBudget"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>A model with \(L\) blocks and width \(d\) does roughly \(2N\) multiply-adds per token, where \(N \approx 12 L d^2\) is its number of block weights. Answering with \(T\) tokens costs about \(2NT\). A direct answer has \(T = 3\) (“so 9 .”); a chain of thought for \(k\) steps in the toy has \(T = 5k + 3\) (five tokens per line, then “so 9 .”). The widget counts only the passes before the answer number appears, one fewer: 2 and \(5k + 2\).</p>
+  </div>
+  <p>But is it really the extra computation that helps, or the words themselves? The paper tests this with a clever control, “variable compute only”: the model is prompted to write a row of dots as long as the equation it would need, then the answer <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.3</a>. If extra passes alone were the secret, dots would help. They do not (<a href="#ch-ablate">Chapter 34</a>).</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Thinking takes time. A model’s “time” is measured in tokens. Writing steps is how it buys time, and a written step is where it keeps the result.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A 2-block model answers “so 9 .” directly. How many block passes went into choosing “9”?", "o": ["One per step of the problem", "One pass through its 2 blocks (for that position), the same for any problem", "As many as it likes"], "a": 1, "e": "Each token gets exactly one forward pass; there is no loop.", "h": "Count passes per token."},
+    {"q": "The toy writes a 4-step chain: 5·4 + 3 tokens. How many tokens is that?", "o": ["12", "23", "32"], "a": 1, "e": "5 × 4 + 3 = 23 tokens, each one forward pass.", "h": "Use T = 5k + 3."},
+    {"q": "Which ablation tests whether extra computation alone explains the gain?", "o": ["Equation only", "Variable compute only (dots)", "Reasoning after the answer"], "a": 1, "e": "The dots give the same number of extra tokens with no content (§3.3).", "h": "Last paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cot" data-title="Input, chain of thought, output" data-part="Part III · The method">
+  <header>
+    <div class="kicker">Chain of thought</div>
+    <h2 class="title">Input, chain of thought, output</h2>
+    <p class="lede">A chain-of-thought exemplar is a question, then a few short sentences of reasoning, then the answer. That is the whole method.</p>
+  </header>
+  <p>The paper starts from how people solve a multi-step problem: “After Jane gives 2 flowers to her mom she has 10 … then after she gives 3 to her dad she will have 7 … so the answer is 7” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §2</a>. The goal is to get a language model to write such a <strong>chain of thought</strong>, “a coherent series of intermediate reasoning steps that lead to the final answer”, and the claim is that a large enough model will do so if the few-shot exemplars contain such chains <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §2</a>.</p>
+  <p>Why call it a chain of thought and not a solution? The authors say it resembles a solution, but the name stresses that it “mimics a step-by-step thought process for arriving at the answer”; also, explanations in earlier work typically came <em>after</em> the answer <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §2</a>. Order matters, as the ablation in <a href="#ch-ablate">Chapter 34</a> shows.</p>
+  <div class="widget" data-widget="cotAnatomy"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>A chain-of-thought exemplar from the paper’s eight maths exemplars: “Q: Roger has 5 tennis balls. He buys 2 more cans of tennis balls. Each can has 3 tennis balls. How many tennis balls does he have now? A: Roger started with 5 balls. 2 cans of 3 tennis balls each is 6 tennis balls. 5 + 6 = 11. The answer is 11.” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Fig. 3</a></p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What are the three parts of a chain-of-thought exemplar?", "o": ["Input, chain of thought, output", "Question, label, score", "Prompt, model, loss"], "a": 0, "e": "The paper’s phrase is the triple “input, chain of thought, output” (§1).", "h": "The title of this chapter."},
+    {"q": "Where does the chain of thought stand relative to the answer?", "o": ["Before it", "After it", "It replaces it"], "a": 0, "e": "The reasoning comes first and leads to the answer; the reverse order is tested as an ablation.", "h": "“lead to the final answer”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-props" data-title="Four attractive properties" data-part="Part III · The method">
+  <header>
+    <div class="kicker">Why it might help</div>
+    <h2 class="title">Four attractive properties</h2>
+    <p class="lede">The paper lists four reasons to like chain of thought: more computation for harder problems, a window into the model, wide applicability, and no training needed.</p>
+  </header>
+  <p>The paper lists four properties <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §2</a>:</p>
+  <ol><li><strong>Decomposition and extra computation.</strong> A multi-step problem becomes intermediate steps, so “additional computation can be allocated to problems that require more reasoning steps” (<a href="#ch-depth">Chapter 17</a>).</li><li><strong>Interpretability.</strong> The chain is “an interpretable window into the behavior of the model”, showing how it might have reached an answer and where the reasoning went wrong, although “fully characterizing a model’s computations that support an answer remains an open question”.</li><li><strong>Generality.</strong> It works for maths word problems, commonsense reasoning and symbolic manipulation, and is “potentially applicable (at least in principle) to any task that humans can solve via language”.</li><li><strong>No training.</strong> It “can be readily elicited in sufficiently large off-the-shelf language models simply by including examples of chain of thought sequences into the exemplars”.</li></ol>
+  <div class="widget" data-widget="fourProps"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Property 2 is a hope, not a guarantee. The paper itself shows a correct answer reached by wrong reasoning (Table 9), and says in its limitations that the chain does not answer whether the network is “actually ‘reasoning’” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §6</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which property says a chain of thought lets harder problems get more computation?", "o": ["The first: decomposition into intermediate steps", "The second: interpretability", "The fourth: no training"], "a": 0, "e": "More steps mean more written tokens, each with its own forward pass.", "h": "Number one in the list."},
+    {"q": "Does a correct-looking chain prove the model reasoned that way?", "o": ["Yes, always", "No; the paper calls a full account of the model’s computation an open question", "Only for small models"], "a": 1, "e": "§2 and §6 both qualify this.", "h": "See the warning."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-exemplars" data-title="Eight hand-written exemplars" data-part="Part III · The method">
+  <header>
+    <div class="kicker">The prompts</div>
+    <h2 class="title">Eight hand-written exemplars</h2>
+    <p class="lede">For all maths sets but one, the paper uses one fixed set of eight exemplars with chains of thought, written by hand and not tuned.</p>
+  </header>
+  <p>Most maths datasets in the paper come only with test questions, so there is no training set to take exemplars from. The authors “manually composed a set of eight few-shot exemplars with chains of thought”, used them for every maths benchmark except AQuA, and stress that they “did not undergo prompt engineering” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a>. AQuA is multiple choice, so it got four exemplars with solutions from its training set instead <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a>. All prompts are printed in Appendix G <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 20</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 21</a>.</p>
+  <div class="widget" data-widget="promptViewer"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“To investigate whether chain-of-thought prompting in this form can successfully elicit successful reasoning across a range of math word problems, we used this single set of eight chain of thought exemplars for all benchmarks except AQuA.” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a></p></div>
+  <p>The toy copies this design exactly: one fixed set of eight Step World exemplars, with 1, 2, 2, 3, 3, 4, 4 and 4 steps, is used for every toy experiment unless an experiment changes it on purpose. You can read them in the widget, in both styles.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many exemplars does the paper use for GSM8K?", "o": ["4", "8", "32"], "a": 1, "e": "Eight hand-written exemplars (Table 20); AQuA uses four (Table 21).", "h": "The chapter title."},
+    {"q": "Why were the exemplars written by hand?", "o": ["Most of the datasets have only an evaluation split, so there was no training set to take solved examples from", "Hand-written text is always better", "To keep them secret"], "a": 0, "e": "§3.1: “As most of the datasets only have an evaluation split, we manually composed…”.", "h": "First paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-bench" data-title="Five maths benchmarks" data-part="Part III · The method">
+  <header>
+    <div class="kicker">Benchmarks</div>
+    <h2 class="title">Five maths benchmarks</h2>
+    <p class="lede">GSM8K, SVAMP, ASDiv, AQuA and MAWPS: grade-school word problems of rising difficulty, with test sets of 254 to 2,096 questions.</p>
+  </header>
+  <p>The arithmetic experiments use five benchmarks <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a>:</p>
+  <ul><li><strong>GSM8K</strong> (Cobbe et al., 2021): linguistically varied grade-school word problems needing several steps, 1,319 test questions.</li><li><strong>SVAMP</strong> (Patel et al., 2021): simple problems with varied structures, made to trip up shallow heuristics, 1,000 questions.</li><li><strong>ASDiv</strong> (Miao et al., 2020): diverse word problems, 2,096 questions.</li><li><strong>AQuA</strong>: algebraic word problems with five answer choices, 254 questions.</li><li><strong>MAWPS</strong> (Koncel-Kedziorski et al., 2016), four subsets: SingleOp (562), SingleEq (508), AddSub (395) and MultiArith (600).</li></ul>
+  <p>The sizes are from Table 12 <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 12</a>.</p>
+  <div class="widget" data-widget="benchCards"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>GSM8K is public: <a href="https://github.com/openai/grade-school-math">openai/grade-school-math</a> (MIT licence). Each solution ends with a line <code>#### 72</code>; the reference grader pulls the number after “#### ” with a regular expression, <a class="cite" href="https://github.com/openai/grade-school-math/blob/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/dataset.py#L24-L43">dataset.py L24–43</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which benchmark has the most test questions?", "o": ["GSM8K", "ASDiv", "AQuA"], "a": 1, "e": "ASDiv 2,096 (Table 12).", "h": "Compare the cards."},
+    {"q": "Which MAWPS subset needs only a single step?", "o": ["SingleOp", "MultiArith", "AddSub"], "a": 0, "e": "SingleOp is single-operation; MultiArith needs several.", "h": "The name."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-models" data-title="Who was tested, and how" data-part="Part III · The method">
+  <header>
+    <div class="kicker">The models</div>
+    <h2 class="title">Who was tested, and how</h2>
+    <p class="lede">Five model families, greedy decoding, five shuffled exemplar orders for LaMDA, one for the rest.</p>
+  </header>
+  <p>The models were listed in <a href="#ch-scale">Chapter 11</a>. A few details of how they were used <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a>:</p>
+  <ul><li><strong>Greedy decoding</strong> for every model (<a href="#ch-greedy">Chapter 9</a>).</li><li>For LaMDA, results are “averaged over five random seeds, where each seed had a different randomly shuffled order of exemplars”. Because the spread was small, the other models were run with one order to save compute.</li><li>No model was fine-tuned <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §6</a>.</li></ul>
+  <p>Appendix E adds the compute: LaMDA ran on TPU v3 (8×8 configuration, 64 chips); PaLM ran on TPU v4 (4×4×12 configuration, 192 chips); GPT-3 and Codex were used through OpenAI’s public API <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. E.2</a>.</p>
+  <div class="widget" data-widget="modelZoo"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the paper report LaMDA results as an average?", "o": ["LaMDA was run with five different shuffled orders of the exemplars", "LaMDA uses random sampling", "LaMDA had five sizes"], "a": 0, "e": "Five seeds, each a different exemplar order (§3.1).", "h": "Second bullet."},
+    {"q": "How were GPT-3 and Codex run?", "o": ["On the authors’ TPUs", "Through OpenAI’s public API", "They were not run"], "a": 1, "e": "App. E.2.", "h": "Last paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-setup" data-title="Finding the answer in free text" data-part="Part III · The method">
+  <header>
+    <div class="kicker">Scoring</div>
+    <h2 class="title">Finding the answer in free text</h2>
+    <p class="lede">The model writes free text. A simple rule picks out the final answer: what comes after “The answer is”.</p>
+  </header>
+  <p>Both prompt styles end each exemplar with “The answer is …”. So the model learns, from the exemplars alone, to end its own output the same way, and a scorer can find the answer by looking for that phrase. The answer is then compared with the correct one (<a href="#ch-metrics">Chapter 12</a>).</p>
+  <p>The toy does the same with its own marker: every answer ends “so N .”, and the scorer takes the number after the first “so”. If the model never writes “so” and a number, the answer counts as wrong.</p>
+  <div class="widget" data-widget="answerParse"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>For GSM8K, the dataset’s own grader extracts the reference answer after “#### ” and compares strings, <a class="cite" href="https://github.com/openai/grade-school-math/blob/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/dataset.py#L28-L43">dataset.py L28–43</a>. The chain-of-thought paper does not publish its parsing code; this book’s toy parser is <code>SW.parse</code> in <a href="stepworld.js">stepworld.js</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does the toy find the model’s final answer?", "o": ["It takes the number after the first “so”", "It takes the last number in the output", "It reads the model’s hidden state"], "a": 0, "e": "SW.parse looks for “so” followed by a number.", "h": "Second paragraph."},
+    {"q": "The toy writes “Q 2 +3 ? A 2 +3 = 5 ;” and stops. Its answer counts as …", "o": ["right, since 5 is correct", "wrong, because there is no “so N”", "half right"], "a": 1, "e": "No answer marker means no answer.", "h": "What does the parser look for?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-tasks" data-title="Commonsense and symbolic tasks" data-part="Part III · The method">
+  <header>
+    <div class="kicker">Beyond arithmetic</div>
+    <h2 class="title">Commonsense and symbolic tasks</h2>
+    <p class="lede">The same prompting idea is tried on five commonsense sets and two symbol puzzles, including tests that are longer than the examples.</p>
+  </header>
+  <p>Beyond maths, the paper uses <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §4</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §5</a>:</p>
+  <ul><li><strong>CSQA</strong>: multiple-choice commonsense questions.</li><li><strong>StrategyQA</strong>: yes/no questions needing a multi-hop strategy (“Would a pear sink in water?”).</li><li><strong>Date Understanding</strong> and <strong>Sports Understanding</strong>, two BIG-bench tasks: work out a date; judge whether a sports sentence is plausible.</li><li><strong>SayCan</strong>: turn a request into a sequence of robot actions.</li><li><strong>Last letter concatenation</strong>: “Amy Brown” → “yn”.</li><li><strong>Coin flip</strong>: is a coin still heads up after people flip or do not flip it?</li></ul>
+  <p>For the two symbolic tasks, exemplars have 2 words or 2 people; the <strong>out-of-domain</strong> (OOD) tests have 3 or 4. That tests <strong>length generalisation</strong>: can the model run a longer chain than it was shown? The toy runs the same test with 5- and 6-step problems after exemplars of at most 4 steps (<a href="#ch-symbolic">Chapter 38</a>).</p>
+  <div class="widget" data-widget="taskGallery"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The BIG-bench tasks have no training set, so the authors used the first ten evaluation examples as exemplars and scored the rest <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §4</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Both BIG-bench tasks are public under Apache-2.0: <a class="cite" href="https://github.com/google/BIG-bench/blob/092b196c1f8f14a54bbc62f24759d43bde46dd3b/bigbench/benchmark_tasks/date_understanding/README.md">date_understanding</a> and <a class="cite" href="https://github.com/google/BIG-bench/blob/092b196c1f8f14a54bbc62f24759d43bde46dd3b/bigbench/benchmark_tasks/sports_understanding/README.md">sports_understanding</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the coin-flip OOD test, what changes compared with the exemplars?", "o": ["There are more people who may flip the coin than in any exemplar", "The coin has three sides", "The exemplars are removed"], "a": 0, "e": "Exemplars have 2 potential flips; OOD tests have 3 or 4.", "h": "“more steps than those in the exemplars”."},
+    {"q": "Where did the Date and Sports exemplars come from?", "o": ["The training set", "The first ten examples of the evaluation set (which were then not scored)", "They were generated by the model"], "a": 1, "e": "§4: the BIG-bench tasks have no training sets.", "h": "See the warning."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-world" data-title="Step World: sums small enough to watch" data-part="Part IV · Step World">
+  <header>
+    <div class="kicker">The toy world</div>
+    <h2 class="title">Step World: sums small enough to watch</h2>
+    <p class="lede">To see chain-of-thought prompting work inside a model, the book needs a world small enough for a model that runs in your browser. Step World is that world.</p>
+  </header>
+  <p>The paper’s models read hundreds of billions of words. A model that trains in a browser can learn only a small world. Step World keeps the one thing that matters for this paper: problems that need several steps.</p>
+  <p>A Step World problem is a start number from 0 to 19 and a list of steps, done left to right. A step is one of 20: add 1 to 9 (+1 … +9), take away 1 to 9 (−1 … −9), double (x2) or halve (/2). Every number along the way stays between 0 and 19, and halving is only used on even numbers. So “3 +4 x2 −5” means 3 → 7 → 14 → 9, and the answer is 9.</p>
+  <p>Doubling and halving are what make the steps interact. With only additions and subtractions, a model could add up all the steps in any order; with x2 and /2 in the mix, the order matters (3 +4 x2 is 14, 3 x2 +4 is 10), and the answer can only be reached by keeping track of the value step by step. When the world makes a problem, it gives x2 and /2 a 30% preference whenever they are allowed, so most problems contain at least one.</p>
+  <div class="widget" data-widget="worldExplorer"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>A problem with start \(v_0\) and steps \(o_1, \dots, o_k\) has values \(v_i = o_i(v_{i-1})\) and answer \(v_k\). Every \(v_i\) must lie in \(\{0, \dots, 19\}\). The standard prompt asks the model to output \(v_k\) directly, a function of \(k + 1\) inputs; the chain of thought asks it to output \(v_1, v_2, \dots, v_k\) one at a time, each a function of only two things already on the page, \(v_{i-1}\) and \(o_i\).</p>
+  </div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Each single step is a small times-table: 20 numbers times 20 steps, at most 400 facts. A model can learn those. A four-step problem as one fact is a table of up to 20 × 20⁴ = 3.2 million entries.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is 12 /2 +3 x2?", "o": ["15", "18", "21"], "a": 1, "e": "12 → 6 → 9 → 18.", "h": "Go left to right."},
+    {"q": "Why does Step World include x2 and /2?", "o": ["They make the order of steps matter, so the value must be tracked step by step", "They are easier than addition", "To make answers larger"], "a": 0, "e": "With only + and − the steps could be summed in any order.", "h": "Compare 3 +4 x2 with 3 x2 +4."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-corpus" data-title="What the toys read: seven writing styles" data-part="Part IV · Step World">
+  <header>
+    <div class="kicker">The toy’s reading</div>
+    <h2 class="title">What the toys read: seven writing styles</h2>
+    <p class="lede">The toys were pre-trained on pages of Step World problems. Like the web, the pages hold answers in many forms: bare answers, worked solutions by different writers, and some odd ones.</p>
+  </header>
+  <p>The models in the paper learned from the web, which holds every kind of text: bare answers, worked solutions, explanations after the fact. Chain-of-thought prompting does not teach the model to reason; it selects, with a few exemplars, one kind of text the model already knows how to continue. The toy needs the same: a pre-training corpus with several styles.</p>
+  <p>Each toy page is one style throughout, a page start “|” and then problems with 1 to 4 steps, packed until the 256-token window is nearly full. The seven styles mirror the paper’s prompts <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.3</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.4</a>:</p>
+  <ul><li><strong>answer only</strong> (34% of pages): <code>Q 3 +4 x2 -5 ? A so 9 .</code></li><li><strong>chain of thought, writer A</strong> (24%): <code>… A 3 +4 = 7 ; 7 x2 = 14 ; 14 -5 = 9 ; so 9 .</code></li><li><strong>writer B</strong> (9%): the start value of each step is left out, <code>+4 = 7 ; x2 = 14 ; …</code></li><li><strong>writer C, concise</strong> (9%): results only, <code>7 ; 14 ; 9 ;</code></li><li><strong>equation only</strong> (8%): <code>… A 3 +4 x2 -5 so 9 .</code></li><li><strong>dots</strong> (8%): one <code>~</code> for every token a chain would have, then the answer.</li><li><strong>chain after the answer</strong> (8%): <code>… A so 9 . 3 +4 = 7 ; …</code></li></ul>
+  <div class="widget" data-widget="corpusPages"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Here the toy differs from the paper on purpose. The paper’s models were never trained on pages of “dots”, and the authors wrote their ablation prompts fresh. A toy that had never seen dots or after-answer pages would just copy the exemplar format badly, and the comparison would measure confusion. So the toy corpus contains every style; the prompt then selects one, and the comparison measures what each style is worth.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy corpus, which style is the most common?", "o": ["Answer only (34%)", "Writer A’s chain of thought (24%)", "Dots (8%)"], "a": 0, "e": "The mix is 34 / 24 / 9 / 9 / 8 / 8 / 8 percent.", "h": "See the list."},
+    {"q": "Why does the toy corpus contain worked pages at all?", "o": ["To fine-tune the toy on the test", "Because chain-of-thought prompting only selects a kind of text the model has already learned to continue, as the web holds worked solutions", "Because the paper trained on them"], "a": 1, "e": "Prompting picks a style; it cannot teach a skill the model never saw.", "h": "Second paragraph of the chapter."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyplay" data-title="Four toy models, from small to less small" data-part="Part IV · Step World">
+  <header>
+    <div class="kicker">The stored toys</div>
+    <h2 class="title">Four toy models, from small to less small</h2>
+    <p class="lede">The book stores toy GPTs of several widths, pre-trained offline on the same pages. Prompt them yourself, in any of the seven styles.</p>
+  </header>
+  <p>The paper compares models of many sizes. The book does the same, at a tiny scale: toy-S, toy-M, toy-L and toy-XL have 2 blocks, 4 heads and widths 16, 32, 48 and 64, so 11,488, 35,264, 71,328 and 119,680 weights. All were pre-trained on the same stream of Step World pages (160,000 pages each), with Adam, warm-up and cosine decay as in <a href="../gpt3/">lesson 10</a>, by a numpy copy of <a href="gpt.js">gpt.js</a> whose gradients agree with the browser version.</p>
+  <p>They are then used exactly as the paper uses PaLM: no further training, eight fixed exemplars in the prompt, greedy decoding, and only the number after “so” is scored.</p>
+  <div class="widget" data-widget="toyPlayground"></div>
+  <div class="widget" data-widget="toyCurves"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The toys’ pages, prompts and scorer are in <a href="stepworld.js">stepworld.js</a>: <code>SW.item</code> writes a problem in a style, <code>SW.prompt</code> joins exemplars and a question, <code>SW.parse</code> reads the answer. Decoding is <code>GC.solve</code> in <a href="common.js">common.js</a>: repeat “take the most probable token” until “so N .”.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The curves above were measured on only 40 questions per point during training, so they wobble by several points. The results in Part V use 200 questions per cell.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How are the stored toys used in Part V?", "o": ["Frozen, prompted with eight fixed exemplars, decoded greedily, scored on the answer after “so”", "Fine-tuned on each experiment", "Sampled many times and voted"], "a": 0, "e": "The same protocol as the paper (§3.1).", "h": "Second paragraph."},
+    {"q": "What differs between the stored toys?", "o": ["Their training pages", "Their width (and so their number of weights)", "Their vocabulary"], "a": 1, "e": "Same pages, same steps; only the size changes.", "h": "First paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-livetrain" data-title="Train a toy in the page" data-part="Part IV · Step World">
+  <header>
+    <div class="kicker">Your own toy</div>
+    <h2 class="title">Train a toy in the page</h2>
+    <p class="lede">A one-block toy learns Step World from scratch, right here, and is tested on two-step questions with and without worked exemplars as it learns.</p>
+  </header>
+  <p>Pre-training is just the loop of <a href="#ch-descent">Chapter 7</a>: read a batch of pages, measure the loss, nudge every weight downhill. The widget runs it in your browser. To keep it fast, this toy has 1 block of width 32, a window of 64 tokens, and reads pages of problems with one or two steps, half answer-only and half worked. In our own test runs of this exact recipe (outside the page, 40 questions per point) the worked prompt reached 90–100% on two-step questions after about 1,250 steps, while the answer-only prompt stayed near 33%; your run may differ a little, since the page uses 20 questions per point.</p>
+  <div class="widget" data-widget="liveTrain"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The interesting moment is when the worked prompt pulls away from the answer-only prompt. Both prompts ask the same questions of the same weights; one lets the toy do one step per written line, the other demands the two-step result in one pass.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the live widget, what does one training step do?", "o": ["Reads 8 pages, computes the loss and its gradient, and takes one Adam step", "Asks one question", "Adds one exemplar"], "a": 0, "e": "The same loop as the offline toys, smaller.", "h": "The x-axis label."},
+    {"q": "What does the live widget compare at each test point?", "o": ["The same weights on the same two-step questions, with answer-only and with worked exemplars", "Two different toys", "One-step and two-step questions"], "a": 0, "e": "Only the exemplars differ between the two curves.", "h": "The widget's description."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-arith" data-title="Chain of thought only pays off at scale" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Main result</div>
+    <h2 class="title">Chain of thought only pays off at scale</h2>
+    <p class="lede">On five maths benchmarks, chain-of-thought prompting helps the largest models a lot and small models not at all, or even hurts them.</p>
+  </header>
+  <p>Table 2 of the paper is the core of the arithmetic results: every model and size, on every benchmark, with standard prompting and with chain-of-thought prompting <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 2</a>. The paper draws three conclusions from it <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.2</a>.</p>
+  <p><strong>First, chain of thought is an emergent ability of model scale.</strong> It “does not positively impact performance for small models, and only yields performance gains when used with models of ∼100B parameters”. Small models “produced fluent but illogical chains of thought, leading to lower performance than standard prompting”. Look at LaMDA on GSM8K: 2.6 → 0.4 at 420M, 3.6 → 1.9 at 2B, 3.2 → 1.6 at 8B, 5.7 → 8.2 at 68B, then 6.5 → 14.3 at 137B <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 2</a>.</p>
+  <div class="widget" data-widget="table2"></div>
+  <div class="widget" data-widget="scaleCurves"></div>
+  <p><strong>Second, the gains are larger for harder problems.</strong> On GSM8K, which has the lowest standard-prompting scores, performance “more than doubled for the largest GPT and PaLM models” (GPT 175B 15.6 → 46.9; PaLM 540B 17.9 → 56.9). On SingleOp, the easiest MAWPS subset with one step, the change was “either negative or very small” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.2</a>.</p>
+  <p><strong>Third, chain of thought with the largest models compares well with fine-tuned systems.</strong> Prior best results came from models fine-tuned on each task’s training set. PaLM 540B with chain of thought set a new state of the art on GSM8K, SVAMP and MAWPS, and came within 2% on AQuA and ASDiv <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.2</a>. The paper adds that for SVAMP standard prompting already passed the prior best.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Figure 4 of the paper names Jie et al. (2022) as the source of the SVAMP prior best, while Table 1 credits Pi et al. (2022) with 57.4. The value used in the widgets is Table 1’s.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“For many reasoning tasks where standard prompting has a flat scaling curve, chain-of-thought prompting leads to dramatically increasing scaling curves.” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §6</a></p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "LaMDA 8B on GSM8K: 3.2% standard, 1.6% with chain of thought. What does this illustrate?", "o": ["For small models chain of thought can hurt", "Chain of thought always helps", "LaMDA 8B was not tested"], "a": 0, "e": "Below ~100B parameters, chains are fluent but illogical (§3.2).", "h": "Compare the two numbers."},
+    {"q": "For which model size does chain of thought first clearly help LaMDA on GSM8K?", "o": ["2B", "8B", "68B (5.7 → 8.2), and much more at 137B (6.5 → 14.3)"], "a": 2, "e": "Table 2.", "h": "Read the LaMDA rows."},
+    {"q": "PaLM 540B on GSM8K goes from 17.9 to 56.9. By what factor?", "o": ["2×", "About 3.2×", "5×"], "a": 1, "e": "56.9 / 17.9 ≈ 3.18.", "h": "Divide."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-hard" data-title="More steps, more gain" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Difficulty</div>
+    <h2 class="title">More steps, more gain</h2>
+    <p class="lede">The easier and shorter the problem, the less chain of thought adds. On one-step SingleOp it adds nothing; on many-step MultiArith it is the difference between failing and solving.</p>
+  </header>
+  <p>The four MAWPS subsets form a natural difficulty ladder <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 3</a>. SingleOp needs one operation; MultiArith needs several. For PaLM 540B: SingleOp 94.1 → 94.1 (no change), SingleEq 86.5 → 92.3, AddSub 93.9 → 91.9 (worse), MultiArith 42.2 → 94.7. For LaMDA 137B MultiArith goes 7.6 → 44.9; for GPT 175B, 33.8 → 91.7.</p>
+  <div class="widget" data-widget="table3"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Our intuition is that chain of thought helps the most when three conditions are met: (1) the task is challenging and requires multi-step reasoning, (2) a large language model is used, and (3) the scaling curve is relatively flat.” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.3</a></p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>When a problem needs only one step, there is nothing to break down. The chain is just the answer with extra words around it.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which MAWPS subset gains most from chain of thought for PaLM 540B?", "o": ["SingleOp", "AddSub", "MultiArith"], "a": 2, "e": "42.2 → 94.7, a gain of 52.5 points (Table 3).", "h": "Look for the largest change."},
+    {"q": "Why does SingleOp gain nothing?", "o": ["A single-step problem has no intermediate steps to write, and the model already scores 94%", "SingleOp was too hard", "The model did not see SingleOp exemplars"], "a": 0, "e": "Little headroom and nothing to decompose (App. A.3).", "h": "How many steps does SingleOp need?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-prior" data-title="Prompting a big model versus training a small one" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Versus fine-tuning</div>
+    <h2 class="title">Prompting a big model versus training a small one</h2>
+    <p class="lede">With chain of thought, an untrained 540B model matches or beats systems built and trained for each benchmark.</p>
+  </header>
+  <p>The prior bests in Table 1 <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 1</a> were all fine-tuned: a model trained further on that task’s labelled training set. For GSM8K, Figure 2 of the paper shows the two reference points from Cobbe et al. (2021): GPT-3 175B fine-tuned on the GSM8K training set solves 33%, and the prior best, 55%, adds a <strong>verifier</strong>, a second model trained to judge which of several candidate solutions is right <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Fig. 2</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Abstract</a>. PaLM 540B scores 18% with standard prompting and 57% with chain of thought in the same figure (rounded from 17.9 and 56.9).</p>
+  <div class="widget" data-widget="priorBest"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Prompting PaLM 540B with just eight chain of thought exemplars achieves state-of-the-art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Abstract</a></p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The comparison is not like for like: PaLM 540B is three times larger than GPT-3 175B and was trained on different data. The paper’s point is narrower: no task-specific training was needed.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which prior system held the GSM8K record before this paper?", "o": ["Fine-tuned GPT-3 175B with a verifier (Cobbe et al., 2021), 55%", "PaLM 540B with standard prompting", "LaMDA 137B"], "a": 0, "e": "Figure 2 and Table 1.", "h": "First paragraph."},
+    {"q": "How many labelled training problems did PaLM 540B need for its 56.9%?", "o": ["All of the GSM8K training set", "None; only eight exemplars in the prompt", "1,319"], "a": 1, "e": "No fine-tuning at all.", "h": "See the quote."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-why" data-title="What goes wrong, and what scale fixes" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Reading the chains</div>
+    <h2 class="title">What goes wrong, and what scale fixes</h2>
+    <p class="lede">The authors read 50 wrong chains from LaMDA 137B and 45 from PaLM 62B. Almost half were nearly right; scaling to 540B fixed many of the rest.</p>
+  </header>
+  <p><strong>Correct answers.</strong> Of 50 GSM8K problems LaMDA 137B got right, 49 chains had correct logic and maths; one reached the right number by wrong reasoning <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. D.1</a>.</p>
+  <p><strong>Wrong answers.</strong> Of 50 wrong ones, the authors sorted chains by the smallest edit that would fix them <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. D.2</a>:</p>
+  <ul><li><strong>Calculator error only</strong> (8%): reasoning right, an arithmetic slip, e.g. “3 x 25 x 8 = 300” (it is 600).</li><li><strong>Symbol mapping error</strong> (16%): right words, a wrong number in an equation, e.g. “15 x 30” for “15 x 50”.</li><li><strong>One step missing</strong> (22%): one step left out, e.g. forgetting to add 20 and 40.</li><li><strong>Major errors</strong> (54%, 27 of 50): semantic misunderstanding; 8 of these 27 were also incoherent.</li></ul>
+  <p>So 46% were “almost correct”. Separately, 34% of the 50 contained calculator errors in addition to other errors.</p>
+  <div class="widget" data-widget="errorTypes"></div>
+  <p><strong>What scale fixes.</strong> The authors also read 45 wrong answers from PaLM 62B and checked which ones PaLM 540B got right <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.1</a>: semantic understanding 20 errors (540B fixes 6), one step missing 18 (fixes 12), other 7 (fixes 4).</p>
+  <div class="widget" data-widget="fig9"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Two inconsistencies in the paper. §3.2 says the 50 correct chains were all right “except two that coincidentally arrived at the correct answer”, while App. D.1 counts one. And Table 9’s caption speaks of “7 salient cases” of imperfect chains and “the other 43”, while the D.1 text lists 1 by chance + 5 minor imperfections, and Table 9 prints 6 examples. The book follows the D.1 text.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What share of LaMDA 137B’s wrong GSM8K chains were “almost correct”?", "o": ["8%", "46%", "54%"], "a": 1, "e": "8 + 16 + 22 = 46% (App. D.2).", "h": "Add the three minor categories."},
+    {"q": "Of PaLM 62B’s 18 one-step-missing errors, how many did 540B fix?", "o": ["4", "6", "12"], "a": 2, "e": "Figure 9.", "h": "See the second widget."},
+    {"q": "What is a symbol mapping error?", "o": ["The reasoning is right but an equation uses a wrong number from the question", "The model writes letters instead of numbers", "The model forgets a step"], "a": 0, "e": "App. D.2: fixable by changing only the equations.", "h": "“15 x 30” instead of “15 x 50”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-calc" data-title="Letting Python do the sums" data-part="Part V · Results">
+  <header>
+    <div class="kicker">A calculator</div>
+    <h2 class="title">Letting Python do the sums</h2>
+    <p class="lede">Some chains are right except for one sum. Re-computing every equation in the chain with Python’s eval adds a few points.</p>
+  </header>
+  <p>Since some chains failed only at arithmetic, the authors added “a Python program as an external calculator (using the Python eval function) to all the equations in the generated chain of thought”, propagating each result into later equations “via string matching” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. B</a>. It is applied after generation (“post-hoc”).</p>
+  <div class="widget" data-widget="calcTable"></div>
+  <p>For GSM8K the calculator adds 3.5 points to LaMDA 137B (14.3 → 17.8), 2.7 to GPT 175B, 2.3 to Codex and 1.7 to PaLM 540B (56.9 → 58.6) <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 1</a>. Larger models make fewer arithmetic slips, so a calculator helps them less. On MAWPS, UL2 20B jumps from 19.1 to 42.7: it writes sensible equations but computes them badly.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The GSM8K repository has the same idea for its own fine-tuned models: while sampling, whenever the model writes “=” inside a <code>&lt;&lt;…&gt;&gt;</code> calculation, <code>use_calculator</code> evaluates the left side with Python’s <code>eval</code> and inserts the result, <a class="cite" href="https://github.com/openai/grade-school-math/blob/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/calculator.py#L18-L42">calculator.py L18–42</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>App. D.2 says the calculator raised LaMDA 137B on GSM8K “from 14.3% to 17.3% … as shown in Table 2”. Table 2 has no calculator column, and Table 1 prints 17.8. The book uses Table 1’s 17.8.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How much does the external calculator add for PaLM 540B on GSM8K?", "o": ["1.7 points (56.9 → 58.6)", "17 points", "Nothing"], "a": 0, "e": "Table 1.", "h": "See the table."},
+    {"q": "Why does a calculator help small or mid-size models more?", "o": ["They are faster", "They make more arithmetic slips in otherwise sensible equations", "They do not write equations"], "a": 1, "e": "e.g. UL2 20B MAWPS 19.1 → 42.7.", "h": "Compare UL2 with PaLM."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ablate" data-title="Is it the equation, the extra tokens, or the knowledge?" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Ablations</div>
+    <h2 class="title">Is it the equation, the extra tokens, or the knowledge?</h2>
+    <p class="lede">Three stripped-down prompts test why chain of thought works. Only the full chain, written before the answer, gives the big gain.</p>
+  </header>
+  <p>If chain-of-thought prompting works, why? The paper tests three explanations, each with a variant prompt that keeps one ingredient and removes the rest <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.3</a>:</p>
+  <ul><li><strong>Equation only.</strong> Maybe the chain helps simply because it produces the equation to evaluate. Variant: exemplars show only a maths equation before the answer.</li><li><strong>Variable compute only.</strong> Maybe the chain helps because it gives the model more tokens, so more computation (<a href="#ch-depth">Chapter 17</a>). Variant: exemplars show a row of dots “(. . .) equal to the number of characters in the equation needed to solve the problem”, then the answer.</li><li><strong>Chain of thought after answer.</strong> Maybe the chain helps by bringing relevant knowledge to mind. Variant: the chain is given <em>after</em> the answer, so the answer cannot depend on it.</li></ul>
+  <div class="widget" data-widget="table6abl"></div>
+  <p>The results, for LaMDA 137B <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 6</a>. On GSM8K: standard 6.5, equation only 5.4, variable compute 6.4, chain after answer 6.1, chain of thought 14.3. None of the three variants helps on the hard set. Equation only does help on the easier sets (SVAMP 35.1 against 29.5 standard; MAWPS 50.1 against 43.2), because there “the equation can be easily derived from the question” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.3</a>.</p>
+  <p>The paper’s reading: equation only fails on GSM8K because its questions are “too semantically challenging” to turn straight into one equation <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.4</a>; the dots show that “variable computation by itself is not the reason”, and the after-answer variant shows that “the sequential reasoning embodied in the chain of thought is useful for reasons beyond just activating knowledge” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.3</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s example of equation only failing (LaMDA 137B): for “Mike plays ping pong for 40 minutes. In the first 20 minutes, he scores 4 points. In the second 20 minutes, he scores 25% more points. How many total points did he score?”, equation only writes “(4 + 20 * 0.25) = 6”; the chain of thought works out “4 x 1.25 = 5” and then 9 <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.4</a>.</p></div>
+  <div class="widget" data-widget="toyAblate"></div>
+  <p>The toy agrees with the paper. On 4-step questions toy-XL scores 80% with answer-only exemplars, 77% with equation only, 68% with dots and 71% with the chain after the answer, but 100% with the full chain written first. Dots give the toy extra passes without anything to read in them, and that does not help; the chain after the answer comes too late to be used.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the “variable compute only” prompt write before the answer?", "o": ["The equation", "A row of dots as long as the equation would be", "The chain of thought"], "a": 1, "e": "Dots give extra tokens with no content (§3.3).", "h": "Second bullet."},
+    {"q": "LaMDA 137B on GSM8K: standard 6.5, dots 6.4. What does this suggest?", "o": ["Extra tokens without content do not help", "Dots are better than chain of thought", "The model cannot write dots"], "a": 0, "e": "The extra computation alone is not the cause.", "h": "Compare the two numbers."},
+    {"q": "Why does equation only help on SVAMP but not GSM8K?", "o": ["SVAMP problems need one or two steps, easy to turn into an equation; GSM8K problems are too complex for that", "SVAMP has more test questions", "The equation prompt was only used on SVAMP"], "a": 0, "e": "§3.3 and App. A.4.", "h": "How many steps do the problems need?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-robust" data-title="Does it depend on who writes the chains?" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Robustness</div>
+    <h2 class="title">Does it depend on who writes the chains?</h2>
+    <p class="lede">Chains written by three different authors, in a terse style, or taken from crowd-workers’ solutions all beat standard prompting, though by different amounts.</p>
+  </header>
+  <p>Prompts are known to be touchy. Merely reordering the exemplars can move GPT-3’s accuracy on the sentiment task SST-2 anywhere from 54.3% to 93.4% (Zhao et al., 2021) <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.4</a>. So the authors checked whether chain of thought only works with the exact chains they wrote <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.4</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.2</a>:</p>
+  <ul><li><strong>Different annotators.</strong> Two other co-authors (B and C) each wrote their own chains for the same eight exemplars, with no instructions beyond writing their step-by-step reasoning.</li><li><strong>A concise style.</strong> Annotator A rewrote the chains tersely, in the style of GSM8K’s own solutions.</li><li><strong>Different exemplars.</strong> Three random sets of eight solved problems (α, β, γ) from the GSM8K training set, whose solutions were written by crowd workers without a machine-learning background.</li></ul>
+  <div class="widget" data-widget="table6rob"></div>
+  <p>All variants beat standard prompting by a large margin on GSM8K: annotators B and C 15.5 and 17.6, concise 11.1, the three GSM8K sets 12.6, 12.7 and 12.6, against 6.5 standard and 14.3 for annotator A <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 6</a>. “This result implies that successful use of chain of thought does not depend on a particular linguistic style” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.4</a>.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>One small mismatch: Table 6 gives chain of thought on SVAMP as 36.7 ± 0.4, while Tables 1 and 2 give 37.5 for the same model and prompt. Both come from the paper; the difference is not explained.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Prompt engineering still matters, though.” For coin flip, chains by annotator A scored 99.6% and annotator C 71.4% (standard 50.0%), and in an unpublished trial at reversing a list of five items, two co-authors could not write a chain that worked while a third could <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.2</a>.</p></div>
+  <div class="widget" data-widget="table7"></div>
+  <div class="widget" data-widget="toyRobust"></div>
+  <p>Like the paper’s annotators, the toy’s three writers all work: on 4-step questions writer A’s chains give 100%, writer B’s (no copied value) 100% and writer C’s (results only) 99.5%, against 80% answer-only. With three other random sets of eight exemplars the chain-of-thought score stays at 99.5–100% while answer-only moves between 77% and 83%.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Who wrote the α, β, γ exemplar sets?", "o": ["The paper’s authors", "Crowd workers who wrote the GSM8K training solutions", "The model itself"], "a": 1, "e": "Random sets from the GSM8K training set (§3.4, App. A.2).", "h": "Third bullet."},
+    {"q": "On coin flip, how much did the annotator matter?", "o": ["A lot: 99.6% (A) versus 71.4% (C)", "Not at all", "Annotator C was below chance"], "a": 0, "e": "Table 7; both are above the 50.0% standard.", "h": "See the paper box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-order" data-title="Shuffling and counting the exemplars" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Order and number</div>
+    <h2 class="title">Shuffling and counting the exemplars</h2>
+    <p class="lede">Reordering the exemplars barely moves chain of thought (except on coin flip), and its gains hold for different numbers of exemplars.</p>
+  </header>
+  <p>Every LaMDA number in Tables 6 and 7 is a mean over five shuffled exemplar orders, with the spread after the ±. The spreads are small, mostly under 1 point, “in almost all cases” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.2</a>. The exception is coin flip (Table 7: ±2.1 standard, ±7.9 and ±11.1 for annotators B and C), likely because, for a yes/no task, “many exemplars of the same category in a row biases the model outputs” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.2</a>.</p>
+  <p>On the number of exemplars, Figure 11 of the paper shows that the gains generally hold as the count changes, for five datasets. And in preliminary runs, giving standard prompting 16 exemplars instead of 8 “did not improve the performance of standard prompting enough to catch up with chain-of-thought prompting” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.2</a>.</p>
+  <div class="widget" data-widget="orderSpread"></div>
+  <div class="widget" data-widget="toyK"></div>
+  <div class="widget" data-widget="toyOrder"></div>
+  <p>The toy needs very few worked exemplars: on 3-step questions one exemplar is already enough for 100%. Five shuffled orders of the eight exemplars give 100% every time with chain of thought, and between 88% and 98% with answer-only exemplars. As in the paper, the order matters less once the chain is written out.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which task showed large sensitivity to exemplar order?", "o": ["GSM8K", "Coin flip", "MAWPS"], "a": 1, "e": "Up to ±11.1 (Table 7).", "h": "Look for the largest ±."},
+    {"q": "Did doubling standard prompting’s exemplars from 8 to 16 close the gap?", "o": ["Yes", "No"], "a": 1, "e": "App. A.2.", "h": "Second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-common" data-title="Beyond arithmetic: commonsense questions" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Commonsense</div>
+    <h2 class="title">Beyond arithmetic: commonsense questions</h2>
+    <p class="lede">Chain of thought also helps on everyday-knowledge questions, most for the largest PaLM, and least on CSQA.</p>
+  </header>
+  <p>Chain of thought is written in words, so it is not tied to maths. On five commonsense tasks <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §4</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 4</a>, scaling helped standard prompting, and chain of thought added further gains, largest for PaLM 540B: StrategyQA 68.6 → 77.8, Date 49.0 → 65.3, Sports 80.5 → 95.4, SayCan 80.8 → 91.7, CSQA only 78.1 → 79.9.</p>
+  <p>PaLM 540B with chain of thought beat the prior best on StrategyQA (75.6% vs 69.4%; Figure 7) and an unaided sports enthusiast on Sports (95.4% vs 84%) <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §4</a>.</p>
+  <div class="widget" data-widget="table4"></div>
+  <div class="widget" data-widget="commonCurves"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The StrategyQA number in §4 (75.6) differs from Table 4 (77.8) for the same model and prompt. The paper does not explain it; the book quotes each where it appears.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>For GPT-3 175B, chain of thought did not help on CSQA (79.5 → 73.5) or StrategyQA (65.9 → 65.4); the paper notes gains “did not transfer perfectly among models” as a limitation <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On which commonsense task did chain of thought help PaLM 540B least?", "o": ["CSQA", "Sports", "Date"], "a": 0, "e": "78.1 → 79.9 (Table 4).", "h": "Find the smallest change."},
+    {"q": "What human baseline did PaLM 540B beat on Sports Understanding?", "o": ["An unaided sports enthusiast, 84%", "A professional referee, 95%", "No human baseline"], "a": 0, "e": "§4.", "h": "Second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-symbolic" data-title="Longer chains than in any example" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Symbolic</div>
+    <h2 class="title">Longer chains than in any example</h2>
+    <p class="lede">Two toy puzzles test whether a model can follow the pattern of the examples on longer inputs. With chain of thought and scale, it can; without it, it cannot.</p>
+  </header>
+  <p>Last letter concatenation and coin flip are simple for people, but standard prompting struggles with them <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §5</a>. Exemplars always have 2 words (or 2 people); the in-domain test has 2, the out-of-domain tests 3 and 4.</p>
+  <div class="widget" data-widget="table5"></div>
+  <p>In domain, PaLM 540B with chain of thought reaches 99.4% (concat) and 100% (coin). The paper calls these “toy tasks” because the exemplars already give the whole solution structure, “and yet, small models still fail” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §5</a>. Out of domain, standard prompting fails entirely on concat (0.2% and 0.0% for PaLM 540B), while chain of thought reaches 94.8% for 3 words and 63.0% for 4 <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 5</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Chain-of-thought prompting facilitates length generalization beyond seen chains of thought for language models of sufficient scale.” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §5</a></p></div>
+  <div class="widget" data-widget="toyOOD"></div>
+  <p>The toys do not share PaLM’s length generalisation. Every training page and exemplar has at most 4 steps; on 6-step questions toy-XL with chain of thought solves 2%, worse than the 47% it gets by answering in one pass, because it writes only 5 lines (<a href="#ch-toyerr">Chapter 40</a>). The paper’s large models continued the pattern of the exemplars past their length; a 120,000-weight toy that has only ever seen chains of up to 4 lines does not.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "PaLM 540B, last-letter concatenation with 4 words (OOD): standard and chain of thought?", "o": ["0.0% and 63.0%", "63.0% and 0.0%", "99.4% and 94.8%"], "a": 0, "e": "Table 5.", "h": "Read the OOD 4 column."},
+    {"q": "What makes a test “out of domain” here?", "o": ["Words from another language", "More steps (words or people) than any exemplar had", "No exemplars"], "a": 1, "e": "Exemplars have 2; OOD tests have 3 or 4.", "h": "First paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyscale" data-title="The toys’ own Figure 4" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Toy re-run</div>
+    <h2 class="title">The toys’ own Figure 4</h2>
+    <p class="lede">The stored toys, prompted exactly like the paper’s models: answer-only exemplars against worked exemplars, for every size and every number of steps.</p>
+  </header>
+  <p>The paper’s main experiment needs nothing but frozen models, eight exemplars and a scorer, so the book can repeat it on the stored toys. Every cell below is 200 fresh questions, the same questions for both prompts.</p>
+  <div class="widget" data-widget="toyScale"></div>
+  <div class="widget" data-widget="toyByK"></div>
+  <p>The toys repeat the paper’s main pattern. On 4-step questions (answer only → chain of thought): toy-S (width 16) stays at chance either way, 7% → 7%; toy-M (width 32) is <em>hurt</em> by the worked exemplars, 18% → 12.5%, much as small LaMDA models were <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 2</a>; toy-L (width 48) jumps from 65.5% to 99.5%; and toy-XL (width 64) goes from 80% to 100%. The gain also grows with the number of steps, as in the paper’s Table 3: for toy-L it is +3 points at 1 step and +34 at 4 steps.</p>
+  <p>The same happens over training. In <a href="#ch-toyplay">the training curves</a>, toy-XL solved 4-step questions with worked exemplars well before it could answer them in one pass: after 48,000 pages, 68% against 15% (40 questions each). With more training, answering in one pass caught up to 80%. In the toys, chain of thought pays off first, and most, where the model is not yet strong enough to answer in one jump.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>One toy result goes the other way. On questions with 5 or 6 steps, longer than any exemplar or training page, chain of thought <em>loses</em>: toy-XL drops from 69% to 53.5% at 5 steps and from 47% to 2% at 6. The paper found the opposite for PaLM on its symbolic tasks <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §5</a>. <a href="#ch-toyerr">Chapter 40</a> shows why.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toys are about a million times smaller than LaMDA 137B and read only Step World. A toy result shows that a mechanism can work, not that it is why PaLM improves.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy re-run, what is the same for the two prompts?", "o": ["The model, the questions and the decoding; only the exemplars differ", "The training pages", "Nothing"], "a": 0, "e": "As in the paper, only the prompt changes.", "h": "First paragraph."},
+    {"q": "What do the toy steps 5 and 6 test?", "o": ["Questions longer than any exemplar or training page", "Questions from another world", "Bigger numbers"], "a": 0, "e": "Exemplars and pages have at most 4 steps.", "h": "The chart's x-axis."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyerr" data-title="Reading the toy’s wrong chains" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Toy re-run</div>
+    <h2 class="title">Reading the toy’s wrong chains</h2>
+    <p class="lede">A program sorts every wrong chain of the main toy into the paper’s error categories, and an external calculator fixes the slips it can.</p>
+  </header>
+  <p>The authors read wrong chains by hand <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. D</a>. In Step World every line of a chain can be checked by a program, so the book sorts all of them. A chain is a <em>calculator error only</em> if every line copies the right value and operation but some result is wrong; <em>symbol mapping</em> if a line uses the wrong value or operation but every sum it writes is right; <em>one step missing</em> if exactly one line is absent; everything else is <em>other</em>.</p>
+  <div class="widget" data-widget="toyErrors"></div>
+  <p>Toy-XL wrote no wrong chain at all on 4-step questions (400 of 400 right), so its errors live on longer questions. At 5 steps, 181 of its 188 wrong chains have exactly one step missing; at 6 steps, 384 of 386. The toy learned the steps perfectly, and also learned from its pages that a chain is never longer than 4 lines, so it stops early and reports the value it has reached. Unlike LaMDA’s errors <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. D.2</a>, these are not slips in a step but a habit copied from the training data.</p>
+  <div class="widget" data-widget="calcLab"></div>
+  <p>For the main toy the calculator changes nothing: every line it writes is already correct, and the calculator cannot add a missing line. In the paper the calculator mattered because large models still slip on arithmetic inside an otherwise correct chain <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 1</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which toy error can the calculator fix?", "o": ["A wrong result in a line “v op = w” whose v and op are right", "A copied wrong value", "A missing step"], "a": 0, "e": "The calculator only recomputes w from v and op, as in App. B.", "h": "Read the calculator widget’s note."},
+    {"q": "Why can the book check every toy chain, while the authors read 50 by hand?", "o": ["In Step World every line has one right form, so a program can check it", "The toys write fewer chains", "The paper had no time"], "a": 0, "e": "Natural-language chains have many right forms.", "h": "First paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-faith" data-title="Does the answer follow the chain?" data-part="Part V · Results">
+  <header>
+    <div class="kicker">Toy re-run</div>
+    <h2 class="title">Does the answer follow the chain?</h2>
+    <p class="lede">The paper warns that a chain may not be the model’s real reasoning. With a toy you can test it: write a wrong step into the chain and see where the answer goes.</p>
+  </header>
+  <p>“Although chain of thought emulates the thought processes of human reasoners, this does not answer whether the neural network is actually ‘reasoning’” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §6</a>. One part of that question can be tested on a toy: if the toy really uses the lines it writes, then a wrong line should carry through to a wrong final answer. If it ignores them and computes the answer some other way, the answer should stay right.</p>
+  <div class="widget" data-widget="faithLab"></div>
+  <p>Offline, in 200 questions with a planted wrong first result, toy-XL’s final answer followed the planted chain every time (200 of 200), and never recovered the true answer. For this toy, the written chain is not decoration: the answer is computed from it.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>This is a toy test with a planted error. Later work studied the same question on large models; see <a href="#ch-after">Chapter 46</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "If the toy’s answer follows a planted wrong first step, what does that suggest?", "o": ["The toy really uses the chain it writes", "The toy ignores the chain", "The toy memorised the answer"], "a": 0, "e": "The written lines carry the computation.", "h": "Second paragraph."},
+    {"q": "In the offline test, how often did toy-XL’s answer follow a planted wrong first step?", "o": ["200 of 200 times", "About half the time", "Never"], "a": 0, "e": "The answer was always computed from the written chain.", "h": "The paragraph under the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-emergent" data-title="Why only big models?" data-part="Part VI · Discussion">
+  <header>
+    <div class="kicker">Emergence</div>
+    <h2 class="title">Why only big models?</h2>
+    <p class="lede">Chain of thought helps only beyond about 100 billion parameters. The paper offers clues, not an answer.</p>
+  </header>
+  <p>“Chain-of-thought reasoning is emergent in the sense that its success cannot be predicted only by extrapolating the performance of small scale models, as chain of thought actually hurts performance for most models smaller than 10B parameters” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.1</a>. The word <strong>emergent</strong> comes from a companion paper by the same first author (Wei et al., 2022b, “Emergent abilities of large language models”).</p>
+  <p>Why? The paper’s error analysis (<a href="#ch-why">Chapter 32</a>) found that scaling PaLM from 62B to 540B fixed many semantic-understanding and one-step-missing errors. It also lists three things small models fail at <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.1</a>: even simple symbol mapping (copying the right numbers into the right steps); simple arithmetic; and producing a parsable final answer at all, “due to either repetitions or logic that never arrived at a final answer”. Its summary: success at scale “likely involves a variety of emergent abilities (semantic understanding, symbol mapping, staying on topic, arithmetic ability, faithfulness, etc)”.</p>
+  <div class="widget" data-widget="emergenceLab"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Scale here is mixed up with other things. “Model scale is often conflated with other factors, such as amount of training compute” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.1</a>. Different families were also trained on different data. The size axis in Figure 4 is a rough label, not a controlled variable.</p></div>
+  <div class="widget" data-widget="toyNocot"></div>
+  <p>The control toy has the same size as toy-XL and read the same number of pages, but its pages held only answers, equations and dots, never a worked step. Answering in one pass it became the best toy of all: 94% on 4-step questions, against toy-XL’s 80%, since all its training went into that skill. Shown eight worked exemplars, it scores 16%: it cannot continue a pattern it never learned to write. In the toys, a chain-of-thought prompt does not create reasoning; it calls up a way of writing that pre-training already put there. The paper cannot run this control on PaLM, whose training data surely contained worked solutions, but it fits the paper’s own wording: chain-of-thought reasoning “can be readily elicited in sufficiently large off-the-shelf language models” <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §2</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Below what size does chain of thought hurt most models, according to App. A.1?", "o": ["10B parameters", "100M", "1 trillion"], "a": 0, "e": "“hurts performance for most models smaller than 10B parameters”.", "h": "First quote."},
+    {"q": "Which is NOT one of the paper’s three observations about small models?", "o": ["They fail at symbol mapping", "They often give no parsable final answer", "They refuse to write chains of thought"], "a": 2, "e": "Small models do write chains, fluent but illogical (§3.2).", "h": "Read the list."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="What the paper does not show" data-part="Part VI · Discussion">
+  <header>
+    <div class="kicker">Limitations</div>
+    <h2 class="title">What the paper does not show</h2>
+    <p class="lede">Four limits, in the paper’s own words: it is not proof of reasoning, annotation can be costly, chains can be wrong, and big models are expensive.</p>
+  </header>
+  <p>The paper lists four limitations <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §6</a>:</p>
+  <ol><li>Chain of thought imitates human reasoning, but “this does not answer whether the neural network is actually ‘reasoning’”.</li><li>Writing chains for eight exemplars is cheap, but writing them for fine-tuning data “could be prohibitive”, perhaps solvable with synthetic data or zero-shot generalisation.</li><li>“There is no guarantee of correct reasoning paths, which can lead to both correct and incorrect answers.”</li><li>It needs large models, which are “costly to serve in real-world applications”.</li></ol>
+  <p>App. D.1 adds a fifth: for multiple-choice and yes/no questions, a right answer from a wrong chain is much more likely, so the commonsense results say little about whether the chains were right <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. D.1</a>.</p>
+  <div class="widget" data-widget="limitsCheck"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Does the paper claim models truly reason?", "o": ["Yes", "No; it leaves that as an open question", "It proves they do not"], "a": 1, "e": "§6, first limitation.", "h": "First item."},
+    {"q": "Why are right-for-the-wrong-reason answers more common on yes/no tasks?", "o": ["With two possible answers, a wrong chain lands on the right answer half the time by chance", "Yes/no tasks are harder", "The model is not allowed to explain"], "a": 0, "e": "App. D.1.", "h": "How many answers are possible?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-when" data-title="Three conditions for a big gain" data-part="Part VI · Discussion">
+  <header>
+    <div class="kicker">When to use it</div>
+    <h2 class="title">Three conditions for a big gain</h2>
+    <p class="lede">Hard multi-step tasks, a large model, and a flat scaling curve: when all three hold, chain of thought helps most.</p>
+  </header>
+  <p>App. A.3 turns the results into advice <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. A.3</a>. Chain of thought helps most when (1) the task is challenging and needs multi-step reasoning; (2) a large model is used; (3) the scaling curve is relatively flat, meaning that standard prompting improves little with size. GSM8K with PaLM 540B meets all three and shows the largest gain. MAWPS SingleOp, SingleEq and AddSub need one or two steps and PaLM 540B already scores 90% or more on them, so the gains are small.</p>
+  <div class="widget" data-widget="whenAdvisor"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A task needs one step and a large model already scores 95%. Expect …", "o": ["a large gain", "a small or no gain", "a drop to chance"], "a": 1, "e": "Few steps and little headroom (App. A.3).", "h": "Check the three conditions."},
+    {"q": "What does a “flat scaling curve” mean in App. A.3?", "o": ["Standard prompting improves little as the model grows", "The model is small", "Chain of thought gives the same score at every size"], "a": 0, "e": "The third condition: little gain from scale alone.", "h": "Condition (3)."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-related" data-title="Where the idea came from" data-part="Part VI · Discussion">
+  <header>
+    <div class="kicker">Related work</div>
+    <h2 class="title">Where the idea came from</h2>
+    <p class="lede">Natural-language rationales for maths, step-by-step program tracing, and few-shot prompting all came before. The paper joins them.</p>
+  </header>
+  <p>The paper places itself at a meeting point <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §7</a>:</p>
+  <ul><li><strong>Rationales.</strong> Ling et al. (2017) first solved maths word problems by generating natural-language rationales, “a remarkable contrast” to methods using formal languages. Cobbe et al. (2021) built the larger GSM8K and fine-tuned a pre-trained model on its rationales.</li><li><strong>Scratchpads.</strong> Nye et al. (2021) had language models predict the outputs of Python programs by first writing the intermediate results line by line, and found that better than predicting the output directly.</li><li><strong>Prompting.</strong> After few-shot prompting (Brown et al., 2020), work improved the input side of prompts: learned prompts (Lester et al., 2021) and instructions (Wei et al., 2022a; Sanh et al., 2022; Ouyang et al., 2022). This paper changes the output side instead.</li></ul>
+  <div class="widget" data-widget="relatedMap"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does chain-of-thought prompting differ from instruction prompting?", "o": ["It changes the output part of the exemplars (adding reasoning), not the input part", "It uses no exemplars", "It fine-tunes the model"], "a": 0, "e": "§7: “our work takes the orthogonal direction of augmenting the outputs”.", "h": "Last bullet."},
+    {"q": "What did Nye et al. (2021) have language models write before an answer?", "o": ["The intermediate results of a Python program, line by line (a scratchpad)", "A plan in English", "Nothing; they fine-tuned instead"], "a": 0, "e": "§7, the scratchpad work.", "h": "Second bullet."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-after" data-title="From a prompt trick to reasoning models" data-part="Part VI · Discussion">
+  <header>
+    <div class="kicker">What came next</div>
+    <h2 class="title">From a prompt trick to reasoning models</h2>
+    <p class="lede">Within months, chain of thought was sampled, voted on, triggered with one sentence, and turned into search. Later models were trained to think before they answer.</p>
+  </header>
+  <p>Chain-of-thought prompting set off a line of work, several papers of which are later lessons in this collection:</p>
+  <ul><li><strong>Self-consistency</strong> (Wang et al., 2022): sample many chains instead of one greedy chain and take the majority answer. The paper itself mentions it <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.1</a>. <a href="../self_consistency/">Lesson 13</a>.</li><li><strong>Zero-shot chain of thought</strong> (Kojima et al., 2022): no exemplars at all, just append “Let’s think step by step”.</li><li><strong>ReAct</strong> (Yao et al., 2022): interleave reasoning steps with actions such as searches. <a href="../react/">Lesson 15</a>.</li><li><strong>Tree of Thoughts</strong> (Yao et al., 2023): search over several branches of reasoning. <a href="../tree_of_thoughts/">Lesson 16</a>.</li></ul>
+  <p>The external calculator of App. B also points ahead, to models that call tools for the parts they do badly.</p>
+  <div class="widget" data-widget="timeline"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>These follow-ups are outside the paper. Their dates and claims come from those papers, not from this one.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does self-consistency change compared with this paper?", "o": ["It samples many chains and takes the majority answer instead of one greedy chain", "It removes the chains", "It fine-tunes the model"], "a": 0, "e": "§3.1 mentions it as follow-up work.", "h": "First bullet."},
+    {"q": "What does zero-shot chain of thought (Kojima et al., 2022) use instead of worked exemplars?", "o": ["One added sentence: “Let’s think step by step”", "A calculator", "A larger model"], "a": 0, "e": "No exemplars at all.", "h": "Second bullet."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-explorer" data-title="Every toy number in one place" data-part="Part VI · Discussion">
+  <header>
+    <div class="kicker">All toy results</div>
+    <h2 class="title">Every toy number in one place</h2>
+    <p class="lede">One table per stored toy: every prompt style it was tested with, every question length.</p>
+  </header>
+  <p>Every toy experiment in the book comes from one script run on the stored toys, with 200 questions per cell. The table lets you compare any two of them directly.</p>
+  <div class="widget" data-widget="explorer"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Are the toy numbers comparable with the paper's?", "o": ["Yes, they are on the same benchmarks", "No; they are a toy world and toy models, and only the patterns can be compared", "Only for GSM8K"], "a": 1, "e": "All toy numbers are labelled toy.", "h": "First paragraph."},
+    {"q": "Which prompt style was best for toy-XL on 6-step questions?", "o": ["Answer only (47%), because its chains stop one step short", "Chain of thought", "Dots"], "a": 0, "e": "Pick toy-XL in the table; see also the toy error chapter.", "h": "The last column."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-takeaways" data-title="What to remember" data-part="Part VI · Discussion">
+  <header>
+    <div class="kicker">Summary</div>
+    <h2 class="title">What to remember</h2>
+    <p class="lede">Seven sentences that carry the paper.</p>
+  </header>
+  <ol><li>Chain-of-thought prompting adds a few written reasoning steps to each few-shot exemplar; nothing else changes <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §1</a>.</li><li>It works only for large models, roughly 100B parameters and up; smaller ones write fluent nonsense and do worse <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.2</a>.</li><li>The gain is largest for hard, multi-step problems with flat scaling curves: PaLM 540B on GSM8K, 17.9% → 56.9% <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper Table 2</a>.</li><li>Equations alone, extra tokens alone, or the chain after the answer do not reproduce it <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.3</a>.</li><li>Different writers, styles and exemplar sets all work, though by different amounts <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §3.4</a>.</li><li>It helps on commonsense and symbolic tasks too, and lets large models follow longer chains than they were shown <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §4</a> <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper §5</a>.</li><li>A correct chain is likely but not guaranteed for maths; for yes/no tasks it says little <a class="cite" href="https://arxiv.org/pdf/2201.11903v6">Paper App. D.1</a>.</li></ol>
+  <div class="widget" data-widget="recap"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which single change defines chain-of-thought prompting?", "o": ["Adding reasoning steps before the answer in the few-shot exemplars", "Training on reasoning data", "Using a calculator"], "a": 0, "e": "Item 1.", "h": "The first sentence."},
+    {"q": "Which model and benchmark show the headline jump 17.9 → 56.9?", "o": ["GPT-3 175B on SVAMP", "PaLM 540B on GSM8K", "LaMDA 137B on MAWPS"], "a": 1, "e": "Table 2.", "h": "Item 3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Equation cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Equation cheat sheet</h2>
+    <p class="lede">The few formulas the book uses, in one place. The paper itself prints no equations; these are the standard definitions behind its numbers, plus the book’s own counts.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ Language model and decoding</div>
+    <p><b>Softmax</b>: \(p_k = e^{z_k} / \sum_{j} e^{z_j}\). <b>Loss</b>: \(\mathcal L = -\frac{1}{n-1}\sum_{i} \log P(t_{i+1} \mid t_{\le i})\). <b>Chain rule</b>: \(P(t_{k+1..n} \mid t_{\le k}) = \prod_{i \ge k} P(t_{i+1} \mid t_{\le i})\).</p>
+    <p><b>Greedy decoding</b> (§3.1): at every step write \(\arg\max_k p_k\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ The network (lesson 10’s GPT, used unchanged)</div>
+    <p><b>Attention</b>: \(\mathrm{softmax}(QK^\top/\sqrt{d_\text{head}} + M)\,V\), \(M = -\infty\) above the diagonal. <b>Block</b>: \(x \leftarrow x + \mathrm{Attn}(\mathrm{LN}(x))\), \(x \leftarrow x + \mathrm{MLP}(\mathrm{LN}(x))\), \(\mathrm{MLP}(u) = \mathrm{GELU}(uW_1 + b_1)W_2 + b_2\).</p>
+    <p><b>Weights</b>: \(L(12H^2 + 13H) + (V + P)H + 2H\); the toys have \(V = 50\), \(P = 256\). <b>Work per token</b> ≈ \(2N\) multiply-adds with \(N \approx 12LH^2\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Scores and counts (our own)</div>
+    <p><b>Solve rate</b>: right final answers ÷ questions. <b>Standard error</b> of a solve rate \(p\) on \(N\) questions: \(\sqrt{p(1-p)/N}\).</p>
+    <p><b>Toy answer lengths</b> for \(k\) steps: direct “so N .” = 3 tokens; writer A chain \(5k + 3\); writer B \(4k + 3\); writer C \(2k + 3\); equation only \(k + 4\); dots \(5k + 3\).</p>
+    <p><b>What-if fix</b> (<a href="#ch-why">Chapter 32</a>): new rate \(= p + (1-p)\,f\), where \(f\) is the share of errors fixed.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Activation function; Backpropagation; Batch; Corpus; Cross-entropy; Dimension; Dot product; Embedding; Generalization; Gradient; Gradient descent; Hyperparameter; Learning rate; Logit; Loss; Matrix; Neuron; Parameter; Probability distribution; Softmax; Test set; Token; Vector; Vocabulary">
+    <dt>Ablation</dt><dd>An experiment that removes or replaces one ingredient to see whether it was needed.</dd>
+    <dt>Annotator</dt><dd>A person who writes the chains of thought for the exemplars (A, B and C in the paper are co-authors).</dd>
+    <dt>Attention</dt><dd>A weighted average of value vectors, the weights coming from how well a query matches each key.</dd>
+    <dt>Causal mask</dt><dd>The rule that a position may only attend to itself and earlier positions.</dd>
+    <dt>Chain of thought</dt><dd>“A series of intermediate natural language reasoning steps that lead to the final output” (§1).</dd>
+    <dt>Chain-of-thought prompting</dt><dd>Few-shot prompting whose exemplars show a chain of thought before each answer.</dd>
+    <dt>Emergent ability</dt><dd>An ability that is absent in smaller models and appears in larger ones, so that it cannot be predicted by extrapolating small models.</dd>
+    <dt>Exemplar</dt><dd>A solved example placed in the prompt before the real question.</dd>
+    <dt>External calculator</dt><dd>Re-computing each equation in a generated chain with Python after generation (App. B).</dd>
+    <dt>Fine-tuning</dt><dd>Training a pre-trained model further on one task’s labelled examples. The paper does none.</dd>
+    <dt>Few-shot prompting</dt><dd>Doing a task by putting a few solved examples in the input, with no training.</dd>
+    <dt>Greedy decoding</dt><dd>Writing the single most probable next token at every step.</dd>
+    <dt>Length generalisation</dt><dd>Solving inputs longer (with more steps) than any in the exemplars.</dd>
+    <dt>Out of domain (OOD)</dt><dd>Here: test questions with more steps than the exemplars.</dd>
+    <dt>Pre-training</dt><dd>Training a language model on a large amount of ordinary text to predict the next token.</dd>
+    <dt>Prompt</dt><dd>The text given to a language model to continue.</dd>
+    <dt>Residual connection</dt><dd>Adding a sub-layer’s output back onto its input vector.</dd>
+    <dt>Solve rate</dt><dd>The share of test problems whose final answer is right.</dd>
+    <dt>Standard prompting</dt><dd>Few-shot prompting whose exemplars give the answer directly.</dd>
+    <dt>Step World</dt><dd>This book’s toy world: start numbers 0–19 and steps +n, −n, x2, /2.</dd>
+    <dt>Symbol mapping error</dt><dd>A chain whose reasoning is right but which puts a wrong number from the question into an equation (App. D.2).</dd>
+    <dt>Verifier</dt><dd>A separately trained model that judges candidate solutions (Cobbe et al., 2021).</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-refs" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia, Ed H. Chi, Quoc V. Le, Denny Zhou. <a href="https://arxiv.org/abs/2201.11903v6">Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</a>. NeurIPS 2022; arXiv:2201.11903v6 (10 Jan 2023), licence CC BY 4.0. Section, table, figure and appendix numbers in this book follow v6, which includes the appendices.</li>
+    <li><b>No official code.</b> The paper releases its prompts (Appendix G) and LaMDA 137B outputs as supplementary material, not code. The book cites the public datasets instead: <a href="https://github.com/openai/grade-school-math/tree/3101c7d5072418e28b9008a6636bde82a006892c">openai/grade-school-math</a> at commit 3101c7d (MIT; GSM8K, its answer grader <code>dataset.py</code> and calculator <code>calculator.py</code>), <a href="https://github.com/google/BIG-bench/tree/092b196c1f8f14a54bbc62f24759d43bde46dd3b">google/BIG-bench</a> at commit 092b196 (Apache 2.0; Date and Sports Understanding) and <a href="https://github.com/arkilpatel/SVAMP/tree/78e727689e1c1bebfc4be39c446898e8e10b0518">arkilpatel/SVAMP</a> at commit 78e7276 (MIT).</li>
+    <li><b>In this book:</b> <a href="gpt.js">gpt.js</a> (the toy GPT and its training, copied from lesson 10), <a href="stepworld.js">stepworld.js</a> (Step World: vocabulary, problems, the seven writing styles, prompts and answer parsing), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-results.js">toy-results.js</a> and <a href="toy-weights.js">toy-weights.js</a> (the offline toy experiments and the stored toys).</li>
+    <li><b>Cited by the paper and named in the book:</b> Brown et al. (2020), GPT-3; Cobbe et al. (2021), GSM8K and verifiers; Ling et al. (2017), rationales; Nye et al. (2021), scratchpads; Thoppilan et al. (2022), LaMDA; Chowdhery et al. (2022), PaLM; Tay et al. (2022), UL2; Chen et al. (2021), Codex; Ouyang et al. (2022), InstructGPT; Patel et al. (2021), SVAMP; Miao et al. (2020), ASDiv; Koncel-Kedziorski et al. (2016), MAWPS; Talmor et al. (2019), CSQA; Geva et al. (2021), StrategyQA; Ahn et al. (2022), SayCan; Zhao et al. (2021), prompt order; Wang et al. (2022a), self-consistency; Wei et al. (2022b), emergent abilities.</li>
+    <li><b>Later work in the timeline</b> (not from the paper): Kojima et al. (2022), zero-shot chain of thought; Yao et al. (2022), ReAct; Yao et al. (2023), Tree of Thoughts.</li>
+    <li><b>In this collection:</b> earlier, <a href="../transformer/">The Transformer (8)</a> and <a href="../gpt3/">GPT-3 (10)</a>; later, <a href="../self_consistency/">Self-Consistency (13)</a>, <a href="../react/">ReAct (15)</a> and <a href="../tree_of_thoughts/">Tree of Thoughts (16)</a>.</li>
+  </ul>
+  <p class="small">Figures: Figures 2, 4, 5, 6, 7, 8 and 9 are redrawn as interactive charts from the paper’s tables and figure labels; Figures 1 and 3 are quoted in part as text. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">Chain-of-Thought Interactive Web Book, lesson 12 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Wei et al. (NeurIPS 2022), not an official publication of the authors or of Google; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, toy world, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/lib/nn.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="gpt.js"></script>
+<script src="stepworld.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="common.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-model.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
