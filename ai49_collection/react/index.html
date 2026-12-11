@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReAct · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “ReAct: Synergizing Reasoning and Acting in Language Models” (Yao et al., ICLR 2023) from absolute zero: prompting, agents and tools, chain-of-thought, every experiment of the paper, the authors’ own released runs, and tiny language models that think, search and answer in the page.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #2f7d5b; --accent-soft: #e3f2ea; --accent-ink: #1d5640; }
+  :root[data-theme="dark"] { --accent: #7fd1a8; --accent-soft: #1b2f26; --accent-ink: #d6f5e4; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #7fd1a8; --accent-soft: #1b2f26; --accent-ink: #d6f5e4; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .traj { font:12.5px/1.75 var(--font-mono); white-space:pre-wrap; overflow-wrap:anywhere; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:6px 0; max-height:420px; overflow:auto; }
+  .traj .tT { color: var(--accent-ink); } .traj .tA { color: #2b6cb0; font-weight:600; } .traj .tO { color: var(--muted); } .traj .tQ { font-weight:700; } .traj .tE { background: var(--accent-soft); }
+  :root[data-theme="dark"] .traj .tA { color:#8ab8f0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .traj .tA { color:#8ab8f0; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body data-store="ai49:react:" data-lesson="react" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">RA</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 15</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>ReAct,<br><em>from zero.</em></h1>
+  <p class="sub">A language model that answers from memory can be fluent and wrong: it fills gaps with facts that sound right. A model that can search may fetch the right page and still fail to use it. In 2022 a team from Princeton and Google gave one model both habits: write a thought, take an action (search, look something up, click), read what comes back, think again. They called it ReAct, for reason and act. On Wikipedia questions it made up facts far less often than chain-of-thought; in a text game and a simulated online shop it beat agents trained on thousands of examples, from one or two worked examples in the prompt. This book starts from “what is a prompt?”, builds the loop, the tools and the scoring piece by piece, walks through every experiment with its exact numbers, opens the authors’ own released runs, and trains tiny language models that think, search and answer in front of you.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2210.03629">Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan and Yuan Cao, “ReAct: Synergizing Reasoning and Acting in Language Models”, ICLR 2023 (arXiv:2210.03629v3)</a>, licence CC BY 4.0; the figures shown are the paper’s own, reused under that licence. Code, prompts and released runs: <a href="https://github.com/ysymyth/ReAct/tree/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9">ysymyth/ReAct</a> (MIT). This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2210.03629">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">35 short chapters, 5 parts, and 33 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 15 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own. <a href="../gpt3/">GPT-3 (lesson 10)</a> explains language models and few-shot prompting in depth, <a href="../chain_of_thought/">Chain-of-Thought (lesson 12)</a> the “reason only” half of this paper, and <a href="../self_consistency/">Self-Consistency (lesson 13)</a> the voting it combines with.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–7. Prompts and worked examples, agents and environments, the thought as an action that changes nothing outside, the loop that runs the model, the Wikipedia tool, and how answers are scored.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 8–12. How the paper builds its baselines by deleting parts of one trajectory, the kinds of thought, combining ReAct with self-consistency, finetuning, and the two decision-making tasks.</span></div>
+    <div class="card"><b>Part III · Atlas, the toy</b><span>Chapters 13–24. Tiny language models trained to answer questions about an invented encyclopedia in four styles, run live: memory against search, made-up facts, facts that change, whether thoughts help, failure modes, combinations, and editing a thought mid-run.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 25–31. Every result with its exact numbers: HotpotQA and Fever, success and failure modes, finetuning, ALFWorld, WebShop, GPT-3, and the 1,000 released runs, opened and counted.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 32–35. Limits and risks, what came next, and a one-page summary.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. The paper has one formal set-up (§2: an agent, its context, its policy); the other formulas are standard definitions (probability, voting, exact match) or the book’s own, and say so.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a> link to it.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The authors released their GPT-3 prompting code, every prompt, and the printed outputs of two complete runs. These boxes cite it by file and line, at commit 6bdb3a1. The book’s own files are <a href="gpt.js">gpt.js</a> (the toy model), <a href="atlas.js">atlas.js</a> (the toy world and its tools) and <a href="common.js">common.js</a> (running a stored toy inside the loop).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy models</div><p>What is <b>exact</b>: every number about the paper’s models, from the paper; the real prompts; and the authors’ released runs, which the book parses and counts. What is a <b>toy</b>: Atlas, an invented encyclopedia written with 62 tokens, and the small GPT-style models (lesson 10’s gpt.js) trained on it offline by a numpy copy; they have 27,488 to 229,920 parameters. The toys show <em>mechanisms</em> the paper describes, not its numbers; every toy number is marked “toy”.</p></div>
+</section>
+
+<section class="chapter" id="ch-idea" data-title="Think, look it up, think again" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · The idea</div>
+    <h2 class="title">Think, look it up, think again</h2>
+    <p class="lede">Answering from memory makes things up. Searching without thinking gets lost. ReAct interleaves the two, one line at a time.</p>
+  </header>
+  <p>Ask a person a question they half know: “In which country was the inventor of the zip fastener born?” Some will answer at once from memory, and some of those will be wrong with full confidence. Others will open a search engine, type the question, and drown in results. Most careful people do something in between. They think (“I need to find who invented it, then where they were born”), they search, they read, they think again (“the page says Whitcomb Judson, but that was an early version; the modern one is Gideon Sundback”), and they search again. The thinking tells them what to look up; the looking up gives the thinking something true to work with.</p>
+  <p>That interleaving is the whole idea of this paper. A large language model is prompted to write, step after step, a <b>thought</b> (free text about the situation), an <b>action</b> (a command for a tool, such as <code>Search[Front Row]</code>) and then to read the <b>observation</b> the tool sends back. The authors call it <b>ReAct</b>, for <i>reason</i> + <i>act</i> <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §1</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“ReAct prompts LLMs to generate both verbal reasoning traces and actions pertaining to a task in an interleaved manner, which allows the model to perform dynamic reasoning to create, maintain, and adjust high-level plans for acting (reason to act), while also interact with the external environments (e.g. Wikipedia) to incorporate additional information into reasoning (act to reason).” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §1</a></p></div>
+  <p>Figure 1 of the paper puts four ways of answering side by side on one question. <b>Standard</b> prompting answers in one go (“iPod”, wrong). <b>Chain-of-thought</b> reasons first, but from memory, and invents a fact along the way. <b>Act-only</b> searches but never reasons, and ends with a meaningless answer. <b>ReAct</b> searches, notices a search failed, reformulates, and reaches the right answer.</p>
+  <figure><img src="img/fig1.jpg" alt="Figure 1 of the paper: a HotpotQA question solved by Standard, CoT, Act-only and ReAct prompting, and an ALFWorld game solved by Act-only and ReAct." loading="lazy" style="width:100%"><figcaption>Figure 1 of the paper (CC BY 4.0). Top: four prompting methods on one HotpotQA question. Bottom: Act-only and ReAct in the ALFWorld text game. Red highlights mark errors; green marks the steps that lead to success.</figcaption></figure>
+  <p>The widget below does the same with a model you can watch: a tiny language model trained in this book on an invented encyclopedia (Part III explains everything). Pick a person, including people the model never read about, and run all four styles.</p>
+  <div class="widget" data-widget="fourWays"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Reasoning alone is a closed room: the model can only rearrange what it already believes, so a wrong belief turns into a confident wrong answer. Acting alone is an open door with no plan: the model can fetch pages, but nothing in its output says which page it needs next or what the page meant. Interleaving gives each half what it lacks.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does ReAct ask the model to write at each step?", "o": ["Only the final answer", "A thought, then an action for a tool; the tool’s reply (the observation) is added before the next step", "A list of search queries, all at once"], "a": 1, "e": "Thought, action, observation, repeated: reasoning decides what to do next, and the observation feeds the next thought.", "h": "The name is reason + act, interleaved."},
+    {"q": "In Figure 1 (1b), why does chain-of-thought get the Apple Remote question wrong?", "o": ["It searched the wrong page", "It states a false fact from memory and builds on it", "It ran out of steps"], "a": 1, "e": "Chain-of-thought has no access to the outside world, so a wrong belief (the Apple Remote was designed for Apple TV) goes unchecked.", "h": "CoT is “reason only”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-prompt" data-title="A prompt is the start of a page" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Prompts</div>
+    <h2 class="title">A prompt is the start of a page</h2>
+    <p class="lede">A language model only ever continues text. Worked examples at the top of the page tell it what kind of continuation you want.</p>
+  </header>
+  <p>A language model reads a piece of text and gives, for every possible next <b>token</b> (a word or a piece of a word), a probability. Write the most likely token, add it to the text, and repeat: that is all text generation is. <a href="../gpt3/">GPT-3 (lesson 10)</a> builds this from scratch.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Writing the text \(x_1, x_2, \dots, x_n\) one token at a time, the model gives each next token a probability given everything before it:</p>
+  \[ P(x_1, \dots, x_n) = \prod_{t=1}^{n} P(x_t \mid x_1, \dots, x_{t-1}) \]
+  <p>\(\prod\) means “multiply together”. <b>Greedy decoding</b>, which this paper uses for ReAct, writes at every step the single most likely token, \(x_t = \arg\max_x P(x \mid x_{\lt t})\); <b>sampling at temperature</b> \(T\) picks a token at random with probability proportional to \(P^{1/T}\).</p>
+  </div>
+  <p>So how do you ask a model that only continues text to answer questions in a particular way? You write the beginning of a page on which that way of answering is already happening: an instruction, then a few <b>exemplars</b> (solved examples), then your question with the answer left blank. The model continues the pattern. This is <b>few-shot prompting</b>, and it is all the paper uses for its main results: no training, a frozen model (PaLM-540B), and a handful of solved examples written by hand <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §2</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“For HotpotQA and Fever, we randomly select 6 and 3 cases from the training set and manually compose ReAct-format trajectories to use as few-shot exemplars in the prompts.” A footnote adds: “We find more examples do not improve performance.” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a></p></div>
+  <p>Below are the actual prompts, as released with the paper’s code. Choose a task and a method and see exactly what the model is given; the counts are computed on the text.</p>
+  <div class="widget" data-widget="promptBuild"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The prompts live in <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/prompts/prompts_naive.json">prompts/prompts_naive.json</a> (HotpotQA: keys <code>webqa_simple6</code>, <code>cotqa_simple6</code>, <code>webact_simple6</code>, <code>webthink_simple6</code>) and <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/prompts/fever.json">prompts/fever.json</a> (Fever, three exemplars each). The ReAct instruction is written in <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/hotpotqa.ipynb">hotpotqa.ipynb</a>, in the cell that defines <code>webthink</code>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The prompts are long. The HotpotQA ReAct prompt above is several thousand characters, and the model’s own trajectory is appended to it at every step. This is one reason the paper keeps to six exemplars and why its conclusion says complex tasks “require more demonstrations to learn well, which unfortunately can easily go beyond the input length limit of in-context learning” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §6</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does few-shot prompting change in the model?", "o": ["Its weights, by a few training steps", "Nothing: it only changes the text the model continues", "Its vocabulary"], "a": 1, "e": "The model is frozen; the exemplars at the top of the page steer what continuation is likely.", "h": "The paper’s main results use a frozen PaLM-540B."},
+    {"q": "How many hand-written exemplars does the HotpotQA ReAct prompt use?", "o": ["3", "6", "21"], "a": 1, "e": "Six for HotpotQA and three for Fever (§3.2).", "h": "The prompt key is webthink_simple6."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-agent" data-title="An agent, an environment and a context" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Agents</div>
+    <h2 class="title">An agent, an environment and a context</h2>
+    <p class="lede">The paper’s one formal set-up: at each step the agent sees everything so far and picks the next action.</p>
+  </header>
+  <p>The paper frames ReAct in the vocabulary of decision making. An <b>agent</b> acts in an <b>environment</b>. After each action the environment returns an <b>observation</b>. In the paper’s tasks the environment is a Wikipedia tool, a text-based game, or a simulated shopping website; the agent is a language model.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>At step \(t\) the agent receives an observation \(o_t \in \mathcal O\) (the set of all possible observations) and takes an action \(a_t \in \mathcal A\) (the set of allowed actions) following a <b>policy</b> \(\pi(a_t \mid c_t)\), a probability for each possible action given the <b>context</b></p>
+  \[ c_t = (o_1, a_1, \dots, o_{t-1}, a_{t-1}, o_t), \]
+  <p>everything seen and done so far <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §2</a>. For a language model the policy is the text continuation itself: the context is written into the prompt, and the probability of an action is the probability of its tokens.</p>
+  </div>
+  <p>The paper names the difficulty precisely: “Learning a policy is challenging when the mapping \(c_t \mapsto a_t\) is highly implicit and requires extensive computation” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §2</a>. In Figure 1 (1c) the Act-only agent has everything it needs in its context after three searches, but going from that context straight to the right final action requires reasoning that the model does not do inside a single action.</p>
+  <p>Step through one of the paper’s own exemplar trajectories and watch the context grow. Each piece is labelled by who wrote it.</p>
+  <div class="widget" data-widget="ctxGrow"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the paper’s notation, what is the context \\(c_t\\)?", "o": ["The last observation only", "Every observation and action so far, up to the current observation", "The question only"], "a": 1, "e": "\\(c_t = (o_1, a_1, \\dots, a_{t-1}, o_t)\\): the whole history.", "h": "Look at the formula in the math box."},
+    {"q": "Which part of a ReAct trajectory is written by the environment, not the model?", "o": ["The thoughts", "The actions", "The observations"], "a": 2, "e": "Thoughts and actions are generated by the model; observations come back from the tool.", "h": "Observation = what the world says back."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-thought" data-title="A thought is an action that changes nothing outside" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Thoughts</div>
+    <h2 class="title">A thought is an action that changes nothing outside</h2>
+    <p class="lede">ReAct adds language itself to the list of things the agent may do. A thought moves no object and calls no tool; it only adds to the context.</p>
+  </header>
+  <p>Here is the paper’s idea in one line of math.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>ReAct enlarges the action space to</p>
+  \[ \hat{\mathcal A} = \mathcal A \cup \mathcal L, \]
+  <p>where \(\mathcal L\) is the space of language (any text) and \(\cup\) means “together with”. An action \(\hat a_t \in \mathcal L\) is a <b>thought</b>. It “does not affect the external environment, thus leading to no observation feedback”; it only updates the context, \(c_{t+1} = (c_t, \hat a_t)\) <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §2</a>.</p>
+  </div>
+  <p>Why would writing text that changes nothing help? Because the next action is chosen from the context, and a thought puts into the context something that was not there in a usable form: a plan (“I need to search X, then find Y”), a fact pulled out of a long observation (“X was started in 1844”), a comparison (“1844 < 1989”), a correction (“Front Row is not found; search Front Row (software)”). The paper lists these kinds of thoughts <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §2</a> and <a href="#ch-kinds">Chapter 9</a> counts them in the real prompts.</p>
+  <p>The cost is that \(\mathcal L\) is unlimited: “learning in this augmented action space is difficult and requires strong language priors” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §2</a>. That is why the paper relies on a very large pretrained model.</p>
+  <p>Try it in the book’s toy world. Searches change what the tool is looking at; a thought changes nothing in the world, only the transcript.</p>
+  <div class="widget" data-widget="thoughtWorld"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The released code even handles a thought as an action: in <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/wikienv.py#L153-L154">wikienv.py</a>, an action <code>think[…]</code> returns the fixed observation “Nice thought.”; in the WebShop notebook a <code>think[…]</code> action gets “OK.”. In the HotpotQA and Fever prompts thoughts are separate lines (“Thought 1: …”) and are never sent to the tool.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the environment return after a thought?", "o": ["The next sentence of the current page", "Nothing new (no observation); at most a fixed acknowledgement like “OK.”", "A new question"], "a": 1, "e": "A thought does not affect the environment; it only extends the context (§2).", "h": "\\(\\hat a_t \\in \\mathcal L\\) leads to no observation feedback."},
+    {"q": "Why can a thought still change what the agent does next?", "o": ["Because it changes the environment", "Because the next action is generated from the context, and the thought is now part of it", "Because thoughts are executed as code"], "a": 1, "e": "The policy depends on \\(c_{t+1} = (c_t, \\hat a_t)\\).", "h": "Think about what the next step reads."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-loop" data-title="The program around the model" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · The loop</div>
+    <h2 class="title">The program around the model</h2>
+    <p class="lede">A short loop turns a text generator into an agent: generate until the action ends, run the tool, paste its answer back, repeat.</p>
+  </header>
+  <p>A language model cannot press buttons. The released code wraps it in a loop. At step \(i\), the program sends the whole prompt plus “Thought \(i\):” to the model and asks it to stop writing as soon as it would write “Observation \(i\):”. The model returns a thought and an action. The program runs the action against the Wikipedia tool, appends “Observation \(i\): …” with the tool’s reply, and goes round again, for at most seven steps on HotpotQA.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/hotpotqa.ipynb">hotpotqa.ipynb</a>, function <code>webthink</code>: <code>for i in range(1, 8)</code> (at most 7 steps), <code>llm(prompt + f"Thought {i}:", stop=[f"\nObservation {i}:"])</code>, then the text is split at <code>"\nAction {i}: "</code>. If the split fails, the code prints “ohh...”, keeps the first line as the thought and asks the model once more for just the action. Without a finish, the episode ends with <code>finish[]</code> (an empty answer). The model is <code>text-davinci-002</code> at temperature 0 with at most 100 new tokens per call.</p></div>
+  <p>The toy in this book runs the same loop. Run it and watch which tokens the model writes and which the environment pastes in; the tally below counts them.</p>
+  <div class="widget" data-widget="loopTrace"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Everything that makes ReAct an agent lives in this loop, outside the model: the stop sequence, the parser, the tool, the step limit. The model itself only ever predicts the next token of a page that keeps growing.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does the program know when the model has finished an action?", "o": ["The model raises a flag", "Generation is stopped at the text “Observation i:”, which the model would write next", "The program waits a fixed time"], "a": 1, "e": "The stop sequence cuts the model off where the environment should speak.", "h": "Look at the stop argument."},
+    {"q": "What happens on HotpotQA if the model has not called Finish after 7 steps?", "o": ["It gets unlimited extra steps", "The episode ends with an empty answer (and, in the combined method, falls back to CoT-SC)", "The question is skipped and not counted"], "a": 1, "e": "The loop runs at most 7 times, then calls finish[] (§3.2 uses this as the signal to back off to CoT-SC).", "h": "range(1, 8)."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-wiki" data-title="A deliberately weak Wikipedia" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · The tool</div>
+    <h2 class="title">A deliberately weak Wikipedia</h2>
+    <p class="lede">Three actions: search a page by exact name, look up the next sentence with a keyword, finish with an answer.</p>
+  </header>
+  <p>The paper does not give the model a modern search engine. It builds a small Wikipedia API with three actions <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.1</a>:</p>
+  <ul><li><b>search[entity]</b>: returns the first sentences of the page with that exact title, or, if there is no such page, “Could not find … Similar: […]” with five suggested titles;</li><li><b>lookup[string]</b>: returns the next sentence of the current page that contains the string, like Ctrl+F in a browser;</li><li><b>finish[answer]</b>: ends the task with that answer.</li></ul>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We note that this action space mostly can only retrieve a small part of a passage based on exact passage name, which is significantly weaker than state-of-the-art lexical or neural retrievers. The purpose is to simulate how humans would interact with Wikipedia, and force models to retrieve via explicit reasoning in language.” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.1</a></p></div>
+  <p>The widget is a line-by-line JavaScript copy of the tool’s two text functions. Paste any text as the “page”, then search (first five sentences) and look up keywords. Note how sentences are found: the page is split at every “. ”, so an abbreviation such as “U.S. president” ends a “sentence” early.</p>
+  <div class="widget" data-widget="wikiTwin"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/wikienv.py#L77-L87">wikienv.py, get_page_obs</a>: split into paragraphs at line breaks, split each paragraph at <code>'. '</code>, return the first 5 sentences joined. <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/wikienv.py#L59-L75">construct_lookup_list</a>: all sentences containing the keyword, case-insensitive; <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/wikienv.py#L137-L147">step</a> answers a lookup with “(Result i / n) sentence”, then “No more results.” A search for a page that does not exist returns “Could not find X. Similar: […]”; a disambiguation page (“may refer to:”) triggers one more search with the name in brackets.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Two small mismatches between the paper and the released code, worth knowing when you read the results. The paper says search returns “the first 5 sentences” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.1</a>, and the code does; but the instruction inside the prompt tells the model it “returns the first paragraph”. And the released Fever runs show the scraped page text sometimes begins with Wikipedia’s own interface line, “Pages for logged out editors learn more.” (counted in <a href="#ch-realfever">Chapter 28</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does lookup[keyword] return the second time it is called with the same keyword?", "o": ["The same sentence again", "The next sentence containing the keyword (or “No more results.”)", "The first five sentences of the page"], "a": 1, "e": "Lookup keeps a counter per keyword, like pressing Ctrl+F again.", "h": "“(Result 2 / n)”."},
+    {"q": "Why did the authors use such a weak search tool?", "o": ["It was the only one available", "To make the model retrieve through explicit reasoning, the way a person browses Wikipedia", "To make the task impossible"], "a": 1, "e": "§3.1: the purpose is to simulate human browsing and “force models to retrieve via explicit reasoning in language”.", "h": "Read the quoted box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-score" data-title="Exact match and accuracy" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Scoring</div>
+    <h2 class="title">Exact match and accuracy</h2>
+    <p class="lede">A HotpotQA answer counts only if it matches the label after light clean-up. A Fever answer is one of three labels.</p>
+  </header>
+  <p><b>HotpotQA</b> is a question-answering dataset whose questions need two or more Wikipedia articles (“multi-hop”). <b>Fever</b> is a fact-verification dataset: each claim is labelled SUPPORTS, REFUTES or NOT ENOUGH INFO depending on whether a Wikipedia passage verifies it <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.1</a>. In this paper the model gets only the question or claim, no passages: it must use its own memory or the tool.</p>
+  <p>HotpotQA is scored by <b>exact match (EM)</b>: the answer is cleaned (lower case, punctuation removed, the articles “a”, “an”, “the” removed, spaces collapsed) and must then equal the cleaned label exactly. Fever is scored by accuracy: the cleaned label must be the right one of the three.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With \(N(\cdot)\) the clean-up, for a prediction \(y\) and label \(a\):</p>
+  \[ \text{EM}(y, a) = \begin{cases} 1 & \text{if } N(y) = N(a) \\ 0 & \text{otherwise} \end{cases} \]
+  <p>The score of a method is the mean EM over the test questions, written as a percentage. The code also computes an F1 score (word overlap: precision and recall of shared words, combined by their harmonic mean \(2PR/(P+R)\)), but the paper reports EM.</p>
+  </div>
+  <div class="widget" data-widget="emTwin"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/wrappers.py#L42-L56">wrappers.py, normalize_answer</a> (the standard SQuAD clean-up) and <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/wrappers.py#L58-L79">f1_score</a>. The reward is <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/wrappers.py#L109-L115">get_reward</a>: 1 if the cleaned answer equals the cleaned label. The paper’s runs use 500 random dev questions per task (README; the notebooks shuffle the dev indices with seed 233 and take the first 500).</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Exact match is strict. “Director, screenwriter, actor” and “director, screenwriter and actor” are different answers. The paper’s error analysis finds that 29% of ReAct’s and 28% of CoT’s failures were right predictions that “did not match the label precisely” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a> (<a href="#ch-modes">Chapter 26</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Is “The Saimaa Gesture” an exact match for the label “Saimaa Gesture”?", "o": ["Yes: “the” is removed by the clean-up", "No: the strings differ", "Only with F1"], "a": 0, "e": "Normalisation drops the articles a, an and the, so both become “saimaa gesture”.", "h": "Articles are removed."},
+    {"q": "Does a Fever answer need an exact label?", "o": ["Yes: SUPPORTS, REFUTES or NOT ENOUGH INFO, compared after clean-up", "No: any sentence that means the same counts", "Fever is scored by F1"], "a": 0, "e": "The Fever reward checks the cleaned label for equality.", "h": "Look at FeverWrapper.get_reward."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ablate" data-title="Four methods from one trajectory" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Baselines</div>
+    <h2 class="title">Four methods from one trajectory</h2>
+    <p class="lede">The paper writes ReAct trajectories by hand, then builds every baseline by deleting parts of them. Only the format changes; the examples stay the same.</p>
+  </header>
+  <p>A fair comparison needs the same solved examples in every prompt, so that only the method differs. The paper gets this by <b>ablation</b> (removing parts and seeing what is lost): it writes each exemplar once in ReAct format and derives the others from it <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a>.</p>
+  <ul><li><b>Standard</b>: remove all thoughts, actions and observations; keep the question and the answer.</li><li><b>CoT</b> (chain-of-thought, reason only): remove actions and observations; keep reasoning.</li><li><b>Act</b> (act only): remove the thoughts; keep actions and observations. This “loosely resembl[es] how WebGPT … interacts with the Internet” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a>.</li><li><b>ReAct</b>: everything.</li></ul>
+  <p>The widget deletes the lines itself and compares the result with the prompt file the authors released for that method.</p>
+  <div class="widget" data-widget="ablate"></div>
+  <p>The check finds that the released Act prompts (all nine exemplars, HotpotQA and Fever) are exactly the ReAct prompts with their “Thought” lines deleted. The Standard prompts are the question plus the Finish answer, apart from two cosmetic details the widget points out (a capitalised “Yes” and a missing space after “Answer:”). The CoT prompt is different in kind: it is not the ReAct thoughts pasted together, but a shorter rewrite that starts with “Let’s think step by step.” and ends with “so the answer is …”, in the style of <a href="../chain_of_thought/">chain-of-thought prompting</a>.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Ablating one trajectory keeps everything else equal: same questions, same facts, same final answers. If Act does worse than ReAct, the missing thoughts are the only possible reason.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How is the Act prompt built?", "o": ["Written from scratch with different questions", "The ReAct exemplars with their thoughts removed", "The CoT exemplars with searches added"], "a": 1, "e": "Same exemplars, thoughts deleted: the released file matches line for line.", "h": "Act = act only."},
+    {"q": "Why build baselines by deletion?", "o": ["So that every method sees the same examples and only the format differs", "Because it is faster to type", "Because the paper has no human annotators"], "a": 0, "e": "A controlled comparison: the only difference is the part that was removed.", "h": "Think “fair test”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kinds" data-title="What a useful thought does" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Kinds of thought</div>
+    <h2 class="title">What a useful thought does</h2>
+    <p class="lede">Plan, pull out a fact, compare, correct course, conclude. Dense for question answering, sparse for long tasks.</p>
+  </header>
+  <p>The paper lists the jobs a thought can do <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §2</a> <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a>. In the HotpotQA prompts they are:</p>
+  <ul><li><b>decompose</b> the question into a plan (“I need to search x, find y, then find z”);</li><li><b>extract</b> information from an observation (“x was started in 1844”, “The paragraph does not tell x”);</li><li><b>commonsense or arithmetic</b> reasoning (“x is not y, so z must instead be…”, “1844 < 1989”);</li><li><b>reformulate</b> a search (“maybe I can search/look up x instead”);</li><li><b>synthesise</b> the answer (“…so the answer is x”).</li></ul>
+  <p>In the reasoning-heavy tasks every step has a thought (“dense thought”). In the decision-making tasks, where an episode can take dozens of actions, the model writes a thought only when useful, as an action of the form <code>think: …</code>, and “we let the language model decide the asynchronous occurrence of thoughts and actions for itself” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §2</a>.</p>
+  <p>The widget sorts every thought in the released HotpotQA and Fever prompts with simple keyword rules (the book’s own rules, shown in the table; a thought can match several).</p>
+  <div class="widget" data-widget="thoughtKinds"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "“1844 (Arthur’s Magazine) < 1989 (First for Women), so Arthur’s Magazine was started first.” Which kinds of thought is this?", "o": ["Decompose only", "Arithmetic comparison and synthesising the answer", "Search reformulation"], "a": 1, "e": "It compares two extracted numbers and concludes.", "h": "It contains “<” and “so”."},
+    {"q": "How do thoughts appear in the ALFWorld prompts?", "o": ["Before every single action", "Sparsely, as “think: …” actions placed where the annotator found them useful", "Not at all"], "a": 1, "e": "Decision tasks use sparse thoughts; the model decides when to think.", "h": "“asynchronous occurrence of thoughts and actions”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-combine" data-title="Memory first, or search first?" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Combining</div>
+    <h2 class="title">Memory first, or search first?</h2>
+    <p class="lede">ReAct is grounded but rigid; chain-of-thought with voting is flexible but can make things up. The paper lets each fall back on the other.</p>
+  </header>
+  <p>Two known ingredients. <b>CoT-SC</b> (<a href="../self_consistency/">self-consistency, lesson 13</a>) samples several chain-of-thought answers at temperature 0.7 and takes the majority answer; the paper uses 21 samples <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a>. <b>ReAct</b> searches before answering. The authors observe that ReAct is “more factual and grounded, whereas CoT is more accurate in formulating reasoning structure but can easily suffer from hallucinated facts or thoughts” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a>, so they combine them with two simple rules:</p>
+  <ul><li><b>ReAct → CoT-SC</b>: run ReAct; if it does not return an answer within 7 steps (HotpotQA) or 5 (Fever), use CoT-SC instead.</li><li><b>CoT-SC → ReAct</b>: run CoT-SC; if the majority answer got fewer than half the votes (“internal knowledge might not support the task confidently”), use ReAct instead.</li></ul>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With \(n\) sampled answers and \(\text{count}(y)\) the number of samples that gave answer \(y\), the majority answer is \(\hat y = \arg\max_y \text{count}(y)\). CoT-SC → ReAct backs off when</p>
+  \[ \text{count}(\hat y) < \frac{n}{2}. \]
+  <p>With \(n = 21\) this means the winning answer has 10 votes or fewer. The rule turns the vote into a confidence measure: agreement among samples stands in for “the model knows this”.</p>
+  </div>
+  <div class="widget" data-widget="voteRule"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We set 7 and 5 steps for HotpotQA and FEVER respectively as we find more steps will not improve ReAct performance.” A footnote gives the reason: of all trajectories with correct final answers, “those with 7 steps on HotpotQA and 5 steps on FEVER only take up 0.84% and 1.33% respectively.” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a> <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper fn 3</a></p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The released Fever notebook loops up to 7 steps (<code>range(1, 8)</code>), like HotpotQA, not 5. The 5-step limit belongs to the combined method in the paper, which the released code does not include.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With 21 CoT-SC samples, the majority answer has 9 votes. What does CoT-SC → ReAct do?", "o": ["Returns the majority answer", "Backs off to ReAct, since 9 < 10.5", "Samples 21 more"], "a": 1, "e": "The threshold is n/2 = 10.5 votes.", "h": "Fewer than half the votes means low confidence."},
+    {"q": "When does ReAct → CoT-SC switch to CoT-SC?", "o": ["When ReAct’s answer disagrees with CoT", "When ReAct has not finished within the step limit", "Always"], "a": 1, "e": "Back-off happens only if ReAct fails to return an answer within 7 (HotpotQA) or 5 (Fever) steps.", "h": "Look at rule A."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-finetune" data-title="Teaching smaller models from their own successes" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Finetuning</div>
+    <h2 class="title">Teaching smaller models from their own successes</h2>
+    <p class="lede">Run ReAct with the big model, keep the trajectories that reached the right answer, and train smaller models on them.</p>
+  </header>
+  <p>Writing reasoning traces by hand does not scale, so the paper uses a <b>bootstrapping</b> approach “similar to Zelikman et al. (2022)” (STaR): PaLM-540B generates trajectories with ReAct prompting, the 3,000 that reach a correct answer are kept, and PaLM-8B and PaLM-62B are <b>finetuned</b> (their weights trained further) “to decode trajectories (all thoughts, actions, observations) conditioned on input questions/claims” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a>. The same is done for the baselines, with their own correct trajectories.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“For all finetuning we use a batch size of 64. On PaLM-8B, we finetune ReAct and Act methods for 4,000 steps and Standard and CoT methods for 2,000 steps. On PaLM-62B, we finetune ReAct and Act methods for 4,000 steps and Standard and CoT methods for 1,000 steps. We find ReAct and Act methods generally benefit from more training steps (and more training data), while Standard and CoT methods degrade soon after finetuning.” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper App. B.1</a></p></div>
+  <div class="widget" data-widget="ftBudget"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Finetuning on Standard or CoT trajectories teaches a model to recite facts; finetuning on Act or ReAct trajectories teaches it how to look facts up. The paper’s explanation of its finetuning results (<a href="#ch-ftres">Chapter 27</a>) is exactly this, and the toy in Part III, which is trained the same way, lets you watch it happen.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which trajectories are used to finetune the small models?", "o": ["All trajectories PaLM-540B generated", "The 3,000 with correct answers", "Hand-written ones only"], "a": 1, "e": "Bootstrapping keeps only correct trajectories (§3.2).", "h": "Learn from your own successes."},
+    {"q": "How many trajectories does PaLM-8B see while finetuning ReAct for 4,000 steps at batch 64?", "o": ["3,000", "64,000", "256,000, so each of the 3,000 trajectories about 85 times"], "a": 2, "e": "4,000 × 64 = 256,000 examples; divided by 3,000 ≈ 85 passes.", "h": "Steps × batch."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-decide" data-title="A text game and an online shop" data-part="Part II">
+  <header>
+    <div class="kicker">The method · Decision making</div>
+    <h2 class="title">A text game and an online shop</h2>
+    <p class="lede">The same idea, applied to tasks with dozens of actions, where thoughts are written only now and then.</p>
+  </header>
+  <p><b>ALFWorld</b> is “a synthetic text-based game designed to align with the embodied ALFRED benchmark”: an agent must reach a goal (“examine paper under desklamp”) in a simulated household by typing actions like “go to coffeetable 1” or “take paper 2” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>. It has 6 task types; “a task instance can have more than 50 locations and take an expert policy more than 50 steps to solve” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>. The paper evaluates on 134 unseen games, with 3 hand-annotated trajectories per task type. Every ordered pair of two of them gives a prompt, so there are 6 prompts per type, and results are reported as the average or the best of the 6. Act prompts use the same trajectories without thoughts. The baseline is BUTLER, an imitation-learning agent trained on \(10^5\) expert trajectories per task type <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>.</p>
+  <p><b>WebShop</b> is a simulated shopping website with 1.18 million real products and 12,000 human-written instructions such as “I am looking for a nightstand with drawers. It should have a nickel finish, and priced lower than $140” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>. The agent searches, clicks products and options, and buys. It is scored by the <b>average score</b> (the share of the instruction’s attributes the bought product covers) and the <b>success rate</b> (the share of episodes where it covers them all), on 500 test instructions. The baselines are imitation learning (IL) on 1,012 human trajectories and IL+RL with 10,587 more instructions <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>.</p>
+  <div class="widget" data-widget="alfPrompts"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/alfworld.ipynb">alfworld.ipynb</a> builds each prompt as <code>'Interact with a household to solve a task. Here are two examples.\n' + d[f'react_{v}_1'] + d[f'react_{v}_0']</code>, allows up to 49 actions (<code>range(1, 50)</code>), and answers every <code>think: …</code> action with “OK.”. The 3 trajectories per type are in <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/prompts/alfworld_3prompts.json">prompts/alfworld_3prompts.json</a>; the released notebook uses the pair (1, 0).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are there 6 prompts per ALFWorld task type?", "o": ["The authors wrote 6 trajectories per type", "3 annotated trajectories, and each ordered pair of two of them makes one prompt: 3 × 2 = 6", "One per household room"], "a": 1, "e": "Permutations of 2 out of 3 annotated trajectories (§4).", "h": "Order matters: (1, 0) and (0, 1) are different prompts."},
+    {"q": "What does WebShop’s success rate measure?", "o": ["The average share of attributes covered", "The share of episodes where the bought product satisfies all requirements", "How fast the agent buys"], "a": 1, "e": "Score averages attribute coverage; success requires all of them.", "h": "SR = success rate."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-atlas" data-title="Atlas, an encyclopedia small enough to read" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · A world to search</div>
+    <h2 class="title">Atlas, an encyclopedia small enough to read</h2>
+    <p class="lede">240 invented people, 24 cities, 6 countries, and a search tool as weak as the paper’s.</p>
+  </header>
+  <p>PaLM-540B cannot run in a web page, and its Wikipedia is too big to inspect. So the book builds a world where everything can be checked: <b>Atlas</b>, a toy encyclopedia, and a few small language models that learn to answer questions about it in all four styles. The models are tiny GPTs of the kind built in <a href="../gpt3/">lesson 10</a>, trained here from scratch in the paper’s finetuning set-up (<a href="#ch-finetune">Chapter 11</a>): on trajectories of every style, with the style chosen by a tag.</p>
+  <p>Every person has a page of four sentences: where they were born, the year they were born (two digits), where they live and where they work. Every city has two: which country it is in, and a nearby city. Names are random letters, so a name says nothing about its owner; the only way to know a fact is to have memorised it in training or to read the page.</p>
+  <div class="widget" data-widget="atlasBrowse"></div>
+  <p>The tool copies the paper’s three actions (<a href="#ch-wiki">Chapter 6</a>):</p>
+  <ul><li><code>search[x]</code> returns the first two sentences of page x, or, if x does not exist, “none” and up to three names that differ by one letter (like Wikipedia’s “Similar:” list);</li><li><code>lookup[k]</code> returns the next sentence of the current page that contains the word k;</li><li><code>finish[y]</code> ends the episode with answer y.</li></ul>
+  <p>The order of sentences differs from person to person, so for about half the people the birth city or year is not in the first two sentences and needs a lookup, just as the paper’s five-sentence window often misses the needed fact.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A toy is useful only if it keeps the paper’s tension. Here memory can work (people seen often in training), can fail (people seen rarely or never), and can be outdated (a page changed after training), while search always works if the agent asks for the right page.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How can a toy model know where a person in Atlas was born?", "o": ["From the person’s name", "By having memorised it during training, or by searching and reading the page", "It cannot"], "a": 1, "e": "Names are random; memory and search are the only sources.", "h": "Look at how names are made."},
+    {"q": "Why is the sentence order different for each person?", "o": ["So that the needed fact is sometimes outside the two sentences that search returns, and a lookup is needed", "To confuse readers", "Because the encyclopedia is sorted alphabetically"], "a": 0, "e": "It mirrors the paper’s five-sentence window.", "h": "search shows only two sentences."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwstyles" data-title="Four styles from one generator" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Training data</div>
+    <h2 class="title">Four styles from one generator</h2>
+    <p class="lede">The training texts are produced by a program that knows the answers, in the formats of the paper’s prompts.</p>
+  </header>
+  <p>Two kinds of question, like HotpotQA’s two kinds (<a href="#ch-idea">Chapter 1</a>):</p>
+  <ul><li><b>Bridge</b>: “In which country was x born?” needs two hops: x’s birth city, then that city’s country.</li><li><b>Comparison</b>: “Who was born first, x or y?” needs both birth years and a comparison.</li></ul>
+  <p>For each question, the generator writes the trajectory in all four styles. Standard writes only the answer. CoT writes one thought with the facts from memory and the answer. Act searches, looks up when needed and finishes. ReAct does the same with a thought before each step, using the paper’s kinds of thought (<a href="#ch-kinds">Chapter 9</a>): a plan (“x born ? then in ?”), a fact pulled from an observation, a fix when the fact is missing (“none born, lookup born”), and a conclusion.</p>
+  <div class="widget" data-widget="styleText"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Training minimises the usual next-token loss, but only on what the model will have to write or read during an episode: thoughts, actions, answers and observations. For one trajectory with tokens \(w_1 \dots w_n\) and the set \(M\) of positions after the question,</p>
+  \[ \mathcal{L} = -\frac{1}{|M|} \sum_{t \in M} \log p_\theta(w_t \mid w_1, \dots, w_{t-1}). \]
+  <p>The paper finetunes PaLM “to decode trajectories (all thoughts, actions, observations)” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.2</a>; this is the same objective. Training on observations as well teaches the toy what pages look like; at run time, observations come from the tool, not from the model.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy’s thoughts are written by a program from templates, not by people. They are short and always correct, unlike the paper’s hand-written ones. The toy shows what the format can do, not how good real thoughts are.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a CoT training text contain?", "o": ["Searches and observations", "One thought stating the facts from memory, then the answer", "Only the answer"], "a": 1, "e": "CoT = reason only, no tool.", "h": "Compare the four texts."},
+    {"q": "Which tokens carry the training loss?", "o": ["Only the answer", "Thoughts, actions, answers and observations: everything after the question", "Only the question"], "a": 1, "e": "The paper trains on all thoughts, actions and observations.", "h": "Look at the formula."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwtrain" data-title="Training four toys" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Training</div>
+    <h2 class="title">Training four toys</h2>
+    <p class="lede">Sizes from 27,488 to 229,920 parameters. The main toy has 104,128 weights, 2 layers of width 64, and saw 200,000 trajectories.</p>
+  </header>
+  <p>Each toy is trained on a stream of random questions in random styles. Questions about people are drawn with very unequal frequency, like facts on the web: a few people are asked about thousands of times, most rarely, and 40 people never. The <code>|</code> tag at the start tells the model which style to write.</p>
+  <div class="widget" data-widget="trainCurves"></div>
+  <p>Training uses Adam with a learning rate of 0.002, batches of 8 trajectories, and four toy sizes. Positions are handled with ALiBi (attention penalised by distance, as in <a href="../lost_in_the_middle/">lesson 14</a>), so trajectories of any length up to 200 tokens work.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are some people never asked about in training?", "o": ["To test what each style does when memory cannot help", "To save training time", "Because their pages are empty"], "a": 0, "e": "Never-seen people make memorisation impossible; only search can answer.", "h": "Think of a fact the model never read."},
+    {"q": "What does the tag after “|” do?", "o": ["It tells the model which of the four styles to write", "It marks the end of a trajectory", "It names the person"], "a": 0, "e": "One model, four styles, chosen by a tag, like the paper’s separately prompted methods.", "h": "STD, COT, ACT, RCT."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwlive" data-title="The toy runs the paper’s loop" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · The agent</div>
+    <h2 class="title">The toy runs the paper’s loop</h2>
+    <p class="lede">The same loop as the released notebook: write until an action closes, run the tool, paste the observation, continue.</p>
+  </header>
+  <p>In the browser, the toy runs exactly the agent loop of <a href="#ch-loop">Chapter 5</a>, with greedy decoding as in the paper, at most 7 actions as in HotpotQA, and at most 200 tokens. Pick any person and style; raise the temperature to sample instead of taking the most likely word.</p>
+  <div class="widget" data-widget="agentLive"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The browser’s decoder (common.js) computes one token at a time with a key/value cache. It was checked against the numpy training code: the same next-token probabilities to within about one in a million, and the same 40 greedy episodes word for word. One detail of the toy: the country “A” and the Action tag “A” are the same token, so the loop finds the start of an action as the last “A” followed by search, lookup or finish.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "When does the environment write into the context?", "o": ["After every token", "After the model closes an action with “]”: the observation is pasted in", "Only at the end"], "a": 1, "e": "Model writes until an action ends; the tool answers.", "h": "Grey tokens."},
+    {"q": "What happens at temperature 0?", "o": ["The toy always writes its most probable next token (greedy decoding), as in the paper", "It writes random tokens", "It stops"], "a": 0, "e": "Greedy decoding is deterministic: the same question gives the same trajectory.", "h": "Temperature scales the randomness."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwmem" data-title="Rare people break memory, not search" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Memory</div>
+    <h2 class="title">Rare people break memory, not search</h2>
+    <p class="lede">Grouped by how often training asked about a person, memory-based styles fall to chance; search-based styles do not.</p>
+  </header>
+  <p>This is the paper’s central contrast, measured: Standard and CoT can only answer from what the weights memorised, Act and ReAct can read the page.</p>
+  <div class="widget" data-widget="freqCurve"></div>
+  <p>For bridge questions about people the toy never saw, Standard is right 18% of the time and CoT 10%, about what guessing one of 6 countries gives (17%). Act and ReAct are right 92% and 74%. For the most frequently seen people, memory works too: Standard 100%, CoT 100%. Comparison questions are harder for every style, because the toy must compare two-digit numbers it has only ever seen as tokens; there, too, accuracy rises with how often the people were seen.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This is why finetuning on ReAct trajectories “generalizes” better than finetuning on CoT (<a href="#ch-ftres">Chapter 27</a>): the CoT toy learned facts, which do not transfer to new people; the ReAct toy learned a procedure, which does.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For never-seen people, why is CoT near 17%?", "o": ["It must guess one of 6 countries; there is no memory to use", "Its thoughts are too long", "It searches the wrong page"], "a": 0, "e": "1/6 ≈ 17%.", "h": "How many countries are there?"},
+    {"q": "For people seen 640 or more times in training, how do the four styles compare on bridge questions?", "o": ["All four are right almost always: memory works for well-known facts", "Only ReAct is right", "Memory styles are near chance"], "a": 0, "e": "The gap between memory and search opens only for rare people.", "h": "Right end of the curve."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwhalluc" data-title="Confident and wrong" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Hallucination</div>
+    <h2 class="title">Confident and wrong</h2>
+    <p class="lede">Asked about someone it never read about, CoT still writes a birth city, a different one each time.</p>
+  </header>
+  <p>Table 2 found that 56% of CoT’s failures were hallucinations (<a href="#ch-modes">Chapter 26</a>). The toy shows where they come from: the format demands a fact, and the model supplies the most plausible-looking one.</p>
+  <div class="widget" data-widget="halluc"></div>
+  <p>CoT’s thought names the true birth city 0% of the time for never-seen people and 100% for the most frequently seen. The thought always has the same confident form; nothing in it marks the invented city as a guess. Sampling shows whether the samples at least agree with each other, the signal CoT-SC → ReAct relies on (<a href="#ch-kwsc">Chapter 22</a>).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a CoT thought for a never-seen person contain?", "o": ["A birth city stated as confidently as a true one, but invented", "The word “unknown”", "Nothing"], "a": 0, "e": "The format demands a fact, so the model supplies one.", "h": "Look at the five samples."},
+    {"q": "How often does CoT’s thought name the true birth city for never-seen people?", "o": ["Never: 0%", "About half the time", "Always"], "a": 0, "e": "It cannot know; any right country is a lucky guess.", "h": "Stored experiment under the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwupdate" data-title="The world changed after training" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Outdated facts</div>
+    <h2 class="title">The world changed after training</h2>
+    <p class="lede">Move a famous person’s birth city. Memory gives the old answer; search reads the new page.</p>
+  </header>
+  <p>The paper shows a HotpotQA label that was out of date, and only ReAct found the current answer (Figure 4, <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper App. A.2</a>). The toy can do this on demand: change the encyclopedia without retraining.</p>
+  <div class="widget" data-widget="outdatedLive"></div>
+  <p>Over 60 frequently asked-about people moved to a city in another country, Standard gave the new answer 0 times and the old one 60; CoT 0 and 60; Act 59 and 1; ReAct 35 and 21.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why do memory-based styles give the old answer?", "o": ["The old fact is stored in their weights, and nothing in their context says otherwise", "They read an old page", "They are sampled"], "a": 0, "e": "Only search sees the edit.", "h": "Weights vs pages."},
+    {"q": "Which style read the change most reliably?", "o": ["Act: 59 new answers of 60", "CoT", "Standard"], "a": 0, "e": "Act copies the observed city straight into its next search; ReAct’s thought sometimes restates the memorised one.", "h": "Compare the four rows."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwact" data-title="Act versus ReAct" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Why think</div>
+    <h2 class="title">Act versus ReAct</h2>
+    <p class="lede">Act and ReAct use the same tool; the thoughts are the only difference. The toy measures what they buy.</p>
+  </header>
+  <p>On the paper’s HotpotQA, ReAct beat Act (27.4 vs 25.7), and the authors credit thoughts for “synthesizing the final answer” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a>. In the toy, on 400 questions with every person equally likely, Act is right 78% of the time and ReAct 75%; on comparison questions 64% and 63%, on bridge questions 96% and 89%.</p>
+  <div class="widget" data-widget="actReact"></div>
+  <p>So in this toy, thoughts do not pay for themselves: Act is ahead on bridge questions and the two tie on comparisons. The trajectories show why. After reading “x born C”, a ReAct thought restates it (“x born C, search C”). For people the toy saw at least 40 times in training, the restated city matched the observation in all 600 test episodes. For people it saw 1–9 times it wrote a different city in 93 of 159 episodes, and for never-seen people in 113 of 167, often right under the observation it was copying. Act never restates anything, so it cannot miscopy.</p>
+  <p>Where the miscopied city comes from shows up when a page changes (<a href="#ch-kwupdate">Chapter 19</a>): ReAct then gave the old, memorised answer 21 times out of 60, Act once. The phrase “x born C” appears in the CoT training texts too, where C must come from memory; in ReAct texts the same words must be copied from the observation. A small model blends the two habits.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper finds the opposite ordering (ReAct 27.4 vs Act 25.7 on HotpotQA, and larger gaps on ALFWorld and WebShop), with thoughts that do real work: decomposing questions, extracting facts from long noisy pages, and tracking progress. The toy’s thoughts are short templates that add little the observations do not already show. What the toy does reproduce is a risk the paper also reports: 6% of ReAct’s correct HotpotQA answers rested on a hallucinated thought or fact (Table 2, <a href="#ch-modes">Chapter 26</a>). A thought is free text, and free text can carry memory back into a grounded trajectory.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the toy’s ReAct sometimes answer with an outdated country although it just read the new page?", "o": ["Its thought restates the birth city, and for that phrase the model falls back on the city it memorised", "The search tool returned the old page", "Act and ReAct use different tools"], "a": 0, "e": "Act never restates the city, so it gives the new answer 59 times out of 60.", "h": "Compare the thought with the observation above it."},
+    {"q": "For which people does the toy’s ReAct thought never contradict the observation?", "o": ["People seen at least 40 times in training", "People never seen", "Nobody"], "a": 0, "e": "0 contradictions in 600 episodes; miscopies come with rare and never-seen people.", "h": "The chart."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwmodes" data-title="The toy’s Table 2" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Failure modes</div>
+    <h2 class="title">The toy’s Table 2</h2>
+    <p class="lede">Sorting every failure by rule instead of by hand.</p>
+  </header>
+  <p>The paper labelled 200 trajectories by hand (<a href="#ch-modes">Chapter 26</a>). The toy’s failures can be sorted automatically, with rules that mimic the paper’s categories.</p>
+  <div class="widget" data-widget="toyModes"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The rules are the book’s, and the categories only roughly match the paper’s. In particular there is no “label ambiguity”: every toy question has exactly one right answer.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What counts as a search error in the toy?", "o": ["Searching for a name that is not in Atlas", "Any wrong answer", "Using lookup"], "a": 0, "e": "Like the paper’s “search return empty”.", "h": "The rule list."},
+    {"q": "Why does the toy have no “label ambiguity” failures?", "o": ["Every toy question has exactly one answer, written in one way", "The toy never fails", "Labels are hidden"], "a": 0, "e": "Unlike HotpotQA, Atlas has no alternative wordings.", "h": "The careful box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwsc" data-title="Figure 2, re-run" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Combining</div>
+    <h2 class="title">Figure 2, re-run</h2>
+    <p class="lede">CoT-SC with up to 21 samples, and both back-off rules, on 400 uniform questions.</p>
+  </header>
+  <p>The same experiment as Figure 2 (<a href="#ch-t1">Chapter 25</a>), on the toy: sample CoT at temperature 0.7, take the majority, and apply the paper’s two rules (<a href="#ch-combine">Chapter 10</a>).</p>
+  <div class="widget" data-widget="scCurve"></div>
+  <p>With 21 samples CoT-SC reaches 64% (one sample: 62%); CoT-SC → ReAct 65%, and ReAct → CoT-SC 75%. Greedy ReAct alone is 75%, greedy CoT 64%.</p>
+  <p>Two differences from Figure 2 are instructive. First, CoT-SC → ReAct backs off on only 19 of 400 questions: the toy’s invented cities are consistent, so most samples agree on the same wrong answer, and the vote looks confident. Agreement measures how settled a model is, not whether it is right. Second, ReAct always finished within 7 steps (0 unfinished episodes), so ReAct → CoT-SC never backs off and equals ReAct.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does CoT-SC → ReAct rarely back off in the toy?", "o": ["The toy’s wrong answers are consistent, so most samples agree even when they are wrong", "The toy cannot sample", "The threshold is 21 votes"], "a": 0, "e": "The rule trusts agreement; consistent errors pass it.", "h": "Look at the backoff count."},
+    {"q": "Why does ReAct → CoT-SC equal ReAct in the toy?", "o": ["ReAct always finished within 7 steps, so the rule never backs off", "CoT-SC is not used at all", "They are the same method"], "a": 0, "e": "0 unfinished episodes.", "h": "When does the rule trigger?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwedit" data-title="Edit a thought" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Steering</div>
+    <h2 class="title">Edit a thought</h2>
+    <p class="lede">Figure 5 of the paper: a person changes one thought and the agent follows it.</p>
+  </header>
+  <p>Because thoughts are just text in the context, a person can edit them. In Figure 5, a human rewrites two thoughts of a failing ALFWorld trajectory and ReAct then completes the task <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper App. A.3</a>.</p>
+  <figure><img src="img/fig5.jpg" alt="Figure 5 of the paper: an ALFWorld trajectory before and after a human edits two thoughts." loading="lazy" style="width:100%"><figcaption>Figure 5 of the paper (CC BY 4.0): human-in-the-loop behaviour correction by editing thoughts.</figcaption></figure>
+  <div class="widget" data-widget="thoughtEdit"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A thought steers the actions that follow. The same lever that lets a person correct an agent lets a wrong thought mislead it, which is one reason the paper stresses interpretable, inspectable trajectories.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can a human steer ReAct by editing a thought?", "o": ["The model conditions its next actions on the whole context, including the edited thought", "The thought is a tool call", "The model is retrained"], "a": 0, "e": "No training happens; only the text changes.", "h": "Context."},
+    {"q": "In the toy, what can a false first thought do?", "o": ["Send the agent to the wrong page; whether it recovers depends on the observations that follow", "Change the encyclopedia", "Retrain the model"], "a": 0, "e": "The thought only changes the context.", "h": "Compare the two runs."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwscale" data-title="Bigger toys" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Size</div>
+    <h2 class="title">Bigger toys</h2>
+    <p class="lede">Four toy sizes on the same test.</p>
+  </header>
+  <div class="widget" data-widget="sizeBars"></div>
+  <p>All four toys read the same 200,000 trajectories. Three patterns hold at every size: Standard and CoT stay near chance on people they never saw (no size can memorise what it never read), Act and ReAct stay far above it, and Act stays ahead of ReAct. More weights did not help beyond the main toy (104,128 weights) with this much data; the largest toy is slightly worse overall. The paper’s scale effects (Figure 3) come from models millions of times larger, pre-trained on the web, and the toy says nothing about them.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>All toys are tiny and trained on one invented world. They illustrate the mechanisms of the paper (memory versus lookup, hallucination, outdated knowledge, steering) and none of its numbers. Every toy number in this book is labelled as such.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What can the toy show that the paper’s experiments cannot?", "o": ["Exactly what the model saw in training, and changes to the world on demand", "PaLM’s real behaviour", "Better HotpotQA scores"], "a": 0, "e": "The toy is fully inspectable.", "h": "Count and edit."},
+    {"q": "Why do Standard and CoT stay near chance on never-seen people at every size?", "o": ["No model can memorise a fact it never read", "The toys are too small", "They are never trained"], "a": 0, "e": "Size cannot create missing information; only search can supply it.", "h": "Never-seen."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t1" data-title="HotpotQA and Fever" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Knowledge tasks</div>
+    <h2 class="title">HotpotQA and Fever</h2>
+    <p class="lede">ReAct beats Act on both, beats CoT on Fever but not on HotpotQA, and the best results come from combining it with CoT-SC.</p>
+  </header>
+  <p>All numbers in this chapter are PaLM-540B prompting results on 500 random dev questions per task: HotpotQA scored by exact match, Fever by accuracy <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper Table 1</a>.</p>
+  <div class="widget" data-widget="t1Bars"></div>
+  <p>Four findings, in the paper’s words and with the gaps computed in the widget:</p>
+  <ul><li><b>ReAct outperforms Act consistently</b>: 27.4 vs 25.7 on HotpotQA and 60.9 vs 58.9 on Fever, “demonstrating the value of reasoning to guide acting, especially for synthesizing the final answer” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a>.</li><li><b>ReAct vs CoT</b>: ReAct wins on Fever (60.9 vs 56.3) and “slightly lags behind CoT on HotpotQA (27.4 vs. 29.4)”. Fever claims “might only differ by a slight amount”, so retrieving accurate knowledge matters more there <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a>.</li><li><b>Combining is best</b>: ReAct → CoT-SC reaches 35.1 on HotpotQA and CoT-SC → ReAct 64.6 on Fever <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper Table 1</a>.</li><li><b>Prompting is far from supervised training</b>: the supervised state of the art is 67.5 and 89.5 <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper Table 1</a>.</li></ul>
+  <p>Figure 2 shows the combinations against the number of CoT-SC samples. Both combinations “reach CoT-SC performance with 21 samples using merely 3-5 samples” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a>. The figure has no table behind it in the paper, so the book reproduces it as an image only; <a href="#ch-kwsc">Chapter 22</a> draws the same curves for the toy.</p>
+  <figure><img src="img/fig2.jpg" alt="Figure 2 of the paper: HotpotQA EM and Fever accuracy against the number of CoT-SC samples for five methods." loading="lazy" style="width:100%;max-width:560px"><figcaption>Figure 2 of the paper (CC BY 4.0): PaLM-540B results against the number of CoT-SC samples. Dashed lines: ReAct and CoT, which do not sample.</figcaption></figure>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Footnote a of Table 1 says that Wang et al. (2022b) report 27.1, 28.9 and 33.8 for Standard, CoT and CoT-SC on HotpotQA, against this paper’s 28.7, 29.4 and 33.4: the same methods, re-run, differ by up to 1.6 points. Differences of one or two points between methods in this table are about that size.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On which task does ReAct beat CoT?", "o": ["Fever (60.9 vs 56.3)", "HotpotQA (27.4 vs 29.4)", "Both"], "a": 0, "e": "ReAct trails CoT on HotpotQA and leads on Fever.", "h": "Fever claims hinge on small factual details."},
+    {"q": "Which method is best on HotpotQA?", "o": ["CoT-SC → ReAct", "ReAct → CoT-SC (35.1)", "ReAct alone"], "a": 1, "e": "35.1 vs 34.2; on Fever the order flips (64.6 vs 62.0).", "h": "Each combination wins one task."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-modes" data-title="How ReAct and CoT succeed and fail" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Why</div>
+    <h2 class="title">How ReAct and CoT succeed and fail</h2>
+    <p class="lede">Human labels on 200 trajectories: CoT’s main failure is making facts up; ReAct’s is getting stuck or searching badly.</p>
+  </header>
+  <p>To see why ReAct and CoT behave differently on HotpotQA, the authors “randomly sampled 50 trajectories with correct and incorrect answers (judged by EM) from ReAct and CoT respectively (thus 200 examples in total), and manually labeled their success and failure modes” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a>.</p>
+  <div class="widget" data-widget="t2Modes"></div>
+  <p>The paper draws three observations <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a>:</p>
+  <ul><li><b>Hallucination is a serious problem for CoT</b>: 14% of its correct answers rest on hallucinated facts (6% for ReAct), and hallucination is 56% of its failures (0% for ReAct).</li><li><b>Interleaving reduces flexibility</b>: ReAct has more reasoning errors (47% vs 16%). One pattern is specific to ReAct: “the model repetitively generates the previous thoughts and actions”, failing to “jump out of the loop”. The authors suspect greedy decoding and suggest better decoding such as beam search <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper fn 4</a>.</li><li><b>Search quality is critical</b>: non-informative search is 23% of ReAct’s failures and “derails the model reasoning”.</li></ul>
+  <p>Some “failures” are not failures. Label ambiguity (a right answer worded differently) is 29% and 28% of the failures, and some labels are simply out of date. Figure 4 shows a question about the number of rooms in a hotel, whose label was correct when HotpotQA was built; only ReAct, reading the live page, finds the current number <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper App. A.2</a>.</p>
+  <figure><img src="img/fig4.jpg" alt="Figure 4 of the paper: a HotpotQA question with an outdated label, answered by Standard, CoT, Act-only and ReAct." loading="lazy" style="width:100%"><figcaption>Figure 4 of the paper (CC BY 4.0): the HotpotQA label (2,664 rooms) is outdated; ReAct retrieves the up-to-date answer from the live Wikipedia page.</figcaption></figure>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is CoT’s most common failure mode on HotpotQA?", "o": ["Search result error", "Hallucination (56% of its failures)", "Label ambiguity"], "a": 1, "e": "Without access to Wikipedia, CoT’s failures are mostly invented facts.", "h": "CoT is reason only."},
+    {"q": "Which failure mode is specific to ReAct?", "o": ["Hallucinated facts", "Repeating previous thoughts and actions in a loop (counted as reasoning error), and uninformative searches", "Wrong labels"], "a": 1, "e": "ReAct has 47% reasoning errors (including loops) and 23% search errors; 0% hallucination.", "h": "Search errors cannot happen to CoT."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ftres" data-title="Small models learn to search better than to remember" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Finetuning</div>
+    <h2 class="title">Small models learn to search better than to remember</h2>
+    <p class="lede">Prompting small models with ReAct works worst; finetuning them on ReAct trajectories works best.</p>
+  </header>
+  <p>Figure 3 compares the four methods at three model sizes, prompted and finetuned on the 3,000 bootstrapped trajectories (<a href="#ch-finetune">Chapter 11</a>).</p>
+  <figure><img src="img/fig3.jpg" alt="Figure 3 of the paper: HotpotQA EM of Standard, CoT, Act and ReAct, prompted and finetuned, for PaLM-8B, 62B and 540B." loading="lazy" style="width:100%;max-width:620px"><figcaption>Figure 3 of the paper (CC BY 4.0): prompting (left) and finetuning (right) on HotpotQA. 540B is not finetuned.</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“With PaLM-8/62B, prompting ReAct performs worst among four methods due to the difficulty to learn both reasoning and acting from in-context examples. However, when finetuned with just 3,000 examples, ReAct becomes the best method among the four, with PaLM-8B finetuned ReAct outperforming all PaLM-62B prompting methods, and PaLM-62B finetuned ReAct outperforming all 540B prompting methods.” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a></p></div>
+  <p>Their explanation: finetuning Standard or CoT “essentially teaches models to memorize (potentially halluincated) knowledge facts”, while finetuning Act or ReAct teaches them “how to (reason and) act to access information from Wikipedia, a more generalizable skill for knowledge reasoning” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a>. The paper gives these results only as a bar chart, without the numbers, so the book does not quote bar heights. The toy in Part III is trained in exactly this finetuning style, and <a href="#ch-kwmem">Chapter 17</a> shows the memorising-versus-searching difference directly.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Prompted at 8B and 62B, which method does worst on HotpotQA?", "o": ["Standard", "ReAct", "CoT"], "a": 1, "e": "Learning both reasoning and acting from six examples is too hard for the smaller models.", "h": "Left panel of Figure 3."},
+    {"q": "Why does finetuning help ReAct more than CoT, according to the paper?", "o": ["ReAct trajectories teach how to look information up, which generalises; CoT trajectories teach facts to memorise", "ReAct trajectories are longer", "CoT cannot be finetuned"], "a": 0, "e": "Searching is a skill that transfers to new questions; memorised facts do not.", "h": "Memorise vs access."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-realfever" data-title="500 real ReAct runs, opened" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Released runs</div>
+    <h2 class="title">500 real ReAct runs, opened</h2>
+    <p class="lede">The authors published the printed output of their GPT-3 Fever run. The book parses all of it.</p>
+  </header>
+  <p>The released notebook <code>FEVER.ipynb</code> still contains its output: 500 Fever claims, each with the full ReAct trajectory GPT-3 (text-davinci-002) produced, the gold label and the score. The final line reads 270 correct of 500, 54%, the GPT-3 Fever number in the code’s README. The widgets below count what happened.</p>
+  <div class="widget" data-widget="feverRuns"></div>
+  <div class="widget" data-widget="feverBrowse"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Parsed by the book’s <code>_work/realruns.py</code> from the outputs saved in <a class="cite" href="https://github.com/ysymyth/ReAct/blob/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9/FEVER.ipynb">FEVER.ipynb</a>: each episode’s “Claim:”, its “Thought i / Action i / Observation i” lines and the final info dictionary. All 500 episodes are summarised in <a href="realruns.js">realruns.js</a>; the full text of the first 40 is included for browsing. Claims come from the Fever dataset and observations from Wikipedia (CC BY-SA 3.0).</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>This is a GPT-3 run of the released code, not the PaLM-540B run in Table 1 (60.9). Its 54% is below Table 1’s Standard prompting (57.1), and the README reports GPT-3 54 against PaLM 62.2 for this setting. The two models differ, and so do the tools: the Wikipedia pages were scraped live at a different time.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What share of the 500 released GPT-3 Fever runs are correct?", "o": ["60.9%", "54% (270 of 500)", "62.2%"], "a": 1, "e": "The notebook’s last line: 270 of 500.", "h": "Count the em values."},
+    {"q": "Why might Fever runs end in very few steps?", "o": ["Many claims are settled by the first search result, followed by Finish", "The step limit is 2", "The model never searches"], "a": 0, "e": "Often one search and one Finish suffice.", "h": "Look at the steps histogram."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-alf" data-title="A text game: sparse thoughts beat imitation learning" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · ALFWorld</div>
+    <h2 class="title">A text game: sparse thoughts beat imitation learning</h2>
+    <p class="lede">ReAct’s best prompt solves 71% of unseen games, against 45% for Act and 37% for BUTLER, trained on 100,000 expert trajectories per task type.</p>
+  </header>
+  <div class="widget" data-widget="t3Grid"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“On ALFWorld, the best ReAct trial achieves an average success rate of 71%, significantly outperforming the best Act (45%) and BUTLER (37%) trials. In fact, even the worse ReAct trial (48%) beats the best trial of both methods. Moreover, the advantage of ReAct over Act is consistent across six controlled trials, with relative performance gain ranging from 33% to 90% and averaging 62%.” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a></p></div>
+  <p>Without thoughts, “Act fails to correctly decompose goals into smaller subgoals, or loses track of the current state of the environment” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>. Figure 1 (2a) shows Act trying to take a pepper shaker from a sink basin that does not contain one, twice.</p>
+  <p><b>Thoughts or just feedback?</b> Inner Monologue (IM, Huang et al., 2022b) also adds text between actions, but only descriptions of the environment state and what remains to be done. The authors re-annotated their trajectories with IM-style thoughts only (ReAct-IM): ReAct beats it 71 to 53 overall, on five of six task types <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>. ReAct-IM “often made mistakes in identifying when subgoals were finished, or what the next subgoal should be”, and struggled to guess where items might be <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a> <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper App. B.2</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the overall success of the worst ReAct prompt on ALFWorld?", "o": ["45%", "48%, still above the best Act (45%) and BUTLER (37%)", "71%"], "a": 1, "e": "“even the worse ReAct trial (48%) beats the best trial of both methods”.", "h": "The paper quotes it in §4."},
+    {"q": "What does ReAct-IM lack compared with ReAct?", "o": ["Actions", "Thoughts that decide when a subgoal is done, what to do next, and where items are likely to be", "Observations"], "a": 1, "e": "IM-style thoughts only restate the goal and current subgoal (App. B.2).", "h": "Inner monologue = external feedback only."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-webshop" data-title="An online shop: one example is enough to match trained agents" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · WebShop</div>
+    <h2 class="title">An online shop: one example is enough to match trained agents</h2>
+    <p class="lede">ReAct reaches a 40% success rate, 10 points above the best trained baseline, and the released GPT-3 run lets us count how it shops.</p>
+  </header>
+  <div class="widget" data-widget="t4Bars"></div>
+  <p>“On Webshop, one-shot Act prompting already performs on par with IL and IL+RL methods. With additional sparse reasoning, ReAct achieves significantly better performance, with an absolute 10% improvement over the previous best success rate” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>. Thoughts help it “bridge the gap between noisy observations and actions”, for instance noting which product options match the instruction <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §4</a>. Humans still do far better (59.6% success), with more exploration and more query reformulation <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper Table 4</a>.</p>
+  <p>The released <code>WebShop.ipynb</code> holds a GPT-3 run on 500 instructions. Its printed running averages give each episode’s score; its transcripts give the number of searches, clicks and thoughts. The widget relates them.</p>
+  <div class="widget" data-widget="webshopRuns"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How much higher is ReAct’s WebShop success rate than IL+RL’s?", "o": ["4.2 points", "11.3 points (40.0 vs 28.7)", "21.0 points"], "a": 1, "e": "Against IL (29.1), the best previous success rate, the gain is 10.9 points: the “absolute 10%” of the abstract.", "h": "Table 4."},
+    {"q": "How are the per-episode scores of the released WebShop run recovered?", "o": ["From the running average printed after each episode: score_i = i·mean_i − (i−1)·mean_(i−1)", "They are printed directly", "They cannot be recovered"], "a": 0, "e": "The notebook prints the running mean, which determines every individual score.", "h": "Differences of running sums."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-gpt3" data-title="Not only PaLM: GPT-3" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · Other models</div>
+    <h2 class="title">Not only PaLM: GPT-3</h2>
+    <p class="lede">With text-davinci-002, ReAct does as well or better, and the released code reports its own numbers. A few of them do not agree with each other.</p>
+  </header>
+  <p>PaLM was not publicly available, so the authors repeated ReAct with GPT-3 (text-davinci-002, greedy) on 500 HotpotQA questions and the 134 ALFWorld games: 30.8 vs 29.4 EM, and 78.4% vs 70.9% success, “possibly because it is finetuned with human instruction following” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper App. A.1</a>.</p>
+  <div class="widget" data-widget="gpt3Table"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The numbers across Table 1, Table 5 and the README do not all agree, and the widget flags each pair. The clearest: Table 5 gives PaLM-540B ReAct on HotpotQA as 29.4, which is Table 1’s CoT number, while Table 1 gives ReAct 27.4. The README repeats 29.4 for PaLM, reports 62.2 for PaLM Fever (Table 1: 60.9) and 30.4 for GPT-3 HotpotQA (Table 5: 30.8). The paper does not explain the differences; they may come from different runs or question samples. The book quotes each number with its source.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which model did better with ReAct prompting on ALFWorld?", "o": ["GPT-3 (78.4%) over PaLM-540B (70.9%)", "PaLM-540B", "They tied"], "a": 0, "e": "Table 5.", "h": "GPT-3 is instruction-tuned."},
+    {"q": "Why is it worth noting that Table 5’s PaLM HotpotQA number (29.4) differs from Table 1’s ReAct (27.4)?", "o": ["Because a reader comparing methods needs to know which number belongs to which run", "Because it changes the paper’s main conclusion", "Because 29.4 is a typo for 2.94"], "a": 0, "e": "Both are reported for “ReAct prompting with PaLM-540B”; the book cannot tell which run each comes from, so it cites the table each time.", "h": "Same model, same method, two numbers."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-related" data-title="Reasoning without acting, acting without reasoning" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">Where ReAct sits</div>
+    <h2 class="title">Reasoning without acting, acting without reasoning</h2>
+    <p class="lede">The paper places ReAct between two lines of work and argues that each was missing what the other had.</p>
+  </header>
+  <p>The paper’s related work has two halves <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §5</a>.</p>
+  <p><b>Language models for reasoning.</b> <a href="../chain_of_thought/">Chain-of-thought</a> (Wei et al., 2022) and its follow-ups, least-to-most prompting, zero-shot CoT and <a href="../self_consistency/">self-consistency</a>, show that models can write their own “thinking procedure”. Selection-Inference, STaR, Faithful Reasoning and Scratchpad structure or train that reasoning further. All of them reason in a closed room: “ReAct performs more than just isolated, fixed reasoning, and integrates model actions and their corresponding observations into a coherent stream of inputs” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §5</a>.</p>
+  <p><b>Language models for decision making.</b> WebGPT browses the web to answer questions, chatbots such as BlenderBot and Sparrow decide when to call APIs, and SayCan and Inner Monologue plan robot actions. These act, but “do not explicitly consider the reasoning procedure”, and most rely on expensive human feedback or large datasets to learn a policy; ReAct needs only a few written examples of reasoning <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §5</a>. Inner Monologue is the closest relative: a closed loop of actions and environment feedback, which ReAct builds on, but whose “thoughts” only restate the environment (<a href="#ch-alf">Chapter 29</a>).</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The paper’s claim is about combination, not invention. Reasoning traces and tool use both existed; the contribution is putting them into one text stream, written by the same model, with no extra training, and showing on four benchmarks that each helps the other.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does WebGPT lack compared with ReAct, according to the paper?", "o": ["An explicit reasoning procedure; it learns from expensive human feedback instead", "Access to the web", "A language model"], "a": 0, "e": "“WebGPT does not explicitly model the thinking and reasoning procedure” (§5).", "h": "Acting without reasoning."},
+    {"q": "Which earlier work is closest to ReAct’s decision-making set-up?", "o": ["Chain-of-thought", "Inner Monologue: a closed loop with environment feedback written as text", "BERT"], "a": 1, "e": "The paper builds on Inner Monologue and argues its feedback is not real inner thought.", "h": "ReAct-IM is named after it."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="What ReAct does not solve" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">Limits and risks</div>
+    <h2 class="title">What ReAct does not solve</h2>
+    <p class="lede">Long tasks outgrow the prompt, weak tools derail it, and an agent that acts in the world can do harm. The paper says so itself.</p>
+  </header>
+  <p><b>Prompts run out of room.</b> “Complex tasks with large action spaces require more demonstrations to learn well, which unfortunately can easily go beyond the input length limit of in-context learning” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §6</a>. The ALFWorld prompts are already two full trajectories per task type. Finetuning helps (<a href="#ch-ftres">Chapter 27</a>), but needs good trajectories; the authors expect “learning from more high-quality human annotations” to be needed <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §6</a>.</p>
+  <p><b>The tool limits the agent.</b> Search errors are 23% of ReAct’s HotpotQA failures (<a href="#ch-modes">Chapter 26</a>). The Wikipedia tool is deliberately weak: exact-name search, a five-sentence window, keyword lookup. ReAct is grounded only as far as the tool returns the right text.</p>
+  <p><b>Rigid loops.</b> Interleaving reasoning with actions makes ReAct less flexible than free reasoning: it can repeat the same thought and action and fail to “jump out of the loop” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper §3.3</a>. The combinations with CoT-SC (<a href="#ch-combine">Chapter 10</a>) exist because neither method alone is reliable.</p>
+  <p><b>Acting is a risk.</b> “Hooking up a large language model with an action space to interact with external environments (e.g. the web, physical environments) has potential dangers, e.g. looking up inappropriate or private information, or taking harmful actions in an environment” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper Ethics</a>. The experiments avoid this by design: Wikipedia and WebShop hold no private information, and the agents “cannot really buy products on WebShop … or edit Wikipedia” <a class="cite" href="https://arxiv.org/abs/2210.03629">Paper Ethics</a>.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>A thought in a trajectory is text the model wrote, not a window into how it computed the answer. The paper calls ReAct trajectories “interpretable” and shows humans can edit thoughts to correct behaviour (<a href="#ch-kwedit">Chapter 23</a>), but it does not claim that thoughts faithfully report the model’s internal reasons. In the toy you can check: an edited thought changes what the agent does next, yet a thought can also state a city different from the observation while the action that follows uses the right one (<a href="#ch-kwact">Chapter 20</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What limit of few-shot prompting does the paper name in its conclusion?", "o": ["Prompts cannot contain actions", "Complex tasks need many demonstrations, which can exceed the input length limit", "Few-shot prompting does not work with PaLM"], "a": 1, "e": "§6, the paper’s own limitation.", "h": "Room in the prompt."},
+    {"q": "How did the experiments limit the risks of acting?", "o": ["Only Wikipedia and a simulated shop, without real purchases or edits", "By using a small model", "By hiding the thoughts"], "a": 0, "e": "Ethics statement.", "h": "Look at the action spaces."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-next" data-title="From one paper to agents everywhere" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">What came next</div>
+    <h2 class="title">From one paper to agents everywhere</h2>
+    <p class="lede">Within months, the thought–action–observation loop became the default way to build language-model agents.</p>
+  </header>
+  <p>The paper’s format, with its literal <code>Thought:</code>, <code>Action:</code> and <code>Observation:</code> lines, was taken up almost unchanged by open-source agent libraries (LangChain shipped a “ReAct” agent in late 2022) and became a common pattern for building assistants that use tools. Later work, outside this paper, extended it in several directions; this collection covers three of them:</p>
+  <ul><li><a href="../tree_of_thoughts/">Tree of Thoughts (lesson 16)</a> explores several reasoning branches and searches over them, instead of committing to one line of thoughts.</li><li><a href="../reflexion/">Reflexion (lesson 17)</a> lets an agent like ReAct write feedback on its own failed episodes and reuse it on the next attempt, attacking the loops and dead ends of <a href="#ch-modes">Chapter 26</a>.</li><li><a href="../toolformer/">Toolformer (lesson 18)</a> trains a model to decide by itself when to call a tool, removing the need for hand-written trajectories.</li></ul>
+  <p>Retrieval methods such as <a href="../rag/">RAG (lesson 22)</a> take the opposite route: retrieve documents once, before generating, rather than letting the model decide what to search for step by step.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which later method tries several reasoning branches instead of one?", "o": ["Tree of Thoughts", "Toolformer", "RAG"], "a": 0, "e": "Lesson 16.", "h": "Branches."},
+    {"q": "How does RAG differ from ReAct in when it searches?", "o": ["It never searches", "It retrieves once, before generating, instead of deciding what to search step by step", "It searches after answering"], "a": 1, "e": "ReAct interleaves searches with reasoning; RAG retrieves up front.", "h": "Once vs interleaved."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-summary" data-title="ReAct in eight points" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">Summary</div>
+    <h2 class="title">ReAct in eight points</h2>
+    <p class="lede">What to remember.</p>
+  </header>
+  <ol><li>ReAct prompts a language model to write <b>thoughts</b>, <b>actions</b> and reads <b>observations</b>, interleaved in one text (<a href="#ch-idea">Chapter 1</a>).</li><li>A thought changes nothing outside; it updates the context so later actions and the answer are better informed (<a href="#ch-thought">Chapter 4</a>).</li><li>A few hand-written trajectories are the whole method; baselines are the same trajectories with parts deleted (<a href="#ch-ablate">Chapter 8</a>).</li><li>On HotpotQA and Fever, ReAct beats acting alone, is more factual than chain-of-thought, and is best combined with CoT-SC (<a href="#ch-t1">Chapter 25</a>).</li><li>CoT fails mostly by hallucinating; ReAct fails mostly by reasoning loops and bad searches (<a href="#ch-modes">Chapter 26</a>).</li><li>Finetuned on 3,000 of its own correct trajectories, a small model learns to search better than a large prompted model remembers (<a href="#ch-ftres">Chapter 27</a>).</li><li>On ALFWorld and WebShop, sparse thoughts beat imitation and reinforcement learning trained on thousands of examples (<a href="#ch-alf">Chapter 29</a>, <a href="#ch-webshop">Chapter 30</a>).</li><li>In this book’s toy, memory fails for rare and changed facts and search does not; but its template thoughts can also miscopy what was just read, so thoughts help only when they do real work (<a href="#ch-kwmem">Chapter 17</a>, <a href="#ch-kwupdate">Chapter 19</a>, <a href="#ch-kwact">Chapter 20</a>).</li></ol>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a thought, in ReAct’s terms?", "o": ["An action in language: it adds to the context and gets no observation", "A tool call", "A hidden internal state"], "a": 0, "e": "§2: thoughts extend the context only.", "h": "Point 2."},
+    {"q": "What is the paper’s main evidence that thoughts help acting?", "o": ["ReAct beats Act, the same trajectories without thoughts, on all four benchmarks", "ReAct beats supervised state of the art", "ReAct uses fewer steps"], "a": 0, "e": "The ablation isolates the thoughts.", "h": "Same examples, thoughts removed."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The set-up, rules and scores the book uses, in one place. The paper’s only formal notation is the agent loop of §2; the rest are the definitions behind its experiments and the book’s own counts.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ The agent loop (§2)</div>
+    <p><b>Context</b> at step \(t\): \(c_t = (o_1, a_1, \dots, o_{t-1}, a_{t-1}, o_t)\). <b>Policy</b>: \(a_t \sim \pi(a_t \mid c_t)\). <b>Action space</b> of ReAct: \(\hat{\mathcal A} = \mathcal A \cup \mathcal L\), the task’s actions plus language. A <b>thought</b> \(\hat a_t \in \mathcal L\) gets no observation and only extends the context: \(c_{t+1} = (c_t, \hat a_t)\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Combining with CoT-SC (§3.2)</div>
+    <p><b>Majority</b>: \(\hat y = \arg\max_y \text{count}(y)\) over \(n = 21\) samples at temperature 0.7. <b>CoT-SC → ReAct</b>: use ReAct if \(\text{count}(\hat y) < n/2\). <b>ReAct → CoT-SC</b>: use CoT-SC if ReAct gives no answer within 7 (HotpotQA) or 5 (Fever) steps.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Scores</div>
+    <p><b>Exact match</b> (HotpotQA, wrappers.py): \(\text{EM} = [N(\text{prediction}) = N(\text{label})]\), where \(N\) lower-cases, drops punctuation and “a”, “an”, “the”, and collapses spaces. <b>F1</b>: precision \(p = s / |\text{pred}|\), recall \(r = s / |\text{gold}|\) with \(s\) shared tokens, \(F_1 = 2pr/(p + r)\). <b>Fever accuracy</b>: share of claims labelled correctly among SUPPORTS, REFUTES, NOT ENOUGH INFO.</p>
+    <p><b>WebShop</b> score: share of the instruction’s attributes the bought product covers, averaged; <b>success rate</b>: share of episodes with score 1. <b>ALFWorld</b>: share of games solved.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Counts (our own)</div>
+    <p><b>Finetuning</b>: examples seen = steps × batch, e.g. \(4000 \times 64 = 256{,}000\), about 85 passes over 3,000 trajectories. <b>Recovered WebShop scores</b>: \(s_i = i\,\bar s_i - (i - 1)\,\bar s_{i-1}\) from the printed running means \(\bar s_i\).</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Dataset; Generalization; Loss; Parameter; Probability distribution; Test set; Token; Vocabulary">
+    <dt>Ablation</dt><dd>Removing one part of a method to measure what that part contributes.</dd>
+    <dt>Act (baseline)</dt><dd>Prompting with actions and observations but no thoughts.</dd>
+    <dt>Action space</dt><dd>The set of actions an agent may take, here search, lookup and finish, or the commands of a game or website.</dd>
+    <dt>Agent</dt><dd>A program that repeatedly observes an environment and chooses an action.</dd>
+    <dt>ALFWorld</dt><dd>A text game of household tasks, aligned with the ALFRED robotics benchmark.</dd>
+    <dt>Bootstrapping</dt><dd>Training a model on its own outputs that turned out correct (as in STaR).</dd>
+    <dt>BUTLER</dt><dd>The ALFWorld baseline agent, trained by imitation learning on expert trajectories.</dd>
+    <dt>Chain-of-thought (CoT)</dt><dd>Prompting a model to write reasoning steps before its answer.</dd>
+    <dt>CoT-SC</dt><dd>Chain-of-thought with self-consistency: sample several reasoning paths and take the majority answer.</dd>
+    <dt>Exact match (EM)</dt><dd>A score of 1 when the cleaned-up answer equals the cleaned-up label, else 0.</dd>
+    <dt>Exemplar</dt><dd>One solved example in a few-shot prompt.</dd>
+    <dt>Fever</dt><dd>A fact-verification benchmark: decide whether Wikipedia supports or refutes a claim, or gives not enough information.</dd>
+    <dt>Few-shot prompting</dt><dd>Putting a few solved examples in the prompt instead of training the model on the task.</dd>
+    <dt>Fine-tuning</dt><dd>Training an already trained model further on a smaller set of examples for one task.</dd>
+    <dt>Greedy decoding</dt><dd>Writing the single most probable next token at every step.</dd>
+    <dt>Hallucination</dt><dd>A fact the model states confidently that is not true or not supported by its input.</dd>
+    <dt>HotpotQA</dt><dd>A question-answering benchmark whose questions need facts from two or more Wikipedia pages.</dd>
+    <dt>Imitation learning (IL)</dt><dd>Training a policy to copy expert or human demonstrations.</dd>
+    <dt>Inner Monologue (IM)</dt><dd>An earlier method that feeds text descriptions of the environment back to a language model planner.</dd>
+    <dt>Language model</dt><dd>A model that predicts the next token of a text; it writes by repeating that prediction.</dd>
+    <dt>Multi-hop question</dt><dd>A question whose answer needs two or more facts chained together.</dd>
+    <dt>Observation</dt><dd>What the environment returns after an action, pasted into the context.</dd>
+    <dt>Policy</dt><dd>The rule an agent uses to choose its next action from the context.</dd>
+    <dt>Prompt</dt><dd>The text given to a language model, which it continues.</dd>
+    <dt>ReAct</dt><dd>Reasoning and acting: interleaving thoughts with actions and observations in one prompt.</dd>
+    <dt>Reinforcement learning (RL)</dt><dd>Training a policy from rewards for its own actions.</dd>
+    <dt>Thought</dt><dd>A line of free text the agent writes for itself; it calls no tool and gets no observation.</dd>
+    <dt>Trajectory</dt><dd>The full record of one episode: question, thoughts, actions and observations.</dd>
+    <dt>WebShop</dt><dd>A simulated online shop with 1.18 million real products, for following shopping instructions.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-refs" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao. <a href="https://arxiv.org/abs/2210.03629">ReAct: Synergizing Reasoning and Acting in Language Models</a>. ICLR 2023; arXiv:2210.03629v3, licence CC BY 4.0. Section, table, figure and appendix numbers follow this version.</li>
+    <li><b>The code:</b> <a href="https://github.com/ysymyth/ReAct/tree/6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9">ysymyth/ReAct</a> at commit 6bdb3a1, MIT licence: the Wikipedia tool (wikienv.py), the scoring (wrappers.py), the prompts (prompts/) and the GPT-3 notebooks with their saved outputs, cited by file and line.</li>
+    <li><b>Real runs and prompts:</b> <a href="realprompts.js">realprompts.js</a> holds the released HotpotQA, Fever and ALFWorld prompts (counts for ALFWorld); <a href="realruns.js">realruns.js</a> holds the 500 Fever episodes and 500 WebShop episode summaries parsed from the notebooks’ saved outputs. Fever claims come from the Fever dataset (Thorne et al., 2018) and observations from Wikipedia, CC BY-SA 3.0; WebShop products are not included.</li>
+    <li><b>In this book:</b> <a href="gpt.js">gpt.js</a> (the toy GPT, from lesson 10), <a href="atlas.js">atlas.js</a> (the toy encyclopedia, its tool and its training texts), <a href="common.js">common.js</a> (incremental decoding and the agent loop), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-results.js">toy-results.js</a> and <a href="toy-weights.js">toy-weights.js</a> (the offline toy experiments and the stored toys).</li>
+    <li><b>Cited by the paper and named in the book:</b> Wei et al. (2022), chain-of-thought; Wang et al. (2022), self-consistency; Zelikman et al. (2022), STaR; Nakano et al. (2021), WebGPT; Ahn et al. (2022), SayCan; Huang et al. (2022b), Inner Monologue; Shridhar et al. (2020b), ALFWorld and BUTLER; Yao et al. (2022), WebShop; Yang et al. (2018), HotpotQA; Thorne et al. (2018), Fever; Chowdhery et al. (2022), PaLM; Brown et al. (2020), GPT-3.</li>
+    <li><b>Later work in the discussion</b> (not from the paper): LangChain’s agent library; Tree of Thoughts, Reflexion and Toolformer, each a lesson in this collection.</li>
+    <li><b>In this collection:</b> earlier, <a href="../gpt3/">GPT-3 (10)</a>, <a href="../chain_of_thought/">Chain-of-Thought (12)</a>, <a href="../self_consistency/">Self-Consistency (13)</a>; later, <a href="../tree_of_thoughts/">Tree of Thoughts (16)</a>, <a href="../reflexion/">Reflexion (17)</a>, <a href="../toolformer/">Toolformer (18)</a>, <a href="../rag/">RAG (22)</a>.</li>
+  </ul>
+  <p class="small">Figures: Figures 1–5 are reproduced from arXiv:2210.03629v3 under its CC BY 4.0 licence, credited in each caption. Table numbers are redrawn as interactive charts from the paper’s tables. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">ReAct Interactive Web Book, lesson 15 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Yao et al. (ICLR 2023), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, toy world, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/lib/nn.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="gpt.js"></script>
+<script src="atlas.js"></script>
+<script src="realprompts.js"></script>
+<script src="realruns.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="common.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
