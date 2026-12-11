@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reflexion · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “Reflexion: Language Agents with Verbal Reinforcement Learning” (Shinn et al., NeurIPS 2023) from absolute zero: agents, trials and rewards, why reinforcement learning by weights is slow, the actor, evaluator and self-reflection models, memory, every experiment of the paper, the authors’ released runs and reflections, and tiny language models that fail, reflect and try again in the page.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #7a4a9e; --accent-soft: #f1e8f7; --accent-ink: #4f2b6b; }
+  :root[data-theme="dark"] { --accent: #c9a2e6; --accent-soft: #2a1d36; --accent-ink: #efe2fa; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #c9a2e6; --accent-soft: #2a1d36; --accent-ink: #efe2fa; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .traj { font:12.5px/1.75 var(--font-mono); white-space:pre-wrap; overflow-wrap:anywhere; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:6px 0; max-height:420px; overflow:auto; }
+  .traj .ok { color: #2f855a; font-weight:600; } .traj .bad { color: #c0392b; } .traj .dim { color: var(--muted); }
+  .traj .tT { color: var(--accent-ink); } .traj .tA { color: #2b6cb0; font-weight:600; } .traj .tO { color: var(--muted); } .traj .tQ { font-weight:700; } .traj .tE { background: var(--accent-soft); }
+  .widget .ok { color: #2f855a; font-weight:600; } .widget .bad { color: #c0392b; }
+  :root[data-theme="dark"] .widget .ok, :root[data-theme="dark"] .traj .ok { color:#6fcf97; } :root[data-theme="dark"] .widget .bad, :root[data-theme="dark"] .traj .bad { color:#f08a7e; }
+  :root[data-theme="dark"] .traj .tA { color:#8ab8f0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .traj .tA { color:#8ab8f0; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body data-store="ai49:reflexion:" data-lesson="reflexion" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">Rx</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 17</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Reflexion,<br><em>from zero.</em></h1>
+  <p class="sub">A language model acting as an agent makes a mistake, and on the next try makes the same mistake again: nothing about the first attempt carries over. The usual cure, reinforcement learning, changes the model’s weights over thousands of attempts. In 2023 a team from Northeastern University, MIT and Princeton tried something cheaper: after a failure, ask the model to write a few sentences about what went wrong and what to do instead, and put that note into its next prompt. No weights change. With these written reflections, an agent solved 130 of 134 household tasks, and GPT-4 wrote correct programs for 91% of the HumanEval problems instead of 80%. This book starts from “what is an agent?”, builds trials, rewards, evaluators and memory piece by piece, walks through every experiment with its exact numbers, opens the authors’ released runs and the reflections their models wrote, and trains tiny language models that fail, reflect and try again in front of you.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2303.11366">Noah Shinn, Federico Cassano, Ashwin Gopinath, Karthik Narasimhan and Shunyu Yao, “Reflexion: Language Agents with Verbal Reinforcement Learning”, NeurIPS 2023 (arXiv:2303.11366v4)</a>, licence CC BY 4.0; the figures shown are the paper’s own, reused under that licence. Code, prompts and released runs: <a href="https://github.com/noahshinn/reflexion/tree/218cf0ef1df84b05ce379dd4a8e47f17766733a0">noahshinn/reflexion</a> (MIT). This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2303.11366">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">30 short chapters, 5 parts, and 32 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 17 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own. <a href="../gpt3/">GPT-3 (lesson 10)</a> explains language models and prompting in depth, <a href="../chain_of_thought/">Chain-of-Thought (lesson 12)</a> and <a href="../react/">ReAct (lesson 15)</a> are the two agents Reflexion improves, and <a href="../tree_of_thoughts/">Tree of Thoughts (lesson 16)</a> is another way to spend extra model calls on a hard problem.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–5. Learning from a mistake, agents, trials and rewards, reinforcement learning by weights and why it is slow, credit assignment, and the agents Reflexion builds on.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 6–11. Actor, evaluator and self-reflection, Algorithm 1 step by step, the three evaluators, writing a reflection, memory and its window Ω, and Reflexion for code.</span></div>
+    <div class="card"><b>Part III · The toy</b><span>Chapters 12–20. Tiny language models trained to search a room, write reflections on their failures and read them: learning curves, failure kinds, reflection against episodic memory, memory size, model size, and a run you start yourself.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 21–27. Every result with its exact numbers: ALFWorld, HotpotQA, the episodic-memory ablation, HumanEval, MBPP and LeetcodeHard, when self-written tests lie, the two-part ablation, weaker models, and WebShop, where it failed; the released runs, opened and recounted.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 28–30. Limits, related work and what came next, and a one-page summary.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. The paper’s notation (§3: \(M_a\), \(M_e\), \(M_{sr}\), \(\tau_t\), \(r_t\), \(sr_t\), \(mem\), \(\Omega\), Algorithm 1) is used as written; other formulas are standard definitions or the book’s own, and say so.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a> link to it.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The authors released their code, every prompt, and the logs of their runs, including every reflection the models wrote. These boxes cite it by file and line, at commit 218cf0e. The book’s own files are <a href="gpt.js">gpt.js</a> (the toy model), <a href="toyroom.js">toyroom.js</a> (the toy’s room and language) and <a href="common.js">common.js</a> (running a stored toy and the Reflexion loop with it).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy models</div><p>What is <b>exact</b>: every number about the paper’s models, from the paper; the real prompts; and the authors’ released runs, which the book parses and recounts. What is a <b>toy</b>: two small GPT-style models (lesson 10’s gpt.js) trained offline by a numpy copy to act in a made-up room and to write reflections, with 36 word tokens and 26,624 and 102,400 weights. The toys show <em>mechanisms</em> the paper describes, not its numbers; every toy number is marked “toy”.</p></div>
+</section>
+<section class="chapter" id="ch-idea" data-title="Learning from a mistake, in words" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · The idea</div>
+    <h2 class="title">Learning from a mistake, in words</h2>
+    <p class="lede">When a person fails at something, they think about why and try again with a plan. Reflexion has a language model do the same: after a failed attempt it writes itself a short note, and reads the note on the next attempt.</p>
+  </header>
+  <p>Think about the last time you looked for your keys. You checked the hook by the door, then your coat pocket, then the kitchen table. No keys. Before you search again, you do something small but powerful: you tell yourself what you already know. “Not by the door, not in the coat, not on the table. Last night I came in through the garage…” The next search is shorter because of that sentence.</p>
+  <p>A language model used as an agent, the kind that acts in a world by writing commands, normally cannot do this. Each attempt starts from the same prompt, so it makes the same guesses in the same order and fails in the same way. The usual fix in machine learning is <b>reinforcement learning</b>: run many attempts, score them, and change the model’s weights so that high-scoring behaviour becomes more likely. For a model with billions of weights that needs a lot of attempts, a lot of computing, and access to the weights, which users of a hosted model do not have <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §1</a>.</p>
+  <p>The paper keeps the weights fixed and changes something else: the text the model reads. After a failed attempt, the model is asked to write a few sentences about what went wrong and what to do instead. That <b>reflection</b> is stored and put into the prompt of the next attempt. The authors call this <b>verbal reinforcement</b>, and the whole method <b>Reflexion</b> <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper Abstract</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We propose Reflexion, a novel framework to reinforce language agents not by updating weights, but instead through linguistic feedback.” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper Abstract</a></p></div>
+  <figure><img src="img/fig1.jpg" alt="Figure 1 of the paper: three columns (decision making, programming, reasoning), each showing a task, a failed trajectory, an evaluation, a reflection and the next, better trajectory." loading="lazy" style="width:100%"><figcaption>Figure 1 of the paper (CC BY 4.0). Three kinds of task, read top to bottom: (a) the task, (b) a failed attempt (red: the mistake), (c) how the failure is detected, (d) the reflection the model writes (red: the diagnosis, green: the fix), (e) the next attempt, which uses the fix.</figcaption></figure>
+  <p>Before any model, be the agent yourself. The room below stays the same from one trial to the next, exactly as the paper’s environments do. Fail on purpose once, write yourself a note, and notice how the note changes your second trial.</p>
+  <div class="widget" data-widget="playRoom"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A reflection is like a sticky note a climber leaves at a dead end of a cave: “left branch floods, take the right one.” The climber’s legs (the model’s weights) are the same on the next visit; only the note is new. Yet the next visit is far better.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does Reflexion change between one attempt and the next?", "o": ["The model’s weights, by gradient descent", "The text in the model’s prompt: a reflection on the failed attempt is added", "The task the model is given"], "a": 1, "e": "The weights stay fixed. The model writes a reflection on its failure, and the reflection is put into the next attempt’s prompt. That is why the paper calls it verbal reinforcement.", "h": "The paper’s title says “verbal”."},
+    {"q": "Why not simply fine-tune the model on its failures?", "o": ["Fine-tuning cannot use failures at all", "It needs many attempts, a lot of computing, and access to the weights, which hosted models do not give", "Fine-tuning always makes models worse"], "a": 1, "e": "The introduction argues that gradient-based reinforcement learning needs many samples and expensive fine-tuning, so agents built on large hosted models were limited to what fits in a prompt.", "h": "Think about who can change a hosted model’s weights."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-agent" data-title="Agents, trials and rewards" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Agents</div>
+    <h2 class="title">Agents, trials and rewards</h2>
+    <p class="lede">An agent acts, the world answers; one attempt from start to end is a trial, scored by a reward. These words are the paper’s vocabulary.</p>
+  </header>
+  <p>The paper borrows its vocabulary from reinforcement learning (RL). An <b>environment</b> is the world the agent acts in: a simulated house, a Wikipedia search box, a Python interpreter. At each step the agent writes an <b>action</b> \(a\) and receives an <b>observation</b> \(o\), the environment’s answer. The whole sequence is a <b>trajectory</b>:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \tau = [a_0, o_0, a_1, o_1, \dots, a_i, o_i]. \]
+  <p>\(\tau\) (tau) is one attempt from the first action to the last; the index counts steps inside the attempt. At the end a <b>reward</b> \(r\) says how well it went; in this paper it is almost always a single bit, 1 for success and 0 for failure. One attempt is a <b>trial</b>, and trials are numbered \(t = 0, 1, 2, \dots\) <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>.</p>
+  </div>
+  <p>The rule that picks actions is the <b>policy</b>, written \(\pi\) (pi). For a language-model agent the policy is the model itself: given everything written so far (the task, the earlier actions and observations), it gives every possible next word a probability, and the action is sampled from those probabilities.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ a_i \sim \pi_\theta(a_i \mid s_i). \]
+  <p>\(s_i\) is the state: here, the text of the prompt up to step \(i\). \(\sim\) means “is sampled from”. \(\theta\) (theta) names what the policy depends on. In classic RL \(\theta\) is the network’s weights. Reflexion makes the unusual choice \(\theta = \{M_a, mem\}\): the actor model <em>and</em> a memory of text <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>.</p>
+  </div>
+  <p>The widget below is a real policy: the toy language model trained in Part III, asked where to look first for an object. Each bar is a probability it computes now, in your browser. Tick a place to put a reflection into its memory (“checked drawer1 no key”) and watch the policy move away from that place, without a single weight changing.</p>
+  <div class="widget" data-widget="policyDemo"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Temperature divides the model’s scores before they are turned into probabilities. Below 1 it sharpens them (the likeliest action dominates); above 1 it flattens them (rarer actions get sampled). The paper’s HotpotQA runs sample at temperature 0.7 <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.2</a>; the toy acts at 0.7 too.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Reflexion, what does the policy parameter \\(\\theta\\) contain?", "o": ["Only the weights of the language model", "The actor model and its memory of reflections", "The reward of every trial"], "a": 1, "e": "The paper writes \\(\\theta = \\{M_a, mem\\}\\). Changing \\(mem\\) changes the policy, which is the whole trick.", "h": "Algorithm 1, line 2."},
+    {"q": "What is a trajectory?", "o": ["The actions and observations of one attempt, in order", "The list of rewards over all trials", "The model’s probability for each word"], "a": 0, "e": "\\(\\tau_t = [a_0, o_0, \\dots, a_i, o_i]\\): what the agent did and what the environment answered, in one trial.", "h": "The symbol is \\(\\tau\\)."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-rl" data-title="Learning by changing numbers" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Reinforcement learning</div>
+    <h2 class="title">Learning by changing numbers</h2>
+    <p class="lede">Classic reinforcement learning nudges a policy’s weights after every trial. It works, but it learns slowly from a single bit, and it needs the weights.</p>
+  </header>
+  <p>How would classic RL make the agent better? The simplest rule, <b>REINFORCE</b> (Williams, 1992), raises the probability of every action in a trial that went better than expected and lowers it in one that went worse.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \theta \leftarrow \theta + \alpha \,(r - b) \sum_{i} \nabla_\theta \log \pi_\theta(a_i \mid s_i). \]
+  <p>\(\alpha\) (alpha) is the learning rate. \(r - b\) is the reward minus a baseline \(b\), an estimate of the usual reward; it says whether this trial was better (\(> 0\)) or worse (\(< 0\)) than usual. \(\nabla_\theta \log \pi_\theta(a_i \mid s_i)\) is the direction in weight space that makes action \(a_i\) more likely. For a softmax policy over a few choices with scores \(\theta_j\), that direction is simply \(\mathbb{1}[j = a_i] - \pi_\theta(j)\) for each score: push the chosen action up, all others down in proportion to their probability.</p>
+  </div>
+  <p>Two problems hide in this rule. It needs <b>many trials</b>, because a single bit carries little information. And every action in a failed trial gets the same blame. The widget compares, on rooms like the toy’s, a REINFORCE learner against an agent that only remembers which places were empty, the kind of information a reflection carries. Both start with the same “common sense” order of places. Change the learning rate: REINFORCE never catches up within a handful of trials.</p>
+  <div class="widget" data-widget="rlDemo"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Both agents in this widget are small programs written for this book (in <code>widgets-found.js</code>), not language models. They make the point the paper argues in words <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §1</a>: an agent that can say what went wrong learns from a handful of trials, where a scalar reward needs many.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In REINFORCE, what does a failed trial with reward 0 and baseline 0.5 do?", "o": ["Raises the probability of all its actions", "Lowers the probability of all its actions alike", "Lowers only the action that caused the failure"], "a": 1, "e": "\\(r - b = -0.5\\) multiplies the gradient of every action in the trial, so all of them become less likely, the good ones with the bad.", "h": "Look at what multiplies the sum."},
+    {"q": "Why does the paper avoid weight updates?", "o": ["Large models need much computing and many samples to fine-tune, and hosted models do not expose their weights", "Weight updates are impossible for transformers", "The reward is not differentiable"], "a": 0, "e": "The abstract: traditional RL methods “require extensive training samples and expensive model fine-tuning.”", "h": "Read the abstract’s second sentence."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-credit" data-title="Who gets the blame?" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Credit</div>
+    <h2 class="title">Who gets the blame?</h2>
+    <p class="lede">A failure has a cause somewhere in a long trajectory. A number cannot say where; a sentence can.</p>
+  </header>
+  <p>The difficulty REINFORCE runs into has a name: the <b>credit assignment problem</b>. A trial with thirty actions fails. Which action was the mistake? The reward does not say. RL solves this statistically, over thousands of trials in which the mistake sometimes is and sometimes is not made.</p>
+  <p>The paper’s argument is that a language model can often <em>read</em> its own trajectory and point at the mistake: “I tried to pick up the pan in stoveburner 1, but the pan was not in stoveburner 1” (Figure 1). The self-reflection “can infer that a specific action \(a_i\) led to subsequent incorrect actions \(a_{i+1}\) and \(a_{i+2}\)”, and say which action \(a'_i\) it should have taken instead <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>. The authors call such a reflection a “semantic gradient”: like a gradient, it gives a direction to improve, but in words <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §1</a>.</p>
+  <div class="widget" data-widget="creditDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“This self-reflective feedback acts as a ‘semantic’ gradient signal by providing the agent with a concrete direction to improve upon.” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §1</a></p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A football coach watching a lost match does not tell each player “you were all 1 goal worse than expected.” The coach says “the left back kept stepping up too early.” Same information in the result, very different usefulness.</p></div>
+  <p>The paper lists the advantages over RL plainly: no fine-tuning, feedback finer than a scalar, memory you can read, explicit hints for the next trial. And the disadvantages: it depends on how well the model can judge itself, and nothing guarantees it will succeed <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §1</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the credit assignment problem?", "o": ["Deciding how much each model is paid per call", "Working out which of many actions caused a success or failure", "Splitting the reward between two agents"], "a": 1, "e": "A single reward at the end of a long trajectory does not say which action was responsible. The paper cites it as what makes useful reflections hard and valuable.", "h": "Credit, or blame, for the outcome."},
+    {"q": "What does the paper call a reflection, by analogy with RL?", "o": ["A value function", "A semantic gradient", "A baseline"], "a": 1, "e": "It gives the agent a direction to improve, as a gradient does, but in natural language.", "h": "§1, second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-react" data-title="The agents Reflexion builds on" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · The actor</div>
+    <h2 class="title">The agents Reflexion builds on</h2>
+    <p class="lede">Reflexion is not a new way to act; it wraps around an existing agent. In the paper the agent is ReAct or chain of thought.</p>
+  </header>
+  <p>Reflexion needs an agent to improve. The paper uses two kinds you have met in this series <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>:</p>
+  <ul><li><b>Chain of thought</b> (CoT, lesson 12): the model writes reasoning before its answer. For a question it writes “Thought: … ” then “Action: Finish[answer]”. One step, no world to act in.</li><li><b>ReAct</b> (lesson 15): the model alternates thoughts and actions, and the environment answers each action. On HotpotQA the actions are <code>Search[entity]</code>, <code>Lookup[keyword]</code> and <code>Finish[answer]</code> against a Wikipedia API; in ALFWorld they are commands such as “go to drawer 1” and “take pan 1 from stoveburner 1”.</li></ul>
+  <p>Either agent, run once, gives a trajectory. Run again with the same prompt, it gives a very similar one. That is the baseline in every experiment of the paper: the same agent retried, with no memory of earlier trials. When the paper writes “ReAct only”, it means exactly this.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In the released ALFWorld code, the baseline and Reflexion runs use the same loop; a flag <code>use_memory</code> decides whether the reflections are passed to the actor <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/alfworld_runs/alfworld_trial.py#L125">alfworld_trial.py L125</a>. In HotpotQA a strategy argument chooses between no memory, the last trajectory, the reflections, or both <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/hotpotqa_runs/agents.py#L23">agents.py L23–33</a>.</p></div>
+  <p>A second kind of memory is worth naming now, because the paper tests it: give the agent its <b>previous trajectory</b> instead of a reflection on it. The paper calls this <b>episodic memory</b> (EPM). It contains everything the reflection could have said, but the model must find the lesson itself every time it reads it. Part III and Part IV compare the two.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the “ReAct only” baseline?", "o": ["The same ReAct agent retried trial after trial, with no memory of earlier trials", "ReAct with episodic memory", "ReAct with a larger model"], "a": 0, "e": "The baseline resets and retries; Reflexion additionally writes and reads reflections. Everything else is identical.", "h": "Only one thing differs between the two runs."},
+    {"q": "What is episodic memory (EPM) in this paper?", "o": ["The reflections of the last three trials", "The previous trajectory itself, put into the next prompt", "The weights of the actor"], "a": 1, "e": "The EPM ablation gives the agent its last attempt verbatim instead of a reflection, which isolates the value of writing the reflection.", "h": "Episode = one trial."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-three" data-title="Actor, Evaluator, Self-Reflection" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Three models</div>
+    <h2 class="title">Actor, Evaluator, Self-Reflection</h2>
+    <p class="lede">Reflexion is three roles around one memory: one model acts, one judges, one explains the failure in words.</p>
+  </header>
+  <p>The paper splits the agent into three models <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>:</p>
+  <ul><li>the <b>Actor</b> \(M_a\) writes the actions (or the answer, or the program), reading the task and the memory;</li><li>the <b>Evaluator</b> \(M_e\) scores a finished trajectory;</li><li>the <b>Self-Reflection</b> model \(M_{sr}\) turns a failed trajectory and its score into a few sentences of advice.</li></ul>
+  <p>In practice all three can be the same large language model under different prompts, and the evaluator is often not a model at all but a rule (<a href="#ch-eval">Chapter 8</a>). What ties them together is the <b>memory</b>: a list of reflections the actor reads.</p>
+  <figure><img src="img/fig2.jpg" alt="Figure 2 of the paper: on the left, a diagram of the agent with Actor, Evaluator and Self-reflection language models, short-term memory (trajectory) and long-term memory (experience), and the environment; on the right, Algorithm 1." loading="lazy" style="width:100%"><figcaption>Figure 2 of the paper (CC BY 4.0). Left: the actor acts in the environment; its trajectory (short-term memory) goes to the evaluator; the evaluator’s feedback and the trajectory go to self-reflection; the reflection is stored as experience (long-term memory), which the actor reads next time. Right: Algorithm 1.</figcaption></figure>
+  <p>The paper writes one trial of the loop as three equations <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \tau_t \sim \pi_\theta, \quad \theta = \{M_a,\ mem\}, \]
+  \[ r_t = M_e(\tau_t), \]
+  \[ sr_t = M_{sr}(\tau_t,\ r_t,\ mem), \]
+  \[ mem \leftarrow mem + [sr_t]. \]
+  <p>The actor, with the memory in its prompt, produces trajectory \(\tau_t\). The evaluator gives it a scalar reward \(r_t\), here 1 (pass) or 0 (fail). If it failed, the self-reflection model reads the trajectory, the reward and the memory so far, and writes the reflection \(sr_t\) (“sr” for self-reflection), which is appended to the memory. Nothing in this loop computes a gradient.</p>
+  </div>
+  <p>Two memories appear in the diagram. The <b>short-term memory</b> is the current trajectory: what the actor has done so far in this trial, as in any ReAct prompt. The <b>long-term memory</b> is the list of reflections, which survives from trial to trial. The paper compares this with people, who “remember fine-grain recent details while also recalling distilled important experiences” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which of the three models produces the text that is kept between trials?", "o": ["The actor", "The evaluator", "The self-reflection model"], "a": 2, "e": "\\(sr_t = M_{sr}(\\tau_t, r_t, mem)\\) is appended to \\(mem\\). The trajectory itself is short-term memory and is dropped when the trial ends.", "h": "What gets appended to mem?"},
+    {"q": "What does the evaluator give the self-reflection model?", "o": ["A scalar reward, here pass or fail", "A corrected trajectory", "The weights to change"], "a": 0, "e": "\\(r_t = M_e(\\tau_t)\\) is a single number. The point of the self-reflection step is to turn that number into advice the actor can use.", "h": "Look at the second equation."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-alg1" data-title="Algorithm 1, step by step" data-part="Part II">
+  <header>
+    <div class="kicker">Method · The loop</div>
+    <h2 class="title">Algorithm 1, step by step</h2>
+    <p class="lede">Act, score, stop if it passed, otherwise reflect, remember and try again. The loop is short; run it on the toy.</p>
+  </header>
+  <p>Algorithm 1 in Figure 2 spells the loop out. Read the while line carefully: it says “while \(M_e\) not pass <em>or</em> \(t\) &lt; max trials”, which taken literally would never stop after a success. The text and the code mean <em>and</em>: keep going while the trial has not passed and the trial budget is not used up <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>. The widget below runs that reading, one line per click. The actor, the reflection writer and the room are all real: the toy model of Part III, computing in your browser.</p>
+  <div class="widget" data-widget="alg1Step"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>In the loop, memory keeps only the last \(\Omega\) (omega) reflections:</p>
+  \[ mem_t = [\,sr_{t-\Omega+1}, \dots, sr_t\,]. \]
+  <p>The paper bounds memory “by a maximum number of stored experiences, \(\Omega\) (usually set to 1–3) to adhere to max context LLM limitations” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>. ALFWorld and HotpotQA use \(\Omega = 3\); programming uses \(\Omega = 1\) <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.3</a>.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The programming loop is the plainest version in the code. <code>run_reflexion</code> generates internal tests once per problem <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/reflexion.py#L37">reflexion.py L37</a>, writes a first program <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/reflexion.py#L40">L40</a> and runs the tests <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/reflexion.py#L43">L43</a>. If they pass, the program goes straight to the hidden tests and the loop ends <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/reflexion.py#L47">L47–52</a>. Otherwise it loops: reflect on the program and the failing tests <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/reflexion.py#L59">L59–60</a>, write a new program from the old one plus the reflection <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/reflexion.py#L64">L64–71</a>, test again, and submit when the tests pass or the iterations run out <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/reflexion.py#L81">L81–88</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Taken literally, what is wrong with “while \\(M_e\\) not pass or \\(t\\) &lt; max trials”?", "o": ["Nothing", "It would keep running after a pass until max trials, because only one of the two conditions needs to hold", "It would stop after the first trial"], "a": 1, "e": "With “or”, the loop continues as long as either condition holds, so a passed trial before the budget runs out does not stop it. The code stops on a pass; the intended condition is “and”.", "h": "Which conditions must both be true for the loop to continue?"},
+    {"q": "In the programming loop, what happens when the first program passes its own tests?", "o": ["It is reflected on anyway", "It is submitted to the hidden tests, and the loop ends", "It is rewritten once more"], "a": 1, "e": "Lines 47–52 of reflexion.py evaluate it on the hidden tests and break. If the internal tests were wrong (a false positive), the wrong program is submitted with no chance to fix it.", "h": "There is no reason to reflect on a pass."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-eval" data-title="How a failure is noticed" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Evaluators</div>
+    <h2 class="title">How a failure is noticed</h2>
+    <p class="lede">Reflection needs a signal that the trial failed. The paper uses three: a hand-written rule, exact match against the answer, and tests the model wrote itself.</p>
+  </header>
+  <p>A reflection is only as good as the signal that triggers it. The paper says plainly that “defining effective value and reward functions that apply to semantic spaces is difficult”, and tries several kinds <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>:</p>
+  <ul><li><b>ALFWorld</b>: the environment only says when the task is done, so the agent needs its own way to decide it has failed. The paper uses a heuristic: if the agent repeats the same action and gets the same response more than 3 times, or takes more than 30 actions, the trial is called a failure (it also tries a GPT judge) <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.1</a>.</li><li><b>HotpotQA</b>: the answer is compared with the gold answer by <b>exact match</b> after normalising (lower case, no punctuation, no articles) <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.2</a>.</li><li><b>Programming</b>: GPT-4 writes unit tests for the function from its signature and description, and runs its program against them. The hidden tests are never seen before submission <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.3</a>.</li></ul>
+  <div class="widget" data-widget="evaluators"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The released ALFWorld code is stricter than the paper’s description: <code>EnvironmentHistory.add</code> marks the trial exhausted the first time an action equals the previous one <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/alfworld_runs/env_history.py#L17">env_history.py L17–21</a>, and the trial loop stops then or after 49 steps <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/alfworld_runs/alfworld_trial.py#L56">alfworld_trial.py L56–72</a>. HotpotQA’s exact match is <code>EM</code>, which compares the two answers after <code>normalize_answer</code> <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/hotpotqa_runs/agents.py#L373">agents.py L373–390</a>.</p></div>
+  <p>Exact match is a strong signal only because the benchmark gives the answer. In a real deployment nobody holds the answer key, which is why the programming setup matters: there the evaluator is internal, built by the model itself, and can be wrong in either direction. Part IV measures how often.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does ALFWorld need a heuristic evaluator?", "o": ["The environment only signals success, so the agent must decide by itself when a trial has failed", "ALFWorld has no actions", "The heuristic is more accurate than the environment"], "a": 0, "e": "Without a failure signal the agent would just keep acting. Repeating the same action, or using too many actions, is a cheap sign that the trial has gone wrong.", "h": "What does the environment report, and what does it not?"},
+    {"q": "What can go wrong with tests the model writes for itself?", "o": ["Nothing: they are always right", "They can pass a wrong program (false positive) or fail a right one (false negative)", "They can only fail right programs"], "a": 1, "e": "Both errors happen; Table 2 measures them. A false positive is the worse one for Reflexion, because a passed program is submitted without reflection.", "h": "Tests are written by the same model that writes the bug."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-reflect" data-title="Writing the reflection" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Self-reflection</div>
+    <h2 class="title">Writing the reflection</h2>
+    <p class="lede">The self-reflection model is asked, in plain words, to diagnose the failure and plan a fix. A few examples show it the format.</p>
+  </header>
+  <p>The self-reflection model is a language model with a prompt. The prompts in the released code are short and direct: diagnose why the attempt failed, and devise a new, concise, high-level plan to avoid the same failure. Two worked examples precede the failed trajectory (two-shot), so the model sees what a good reflection looks like <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.2</a>.</p>
+  <div class="widget" data-widget="reflectPrompt"></div>
+  <p>Notice the voice. The reflections are written in the first person (“I got stuck in a loop…”, “I should have…”). The paper’s EPM ablation tests whether that matters: does the agent learn more from a reflection than from simply seeing its previous attempt? Part III and Part IV answer.</p>
+  <p>The reflection loop does not always work. Here are real HotpotQA questions where it did: the failed trial, the reflection the model wrote about it, and the next trial, which got the answer right.</p>
+  <div class="widget" data-widget="failWinReal"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In HotpotQA, <code>reflect</code> implements the strategies side by side: put the last attempt in the prompt (episodic memory), add a new reflection, or both <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/hotpotqa_runs/agents.py#L106">agents.py L106–121</a>; <code>prompt_reflection</code> sends the reflection prompt to the model <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/hotpotqa_runs/agents.py#L123">L123–124</a>. The ALFWorld version builds its query in <code>_generate_reflection_query</code>, including the previous plans when there are any <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/alfworld_runs/generate_reflections.py#L12">generate_reflections.py L12–27</a>, and keeps at most the last 3 <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/alfworld_runs/generate_reflections.py#L39">L39–45</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a self-reflection asked to contain?", "o": ["A summary of the environment", "A diagnosis of why the attempt failed and a plan to avoid the same failure", "The correct answer"], "a": 1, "e": "The released prompts ask for a diagnosis and a new, concise, high-level plan. The ALFWorld prompt even says not to summarise the environment.", "h": "Read the instruction in the widget."},
+    {"q": "Does the self-reflection model see the gold answer on HotpotQA?", "o": ["Yes", "No: it only knows the answer was judged wrong", "Only after the third trial"], "a": 1, "e": "The evaluator uses the gold answer to say right or wrong, but the reflection prompt receives only the failed attempt; otherwise the method would be cheating.", "h": "The paper stresses the agent improves “without access to the ground truth answer”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-memory" data-title="Memory with a window" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Memory</div>
+    <h2 class="title">Memory with a window</h2>
+    <p class="lede">Reflections pile up. The memory keeps only the last few, and they enter the actor’s prompt under a fixed header.</p>
+  </header>
+  <p>Memory in Reflexion is nothing more than text in the prompt. That is its strength (any hosted model can use it) and its limit: prompts have a maximum length, and every reflection costs room. So the memory is a sliding window of the last \(\Omega\) reflections <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §3</a>.</p>
+  <div class="widget" data-widget="omegaDemo"></div>
+  <p>The widget runs the toy in one hard room for several values of \(\Omega\). A small window forgets places it learned were empty two or three trials ago and can search them again; a larger window remembers more but makes the prompt longer. Part III measures the effect over many rooms.</p>
+  <div class="widget" data-widget="realPrompts"></div>
+  <p>How much room do real reflections take? The ALFWorld reflections in the released run average a few dozen words each. Keeping all of them would grow the prompt with every trial; keeping three caps it.</p>
+  <div class="widget" data-widget="contextBudget"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper’s Limitations section suggests that future work could replace the sliding window with richer stores, such as “vector embedding databases or traditional SQL databases” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §5</a>. Lessons 20–22 of this collection (Sentence-BERT, Dense Passage Retrieval, RAG) explain how such a store finds the relevant text.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does \\(\\Omega\\) control?", "o": ["How many of the most recent reflections the actor reads", "How many actions a trial may take", "The temperature of the actor"], "a": 0, "e": "Memory is bounded to the last \\(\\Omega\\) reflections, usually 1 to 3, to fit the model’s context window.", "h": "Omega bounds the memory."},
+    {"q": "Why does programming use \\(\\Omega = 1\\) while the other tasks use 3?", "o": ["Programs never fail twice", "The prompt already holds a whole program, its tests and their results, so there is less room; and each new program already builds on the previous one", "The paper does not say"], "a": 1, "e": "The paper sets the programming memory to 1 experience. The code’s prompt includes the previous implementation and the test feedback, which are long; the reflection on the latest program is the most relevant one.", "h": "Think about what else is in a programming prompt."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code" data-title="Reflexion for code" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Programming</div>
+    <h2 class="title">Reflexion for code</h2>
+    <p class="lede">For programs the evaluator is a test suite the model writes itself; the reflection explains which test failed and why.</p>
+  </header>
+  <p>Programming adds one step before the loop. The model first writes unit tests for the function, from its signature and docstring, using chain-of-thought prompting; tests that do not parse as Python (checked by building an abstract syntax tree, AST) are dropped, and up to \(n = 6\) are sampled <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.3</a>:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ T = \{t_0, t_1, \dots, t_n\}, \quad n \le 6. \]
+  <p>Each \(t_j\) is one <code>assert</code> statement. A program passes when every \(t_j\) holds. These tests are the internal evaluator \(M_e\); the benchmark’s own hidden tests decide pass@1, and are used only once, at submission.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p><b>pass@1</b> is the share of problems solved by the single program submitted. It is the strictest common measure for code: no second guesses.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>At the pinned commit, <code>run_reflexion</code> asks for <code>internal_tests(item["prompt"], model, 1)</code> <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/reflexion.py#L37">reflexion.py L37</a>, and the third argument is the maximum number of tests kept <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/generators/py_generate.py#L288">py_generate.py L288</a>, so this version of the code keeps one test, not six. The released logs store five generated tests per problem, so the runs reported in the paper were made with a different setting than the code as it stands.</p></div>
+  <div class="widget" data-widget="codeRefl"></div>
+  <p>The self-reflection instruction for code asks for “a few sentences to explain why your implementation is wrong as indicated by the tests”, and the actor instruction gives it “your past function implementation, a series of unit tests, and a hint to change the implementation appropriately” <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/programming_runs/generators/py_generate.py#L151">py_generate.py L151, L17</a>. So the next program is written from the previous program, the test results, and the reflection: a targeted edit, not a fresh start.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How are syntactically broken tests removed?", "o": ["By running them on the reference solution", "By trying to parse each one into an abstract syntax tree and dropping those that fail", "By asking the model to check them"], "a": 1, "e": "The paper filters tests “by attempting to construct a valid abstract syntax tree (AST)”. Running them on a reference solution would need the answer, which the agent does not have.", "h": "Syntax, not meaning."},
+    {"q": "When are the benchmark’s hidden tests used?", "o": ["Once, on the program that is finally submitted", "After every reflection", "To write the reflection"], "a": 0, "e": "The internal tests drive the loop; the hidden tests only score the submitted program, which is what makes pass@1 fair.", "h": "Hidden tests are the exam, not the homework."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyworld" data-title="A room to search" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · The world</div>
+    <h2 class="title">A room to search</h2>
+    <p class="lede">To watch reflection work, this book builds a tiny world in the spirit of ALFWorld: one room, ten places, one object to find, four actions per trial.</p>
+  </header>
+  <p>The paper’s agents are huge models acting in rich worlds. To see the mechanism itself, this book shrinks everything. The <b>toy world</b> is one room with ten places (drawer1–3, shelf1–2, desk1–2, cabinet1, bed1, sofa1) and six kinds of object. The task is always “find the X and take it”. An action is <code>go P</code>, which shows what lies at place P, or <code>take X</code>, which succeeds only if the agent stands where X is. A trial ends at success or after 4 actions.</p>
+  <p>Two things make it a fair small copy of ALFWorld. First, the room is the <b>same</b> from trial to trial, so what was learned in trial 1 is true in trial 2. Second, there is <b>common sense</b> to exploit and to get wrong: a key is most likely in drawer1, then desk1, then drawer2, and so on down a fixed ranking for each object; the object’s real place is drawn so that the \(k\)-th most likely place has probability proportional to \(0.75^k\). Four actions can search at most four places, and the object is outside the top four places in about 28% of rooms, so one trial cannot always succeed even when played perfectly.</p>
+  <p>The toy can fail in the two ways the paper names <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.1</a>: <b>inefficient planning</b> (it runs out of actions) and <b>hallucination</b> (it takes an object at a place where it has not seen one; the room answers “fail”).</p>
+  <p>The toy’s texts are written one word per token (36 words in all). The actor’s text:</p>
+  <div class="traj">| act key mem ⟨memory⟩ : go drawer1 &gt; mug pen . go desk1 &gt; key . take key &gt; done .</div>
+  <p>and the self-reflection’s text:</p>
+  <div class="traj">| reflect key ⟨trajectory⟩ : checked drawer1 desk1 no key [saw key desk2] [took key unseen] END</div>
+  <p>The first is the actor: the task, the memory, a colon, then actions, each followed by “&gt;” and the room’s answer. The second is the self-reflection: the task and a failed trajectory \(\tau\), then the reflection. A reflection lists the places checked without the object; if the trial saw the object but ran out of actions before taking it, it says where (<code>saw key desk2</code>); and if the trial took something it had not seen, it warns (<code>took key unseen</code>). Memory is the reflections joined by “;” (Reflexion), or <code>last</code> plus the previous trajectory (episodic memory).</p>
+  <div class="widget" data-widget="toyText"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The world is <code>_work/rx.py</code> (training) and <a href="toyroom.js">toyroom.js</a> (the page); a test, <code>_work/roomtest.js</code>, replays 639 Python trajectories and memories in the JavaScript and checks that every observation, reflection and memory reading is identical. The “saw” clause matters: Appendix B’s ALFWorld example fails exactly this way, the agent having seen the desklamp on desk 1 without using it, and its reflection says so <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper App B</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why must the room stay the same between trials?", "o": ["Otherwise nothing learned in one trial would be true in the next, and reflections could not help", "To make training faster", "Because the toy cannot read new rooms"], "a": 0, "e": "Reflexion learns across trials of the same task. The paper’s environments are reset to the same start state; the toy’s room is the same room.", "h": "What does a reflection say?"},
+    {"q": "What is a hallucination in the toy?", "o": ["Going to a place twice", "Taking the object at a place where it has not seen it", "Running out of actions"], "a": 1, "e": "As in ALFWorld, the agent acts on a belief it has no evidence for; the room answers “fail”.", "h": "The reflection warns “took key unseen”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toymodel" data-title="Two tiny agents" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · The model</div>
+    <h2 class="title">Two tiny agents</h2>
+    <p class="lede">Two small GPT-style models learn, from a scripted agent’s texts, to act in the room and to write reflections.</p>
+  </header>
+  <p>The toys are the GPT of lesson 10 (gpt.js), trained offline by a numpy copy. Two sizes are trained: <b>s32</b>, width 32 with 26,624 weights, and <b>m64</b>, width 64 with 102,400 weights, both with 2 layers and 4 attention heads, and positions given by ALiBi. Each sees 300,000 texts; m64 took 19 minutes on a laptop CPU.</p>
+  <p>The texts are written by a <b>scripted agent</b>: it searches places in the common-sense order with a little noise (neighbouring places swapped with probability 0.25), skips places its memory says are empty, goes first to a place where its memory says the object was seen, and with probability 0.15 “takes” the object at an empty place unless its memory has warned it. 30% of texts are reflections on failed trials, written by the rule above; the rest are actor texts with no memory, with reflections, or with the last trajectory. The loss counts only the words the model is meant to write: the actions and the reflection, never the room’s answers.</p>
+  <div class="widget" data-widget="toyTrain"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Training on a scripted agent is imitation, not reinforcement learning. That is deliberate: the paper’s models also learned what reflections look like from text (pre-training plus two examples in the prompt), not from rewards. What the toy shows is the second half: given a model that can write and read reflections, does writing them make later trials better?</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Training is <code>_work/rtrain.py</code>; the in-page decoder (<code>GC.Dec</code> in <a href="common.js">common.js</a>) is checked against numpy by <code>_work/dectest.js</code>: probabilities agree to about \(10^{-6}\), and 40 greedy trials and 40 reflections are word-for-word identical.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On which words is the toy’s training loss computed?", "o": ["Every word of the text", "Only the words the model is meant to write: actions and reflections", "Only the room’s answers"], "a": 1, "e": "The room writes the observations; the model is not asked to predict them, so they are excluded from the loss.", "h": "Who writes “mug pen .”?"},
+    {"q": "What does the scripted agent do when its memory says the object was seen at a place?", "o": ["Goes to that place first", "Skips that place", "Ignores the memory"], "a": 0, "e": "A “saw X P” note means the object is at P; the scripted agent the toy imitates goes there first and takes it.", "h": "Read the “saw” clause of a reflection."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyrun" data-title="The toy learns across trials" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Results</div>
+    <h2 class="title">The toy learns across trials</h2>
+    <p class="lede">Retrying alone barely helps; reading its own reflections, the toy solves most rooms within a few trials.</p>
+  </header>
+  <p>Each of the 200 test rooms (never seen in training) gets 10 trials, the actor sampling at temperature 0.7 as the paper’s HotpotQA runs do, the reflections written greedily. Four kinds of memory are compared: none (the “retry” baseline, as ReAct-only), the toy’s own reflections (Reflexion, \(\Omega = 3\)), perfect reflections written by the rule (an upper bound on what better reflections could give), and the previous trajectory (episodic memory).</p>
+  <div class="widget" data-widget="toyCurves"></div>
+  <p>On the main toy, retrying solves 55% of rooms in trial 1 and 67.5% by trial 10 (toy numbers). With its own reflections it reaches 99.5% by trial 4 and 99.5% by trial 10. That is the shape of the paper’s Figure 3: the baseline flattens early, while Reflexion climbs to nearly every room (the toy’s world is small, so it gets there by trial 3; ALFWorld took a dozen trials).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the retry baseline improve at all?", "o": ["The actor samples at temperature 0.7, so a retry sometimes searches in a different order", "It reads a memory", "The room changes"], "a": 0, "e": "With no memory, every trial starts from the same prompt; only sampling makes trials differ. That gives a few extra successes, then the curve flattens, as the paper’s baselines do.", "h": "Nothing is carried over between trials."},
+    {"q": "What does the “perfect reflections” curve tell you?", "o": ["How well the actor plays with no memory", "How much better Reflexion could be if every reflection were right; the gap to the toy’s own reflections is the cost of its mistakes", "The paper’s ALFWorld curve"], "a": 1, "e": "Perfect reflections replace only the self-reflection model; the actor is the same toy. On the main toy the two curves nearly coincide.", "h": "Only one model is swapped."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toykinds" data-title="Hallucinations go away" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Failures</div>
+    <h2 class="title">Hallucinations go away</h2>
+    <p class="lede">Figure 3(b) on the toy: the warning in a reflection removes most hallucinated takes.</p>
+  </header>
+  <p>The paper reports that ReAct alone keeps hallucinating in 22% of trajectories, while Reflexion “eliminates almost all of these cases” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.1</a>. The toy can count its failures by kind, trial by trial.</p>
+  <div class="widget" data-widget="toyKinds"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does a reflection stop the toy from hallucinating?", "o": ["It removes the take action", "It contains “took X unseen”, and the toy learned to stop taking unseen objects after reading such a warning", "The room stops answering “fail”"], "a": 1, "e": "The scripted agent the toy imitates never takes an unseen object once warned, so the toy learned to read the warning as an instruction.", "h": "What do the training texts after a warning look like?"},
+    {"q": "Why does the retry baseline still hallucinate after many trials?", "o": ["Nothing tells it that taking an unseen object failed before, so it keeps doing so at the same rate", "Its temperature rises", "The room hides the object"], "a": 0, "e": "With no memory every trial starts from the same prompt, so the same mistakes recur, as the paper’s ReAct-only agent converges to 22% hallucinations.", "h": "What does the retry agent read?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyrefl" data-title="Are the toy’s reflections right?" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Reflections</div>
+    <h2 class="title">Are the toy’s reflections right?</h2>
+    <p class="lede">The toy writes its reflections itself. Most are word-for-word what the rule would write; the wrong ones are worth reading.</p>
+  </header>
+  <p>The toy’s reflections can be checked exactly, because the true reflection of any trajectory is known. Across all reflections written during the main run, 93.5% are exactly right; 95.9% list exactly the right places. Browse the logs below: each reflection is shown with a ✓ or with the true one beside it.</p>
+  <div class="widget" data-widget="toyRefl"></div>
+  <p>Test room 1 is a good example of a wrong one. In one sampled run the toy writes “saw book desk2” when the book was never seen there, and the next reflection drops the trial’s real sighting at cabinet1; the agent wanders for six trials. (The stored run, with other random numbers, solves the same room in trial 3.)</p>
+  <p>Do the mistakes matter? Compare the toy’s own reflections with perfect ones in <a href="#ch-toyrun">Chapter 14</a>: 99.5% against 100% by trial 10. When the reflection writer is good, the remaining gap between Reflexion and perfect reflections is small. The paper’s Appendix A finds the opposite case: when the model is weak, the reflections are not good enough to help at all.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can the book check the toy’s reflections exactly, when the paper cannot check GPT’s?", "o": ["In the toy world the true reflection of any trajectory is a fixed rule; for ALFWorld or code there is no single right reflection", "The toy’s reflections are shorter", "The paper did not release its reflections"], "a": 0, "e": "The toy’s language is small and its world simple enough to define the correct reflection; in the paper, reflections are free text and can only be judged by their effect on the next trial.", "h": "What would a “true reflection” be for a program?"},
+    {"q": "Of the toy’s reflection errors, which kind would hurt most?", "o": ["Listing the places in a different order", "Saying a place had no object when the object was there", "Writing the warning twice"], "a": 1, "e": "A wrong “checked P” makes the actor skip the very place it needs; the order of places in a reflection does not matter to the actor.", "h": "Which mistake makes the agent avoid the right place?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyepm" data-title="Reflection or the last attempt?" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Ablation</div>
+    <h2 class="title">Reflection or the last attempt?</h2>
+    <p class="lede">The toy repeats the paper’s EPM ablation: its previous trajectory alone, or its reflections.</p>
+  </header>
+  <p>The previous trajectory contains everything a reflection says, and more. But it is only one trial: what the trial before taught is gone. Reflections, kept three at a time, carry the lessons of three trials, compressed.</p>
+  <div class="widget" data-widget="toyEpm"></div>
+  <p>On the main toy, episodic memory keeps pace at trial 2 (88.5% against 87.5%): one raw trajectory says everything one reflection does. After that it falls behind, reaching 97% by trial 10 against 99.5% for its own reflections (toy numbers). The right-hand chart shows why: of the searches after trial 1, 46.6% go back to a place an earlier trial already found empty with episodic memory, 7.1% with reflections, and 96% with no memory at all. The paper measures the same contrast on HotpotQA and finds an 8-point gap in favour of reflection <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.2</a>; its explanation is about what the reflection says (a diagnosis in the first person), the toy’s is about how much it remembers. Both are real advantages of a compressed memory.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can episodic memory forget a place that was empty?", "o": ["It is shorter than a reflection", "It holds only the last trajectory, so places searched two trials ago are no longer in the prompt", "The toy cannot read trajectories"], "a": 1, "e": "The EPM prompt contains one trial. A reflection-based memory keeps the last three reflections, each listing the places checked.", "h": "How many trials does each memory remember?"},
+    {"q": "In the toy, why does episodic memory keep pace with reflections at trial 2?", "o": ["With one failed trial behind it, the raw trajectory contains everything the reflection would say", "It is a better memory at every trial", "The reflections are wrong at trial 2"], "a": 0, "e": "The difference appears only from trial 3, when reflections still carry trial 1’s lessons and the last trajectory does not.", "h": "How many failed trials are there to remember at trial 2?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyomega" data-title="How big should Ω be?" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Memory</div>
+    <h2 class="title">How big should Ω be?</h2>
+    <p class="lede">One, two or three reflections in the prompt: more memory means fewer repeated searches.</p>
+  </header>
+  <p>The paper keeps \(\Omega = 3\) for ALFWorld and HotpotQA and 1 for code, and does not test other values. The toy can.</p>
+  <div class="widget" data-widget="toyOmega"></div>
+  <p>With \(\Omega = 1\) the toy reaches 97% by trial 10, with \(\Omega = 3\) 99.5% (toy numbers). In a room where the object hides in the 8th most likely place, the agent needs to rule out seven places, about two trials’ worth; a one-reflection memory forgets the first trial’s lesson just when it needs it.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy, why does a larger Ω help?", "o": ["Each reflection lists the places one trial checked; more reflections rule out more places", "A larger Ω makes the model bigger", "It lowers the temperature"], "a": 0, "e": "The memory is the agent’s record of where the object is not. With one reflection, only the last trial’s places are excluded.", "h": "What does each reflection contain?"},
+    {"q": "Why does the paper not simply keep every reflection?", "o": ["Old reflections are always wrong", "The prompt has a maximum length, and every reflection costs room in it", "The code cannot store more than three"], "a": 1, "e": "The paper bounds memory “to adhere to max context LLM limitations”. In the toy, three is already enough for nearly every room.", "h": "§3, The Reflexion process."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toysize" data-title="Small model, big model" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Size</div>
+    <h2 class="title">Small model, big model</h2>
+    <p class="lede">Both toys learn to reflect in this tiny world; the comparison, and how much the results vary from run to run.</p>
+  </header>
+  <p>Appendix A of the paper finds that a weaker model (starchat-beta) gains nothing from reflection. The toy world is too simple to reproduce that: both toys write good reflections.</p>
+  <div class="widget" data-widget="toySize"></div>
+  <p>So the toy does not show self-reflection “emerging” with size; it shows something more basic: once a model can write a faithful reflection and follow it, the gain appears, whatever its size. The five repeated runs give a sense of the noise: with 200 rooms, a difference of a few points between two runs can be chance.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Does the toy reproduce the paper’s finding that only strong models benefit?", "o": ["Yes, s32 gains nothing", "No: in this simple world both sizes write good reflections and both gain", "The paper did not test model size"], "a": 1, "e": "The paper’s finding concerns real models on real tasks, where writing a useful reflection is hard. The toy world is simple enough for both toys.", "h": "Compare the s32 and m64 bars."},
+    {"q": "Five repeated runs of the retry baseline land within about a point of each other. What does that say about a 3-point difference between two single runs?", "o": ["It is certainly real", "It could partly be chance; differences of a few points need repeats or more rooms to trust", "It is impossible"], "a": 1, "e": "Sampling at temperature 0.7 makes every run differ a little; the repeats measure that spread.", "h": "Compare the difference with the spread of the repeats."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toylive" data-title="Run it yourself" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Your turn</div>
+    <h2 class="title">Run it yourself</h2>
+    <p class="lede">The whole experiment, live in your browser: pick a memory, a number of rooms, and press run.</p>
+  </header>
+  <p>Everything in this part can be re-run in the page. The widget below runs the Reflexion loop of <a href="#ch-alg1">Chapter 7</a> on the first N test rooms with the main toy, using the same rules as the offline experiments, and draws the curve next to the stored one. Your run uses different random numbers, so expect small differences, especially with few rooms.</p>
+  <div class="widget" data-widget="toyLive"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does your run differ a little from the stored one?", "o": ["The actor samples at temperature 0.7 with different random numbers, and fewer rooms means more noise", "The browser uses different weights", "The stored run is wrong"], "a": 0, "e": "The in-page decoder matches numpy exactly; the difference is sampling, and it shrinks as the number of rooms grows.", "h": "Greedy decoding would match exactly."},
+    {"q": "With 10 rooms, one room solved or not changes the curve by how much?", "o": ["1 point", "10 points", "0.5 points"], "a": 1, "e": "Each room is a tenth of the total, so small runs move in steps of 10%. The stored run uses 200 rooms, steps of 0.5%.", "h": "1 of 10."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-alf" data-title="134 households, 130 solved" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper · ALFWorld</div>
+    <h2 class="title">134 households, 130 solved</h2>
+    <p class="lede">In text-based household tasks, Reflexion keeps improving for a dozen trials; retrying without memory stalls by trial 7.</p>
+  </header>
+  <p>ALFWorld is a set of text games set in simulated households: “put a clean pan on the countertop”, “examine the mug with the desklamp”. The agent reads a description of the room, writes commands, and reads what happens. The paper runs 134 environments across six task types, with ReAct as the actor (text-davinci-003, two example trajectories in the prompt) and \(\Omega = 3\) <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.1</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“ReAct + Reflexion significantly outperforms ReAct by completing 130 out of 134 tasks using the simple heuristic to detect hallucinations and inefficient planning.” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.1</a></p></div>
+  <p>The figure below is recomputed from the released logs: for each trial, the share of the 134 environments solved in that trial or before. The paper reports an absolute gain of 22% in 12 trials, and that the ReAct-only curve stops rising between trials 6 and 7 <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.1</a>.</p>
+  <div class="widget" data-widget="alfCurve"></div>
+  <p>The paper sorts failed trajectories into two kinds <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.1</a>. <b>Hallucination</b>: the agent believes it holds an object it does not have (“take mug 1” when the mug is elsewhere), then acts on that belief for many steps. <b>Inefficient planning</b>: it searches badly, revisiting places, until the step budget runs out. Figure 3(b) of the paper shows ReAct-only “converging at a hallucination rate of 22% with no signs of long-term recovery”, while Reflexion removes almost all such failures. Part III’s toy has both failure kinds and measures the same split (<a href="#ch-toykinds">Chapter 15</a>).</p>
+  <div class="widget" data-widget="alfMemory"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Each ALFWorld run directory holds an <code>env_results_trial_N.json</code> per trial, with every environment’s success flag and memory; this book’s <code>_work/realruns.py</code> reads them to draw the curves. Appendix B shows a full example: the agent fails to examine a mug with a desklamp because it picked up the mug first; its reflection notes that “the desklamp was found on desk 1” and plans to go there first; the next trial succeeds <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper App B</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many ALFWorld environments does ReAct + Reflexion solve?", "o": ["134 of 134", "130 of 134", "112 of 134"], "a": 1, "e": "The paper reports 130 out of 134 with the heuristic evaluator. The released log reaches 130 at trial 11 and later all 134.", "h": "§4.1, Results."},
+    {"q": "What happens to the ReAct-only baseline?", "o": ["It stops improving between trials 6 and 7, with about 22% of trajectories still failing by hallucination", "It catches up with Reflexion by trial 12", "It gets worse every trial"], "a": 0, "e": "Without memory, a retried agent repeats its mistakes; the few extra successes come only from sampling.", "h": "Figure 3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-hotpot" data-title="Questions that need two facts" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper · HotpotQA</div>
+    <h2 class="title">Questions that need two facts</h2>
+    <p class="lede">On multi-hop questions, retrying alone never fixes a wrong answer; reflecting does, both when searching Wikipedia and when reading the gold paragraphs.</p>
+  </header>
+  <p>HotpotQA questions need two facts from two Wikipedia articles (“Which of Jonny Craig and Pete Doherty has been a member of more bands?”). The paper tests three actors on 100 questions <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.2</a>:</p>
+  <ul><li><b>ReAct</b>, which searches a Wikipedia API (2 examples in the prompt);</li><li><b>CoT</b>, which answers from what it knows (6 examples);</li><li><b>CoT (GT)</b>, which is handed the ground-truth paragraphs and only has to reason over them.</li></ul>
+  <p>Every agent gets a binary signal from exact match, \(\Omega = 3\), and retries a failed question until it fails three times in a row.</p>
+  <div class="widget" data-widget="hotCurves"></div>
+  <p>The most striking result is the baseline: “no failed tasks from the first trial from any of the baseline approaches were able to be solved in subsequent trials using a temperature of 0.7” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.2</a>. Retrying, even with sampling, does not find what was missed. With reflections, ReAct goes from 32 to 53 correct in the log. With the gold paragraphs, CoT still gets 39% wrong at first, and reflection improves accuracy by 14%: the paragraphs held the facts, but the reasoning over them was wrong.</p>
+  <div class="widget" data-widget="hotGrid"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does CoT (GT) test?", "o": ["How well the agent searches Wikipedia", "Reasoning alone: the agent is given the right paragraphs and must still reach the answer", "The agent’s memory size"], "a": 1, "e": "With the ground-truth context, retrieval is not the problem. Any remaining error is in reasoning, and Reflexion still improves it.", "h": "GT = ground truth."},
+    {"q": "In the paper’s runs, does retrying without memory fix wrong answers?", "o": ["Yes, sampling at temperature 0.7 finds new answers", "No: no question failed in trial 1 was solved later by any baseline", "Only for ReAct"], "a": 1, "e": "The paper states that the baselines fail to improve on any task. The released ReAct baseline is flat at 34 for all five trials.", "h": "The baseline curves are flat."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-epm" data-title="Reflection or just the last attempt?" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper · Ablation</div>
+    <h2 class="title">Reflection or just the last attempt?</h2>
+    <p class="lede">Giving the agent its previous attempt helps; giving it a reflection on that attempt helps more, by 8 points.</p>
+  </header>
+  <p>Is the reflection doing anything that the trajectory itself does not? The paper’s ablation uses CoT (GT) and compares three agents <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.2</a>: CoT (GT) alone; CoT (GT) with <b>episodic memory</b> (EPM), the most recent trajectory in the prompt; and CoT (GT) with EPM <em>and</em> a reflection. Figure 4(c) shows that “self-reflection improves learning by an 8% absolute boost over the episodic memory learning advantage”.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“This result supports the argument that refinement-only approaches are not as effective as self-reflection-guided refinement approaches.” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.2</a></p></div>
+  <div class="widget" data-widget="epmReal"></div>
+  <p>The released code implements exactly these options as <code>ReflexionStrategy</code>: NONE, LAST_ATTEMPT, REFLEXION and LAST_ATTEMPT_AND_REFLEXION <a class="cite" href="https://github.com/noahshinn/reflexion/blob/218cf0ef1df84b05ce379dd4a8e47f17766733a0/hotpotqa_runs/agents.py#L23">agents.py L23–33</a>. The toy in Part III runs the same comparison with its own reflections (<a href="#ch-toyepm">Chapter 17</a>).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the EPM ablation isolate?", "o": ["The value of writing a reflection, beyond seeing the previous attempt", "The value of the gold paragraphs", "The effect of a bigger model"], "a": 0, "e": "Both agents have the previous attempt in their prompt; only one also writes and reads a reflection. The difference, 8 points, is what the reflection adds.", "h": "What is the same and what differs between the two agents?"},
+    {"q": "In the released logs, what are the two CoT (GT) agents’ scores after five trials?", "o": ["66 and 66", "66 with the last attempt only, 74 with the last attempt plus a reflection", "74 and 80"], "a": 1, "e": "The logs give EPM 62 → 66 and EPM + Reflexion 63 → 74, the 8-point gap the paper reports.", "h": "Read the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code-res" data-title="91% on HumanEval" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper · Code</div>
+    <h2 class="title">91% on HumanEval</h2>
+    <p class="lede">With its own tests and reflections, GPT-4 goes from 80% to 91% pass@1 on HumanEval. It also loses on one benchmark, and the reason is instructive.</p>
+  </header>
+  <p>The headline number of the paper is HumanEval, 164 Python functions to write from a docstring: Reflexion with GPT-4 reaches 91.0% pass@1, against 80.1% for GPT-4 alone <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper Table 1</a>. The paper also translates HumanEval and MBPP (Mostly Basic Python Problems) into Rust with MultiPL-E, and introduces LeetcodeHardGym, 40 hard Leetcode problems published after GPT-4’s training cutoff (October 8, 2022) <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.3</a>.</p>
+  <div class="widget" data-widget="table1"></div>
+  <p>Reflexion is <em>below</em> the base model on MBPP Python (77.1 against 80.1). The paper explains it with Table 2: how trustworthy the model’s own tests are.</p>
+  <div class="widget" data-widget="table2"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Table 2’s rates are conditional on the test result:</p>
+  \[ TP = P(\text{right} \mid \text{pass}), \]
+  \[ FP = P(\text{wrong} \mid \text{pass}), \]
+  \[ FN = P(\text{right} \mid \text{fail}), \]
+  \[ TN = P(\text{wrong} \mid \text{fail}), \]
+  <p>where “pass” and “fail” are the results of the model’s own tests,</p>
+  <p>so \(TP + FP = 1\) and \(FN + TN = 1\) in every row. With \(q\) the share of first programs whose tests pass, the first program’s accuracy is</p>
+  \[ \text{base} = q \cdot TP + (1 - q)\cdot FN. \]
+  <p>Programs whose tests pass are submitted as they are; the others are reflected on and end right with some probability \(f\):</p>
+  \[ \text{Reflexion} = q \cdot TP + (1 - q)\cdot f. \]
+  <p>Reflexion beats the base model exactly when \(f > FN\). The widget solves both equations for \(q\) and \(f\) from each printed row.</p>
+  </div>
+  <p>The paper’s explanation is the false-positive rate: 16.3% of MBPP Python programs that pass their own tests are wrong, against 1.4% on HumanEval <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.3</a>, and a wrong program with passing tests is submitted without any chance to fix it. The arithmetic adds a second, equally real cause: on MBPP Python, 59% of the programs whose tests <em>fail</em> were right (the tests were wrong), and reflecting on a right program can break it. For MBPP Python the derived \(f\) is about 0.40, below \(FN = 0.59\); for HumanEval Python it is about 0.74, far above \(FN = 0.40\).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can a false positive never be fixed by Reflexion?", "o": ["The hidden tests are run first", "A program that passes its own tests is submitted immediately, with no reflection", "False positives are removed by the AST filter"], "a": 1, "e": "The loop stops on a pass. If the passing tests were too weak, the wrong program goes out.", "h": "When does the loop stop?"},
+    {"q": "In Table 2, what is \\(TP + FP\\) for every row?", "o": ["It varies", "1, because both are shares of the programs whose tests passed", "0.5"], "a": 1, "e": "TP and FP split the passed cases into right and wrong; FN and TN split the failed cases. That is why HumanEval Python reads 0.99 and 0.01.", "h": "Add the HumanEval Python numbers."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ablate" data-title="Tests without reflection, reflection without tests" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper · Ablation</div>
+    <h2 class="title">Tests without reflection, reflection without tests</h2>
+    <p class="lede">On the 50 hardest HumanEval problems in Rust, either half alone does nothing or harm; together they add 8 points.</p>
+  </header>
+  <p>To see which part of the programming loop does the work, the paper removes one at a time on the 50 hardest HumanEval Rust problems <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.3</a>. Without the tests, the agent reflects blind: it cannot tell whether a program is right, so it keeps editing through every iteration and makes “harmful edits”. Without the reflection, the agent gets the failing tests and rewrites, but its fixes “do not reflect these indications”.</p>
+  <div class="widget" data-widget="table3"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“These empirical results suggest that several recent works that propose blind trial and error debugging techniques without self-reflection are ineffective on harder tasks such as writing complex programs in Rust.” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §4.3</a></p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The released Rust logs include both ablations, and this book’s numbers are recomputed from them: 26 of 50 without tests, 30 of 50 without reflection, 34 of 50 with both, against 30 of 50 for the base model, which match Table 3 exactly.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What happens when the tests are removed?", "o": ["Accuracy rises: the tests were wrong too often", "Accuracy falls below the base model (52% vs 60%)", "Nothing changes"], "a": 1, "e": "With no way to know when to stop, the agent keeps changing programs that were already right.", "h": "Table 3, second row."},
+    {"q": "Why does the paper run this ablation in Rust?", "o": ["The Rust compiler gives verbose error logs and debugging hints, a good testbed for feedback without reflection", "Python has no unit tests", "GPT-4 cannot write Python"], "a": 0, "e": "The paper says the Rust environment “provides verbose error logs and helpful debugging hints”, so the test-feedback-only agent gets rich feedback and still does not improve.", "h": "§4.3, Ablation study."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-models" data-title="Only strong models can reflect" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper · Model strength</div>
+    <h2 class="title">Only strong models can reflect</h2>
+    <p class="lede">With a weak open model, reflection does nothing; on HotpotQA, three OpenAI models all gain.</p>
+  </header>
+  <p>Appendix A asks whether self-reflection works with weaker models <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper App A</a>. On HumanEval Python with <b>starchat-beta</b>, an open model tuned for chat, far smaller than GPT-4, the baseline and Reflexion both average 0.26 pass@1 over 8 runs (standard deviations 0.00481 and 0.00305) <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper Table 4</a>. The paper concludes that “the ability to specify self-corrections is an emergent quality of stronger, larger models.”</p>
+  <div class="widget" data-widget="table5"></div>
+  <p>On HotpotQA, all three OpenAI models gain with both actors <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper Table 5</a>. Part III repeats this question on a tiny scale: does the smaller toy reflect as well as the larger one (<a href="#ch-toysize">Chapter 19</a>)?</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What did Reflexion do for starchat-beta on HumanEval Python?", "o": ["Raised pass@1 from 0.26 to 0.40", "Nothing: 0.26 with and without it", "Made it worse"], "a": 1, "e": "Table 4 shows equal averages. The paper reads this as self-correction being an emergent ability of stronger models.", "h": "Table 4."},
+    {"q": "In Table 5, which actor gains most from Reflexion with text-davinci-003?", "o": ["CoT (GT): +17", "ReAct: +25 (0.30 → 0.55)", "They gain the same"], "a": 1, "e": "ReAct with text-davinci-003 goes from 30% to 55%, the largest gain in the table.", "h": "Subtract base from Reflexion in each row."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-webshop" data-title="Where reflection did not help" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper · Limits</div>
+    <h2 class="title">Where reflection did not help</h2>
+    <p class="lede">On WebShop, where success needs varied, creative search queries, Reflexion made no progress in four trials.</p>
+  </header>
+  <p>The paper reports a failure too <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper App B</a>. WebShop is a simulated online shop: the agent reads a customer request, searches, clicks and buys (one request in the released log asks for a long, natural-looking clip-in hair extension under $20). After four trials on 100 requests the runs were stopped, because the agent showed no improvement and did not write helpful reflections.</p>
+  <div class="widget" data-widget="webshop"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We conclude that Reflexion is unable to solve tasks that require a significant amount of diversity and exploration.” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper App B</a></p></div>
+  <p>Why would ALFWorld and HotpotQA work and WebShop not? The paper’s answer: in ALFWorld the permitted actions are visible in the observations, and Wikipedia search forgives imprecise queries; a shop search engine needs exactly the right words, and a reflection that says “I should search for something else” does not say what <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper App B</a>. A reflection can only point where the model already has some idea to go.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What kind of task does the paper say Reflexion cannot solve?", "o": ["Tasks with binary rewards", "Tasks that need a lot of diverse, creative exploration, like WebShop searches", "Tasks with more than 10 steps"], "a": 1, "e": "The appendix concludes that Reflexion fails where success needs very diverse behaviour, because the reflections cannot invent the needed variety.", "h": "Appendix B.1."},
+    {"q": "Why did ALFWorld succeed where WebShop failed, according to the paper?", "o": ["ALFWorld has fewer tasks", "In ALFWorld the permitted actions are visible in the observations, so exploring is easy; WebShop needs precise, creative search queries", "WebShop used a weaker model"], "a": 1, "e": "The appendix contrasts the two: visible actions make ALFWorld easy to explore, while e-commerce search is ambiguous and needs very diverse behaviour.", "h": "Appendix B.1."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="What Reflexion cannot do" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · Limits</div>
+    <h2 class="title">What Reflexion cannot do</h2>
+    <p class="lede">It needs a trustworthy failure signal, a model strong enough to diagnose itself, and a task where a plan in words can point somewhere new.</p>
+  </header>
+  <p>Putting the paper’s own limitations together with what Parts III and IV showed:</p>
+  <ul><li><b>It needs a failure signal.</b> Every reflection is triggered by an evaluator. With an answer key (HotpotQA’s exact match) the signal is clean; with self-written tests it can lie (Table 2), and a false positive ends the loop with a wrong answer. Without any signal there is nothing to reflect on.</li><li><b>It needs the same task again.</b> Reflexion learns across trials of the <em>same</em> problem: the same room, the same question, the same function. The reflections say “search desk 1 first”, which is useless in a different house. The paper’s numbers are all “solved within \(k\) trials”, which assumes the environment can be reset and retried, and that a success can be recognised.</li><li><b>It needs a strong model.</b> starchat-beta gained nothing <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper Table 4</a>; the paper calls self-correction “an emergent quality of stronger, larger models” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper App A</a>.</li><li><b>It can get stuck.</b> “Policy optimization is a powerful approach to improve action choice through experience, but it may still succumb to non-optimal local minima solutions” <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §5</a>. WebShop is the example: reflections that do not suggest anything new cannot escape <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper App B</a>.</li><li><b>Its memory is a short window.</b> \(\Omega\) reflections in the prompt, no more <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §5</a>.</li><li><b>Tests are not specifications.</b> For code, the paper lists functions that are hard to test at all: non-deterministic ones, ones that call APIs, ones that depend on hardware or run concurrently <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §5</a>.</li></ul>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why do the reflections of one ALFWorld household not help in another?", "o": ["They are deleted after each trial", "They are about this room (“the lamp is on desk 1”), and the method learns across trials of the same task", "Other households use another model"], "a": 1, "e": "Reflexion’s memory is specific to one task instance. Nothing is distilled into general knowledge or weights.", "h": "What does a reflection mention?"},
+    {"q": "What does the paper name as the core limitation of policy optimisation in words?", "o": ["It can get stuck in local minima", "It needs gradients", "It cannot handle binary rewards"], "a": 0, "e": "The Limitations section says Reflexion “may still succumb to non-optimal local minima solutions”.", "h": "§5."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-place" data-title="Where Reflexion sits" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · In context</div>
+    <h2 class="title">Where Reflexion sits</h2>
+    <p class="lede">It is one of several 2023 ideas for letting a model improve its answer by reading feedback in its prompt, distinguished by its memory across trials.</p>
+  </header>
+  <p>The paper places itself against related work in two small tables <a class="cite" href="https://arxiv.org/abs/2303.11366">Paper §2</a>. Against reasoning methods: Self-Refine (Madaan et al., 2023) also has the model critique and revise its own output, but within one attempt and without memory across trials; beam search with self-evaluation (Xie et al., 2023) uses the model’s judgments to steer decoding. Against code methods: CodeT generates tests to choose among samples, Self-Debugging has the model debug its own code, and none combines self-generated tests, self-reflection and multiple languages as Reflexion does.</p>
+  <p>In this series, Reflexion builds directly on ReAct (lesson 15) and stands beside Tree of Thoughts (lesson 16): Tree of Thoughts spends extra model calls exploring alternatives <em>within</em> one attempt, Reflexion spends them on whole new attempts informed by the old ones. Both treat the language model as a component of a larger program rather than a single call.</p>
+  <p>Later lessons return to the idea of a model learning from feedback, but by changing weights: PPO (lesson 43) is the reinforcement learning algorithm used to fine-tune language models from rewards; InstructGPT (lesson 44) uses it with human preferences; Constitutional AI (lesson 45) has the model critique and revise its own answers to produce training data; and DeepSeek-R1 (lesson 48) trains a model with reinforcement learning to reason at length. Reflexion is the version that needs no training at all: everything happens in the prompt.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does Reflexion differ from Self-Refine, according to the paper’s table?", "o": ["Self-Refine uses gradients", "Reflexion keeps a memory across trials and handles decision making and binary rewards; Self-Refine refines within one attempt", "They are the same method"], "a": 1, "e": "The paper’s comparison table marks only Reflexion as having memory, and as handling decision making and binary rewards.", "h": "The last column of the first table in §2."},
+    {"q": "How does Reflexion differ from Tree of Thoughts in how it spends extra model calls?", "o": ["Reflexion spends them on new whole attempts informed by old ones; Tree of Thoughts explores alternatives within one attempt", "Tree of Thoughts needs weight updates", "They are the same"], "a": 0, "e": "Tree of Thoughts searches inside one attempt; Reflexion learns across attempts. Both wrap the model in a program.", "h": "Within one attempt, or across attempts?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-summary" data-title="The whole lesson in one page" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · Summary</div>
+    <h2 class="title">The whole lesson in one page</h2>
+    <p class="lede">Fail, write down why, read it next time. A short loop with three models and a window of memory.</p>
+  </header>
+  <ol><li>Language-model agents usually cannot learn from their own failures, because learning normally means changing weights, which is slow and often impossible for hosted models (<a href="#ch-idea">Chapter 1</a>, <a href="#ch-rl">Chapter 3</a>).</li><li>Reflexion keeps the weights and changes the prompt: after a failed trial, a self-reflection model writes a diagnosis and a plan, and the actor reads the last \(\Omega\) of them next time (<a href="#ch-three">Chapter 6</a>, <a href="#ch-memory">Chapter 10</a>).</li><li>The loop needs an evaluator to say “failed”: a heuristic in ALFWorld, exact match in HotpotQA, self-written unit tests for code (<a href="#ch-eval">Chapter 8</a>).</li><li>The paper reports 130 of 134 ALFWorld tasks (+22%), +20% on HotpotQA with ReAct, and 91% pass@1 on HumanEval, beyond GPT-4’s 80% (<a href="#ch-alf">Chapter 21</a>, <a href="#ch-hotpot">Chapter 22</a>, <a href="#ch-code-res">Chapter 24</a>).</li><li>The reflection adds 8 points over showing the previous attempt; tests and reflections only help together (<a href="#ch-epm">Chapter 23</a>, <a href="#ch-ablate">Chapter 25</a>).</li><li>It fails where the evaluator lies (MBPP Python), where the model is weak (starchat-beta), and where escaping needs creative exploration (WebShop) (<a href="#ch-limits">Chapter 28</a>).</li></ol>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which of these is not part of Reflexion?", "o": ["An evaluator that judges a trial", "A memory of written reflections", "A gradient update of the actor’s weights"], "a": 2, "e": "Reflexion’s whole point is to improve without updating weights. The actor is changed only through its prompt.", "h": "“Not by updating weights”."},
+    {"q": "In which setting does Reflexion lose to the base model in the paper?", "o": ["HumanEval Python", "MBPP Python (77.1 against 80.1)", "ALFWorld"], "a": 1, "e": "MBPP Python is the one benchmark where Reflexion is below GPT-4 alone; Table 2 shows why.", "h": "Table 1."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The paper’s formulas, the released code’s settings and the book’s own derivations, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ The loop (§3, Algorithm 1)</div>
+    <p><b>Policy</b> \(\pi_\theta(a_i \mid s_i)\), \(\theta = \{M_a, mem\}\). <b>Trajectory</b> \(\tau_t = [a_0, o_0, \dots, a_i, o_i]\). <b>Reward</b> \(r_t = M_e(\tau_t)\), here pass/fail. <b>Reflection</b> \(sr_t = M_{sr}(\tau_t, r_t, mem)\), appended to \(mem\). Repeat while not passed and \(t\) &lt; max trials. <b>Memory</b>: the last \(\Omega\) reflections, \(\Omega\) usually 1–3.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Settings (§4, released code)</div>
+    <p><b>ALFWorld</b>: 134 environments, ReAct actor (text-davinci-003, 2 example trajectories), heuristic evaluator (same action and response more than 3 times, or more than 30 actions; the code stops on the first repeat or after 49 steps), \(\Omega = 3\). <b>HotpotQA</b>: 100 questions, exact match, CoT 6-shot, ReAct 2-shot, reflection 2-shot, temperature 0.7, \(\Omega = 3\), retry until 3 failures in a row. <b>Programming</b>: up to 6 self-generated tests (AST-filtered; the pinned code keeps 1), \(\Omega = 1\), pass@1 on the hidden tests.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Table 2, unpacked (our own derivation)</div>
+    <p>\(TP + FP = 1\) (tests pass), \(FN + TN = 1\) (tests fail). With \(q\) = share whose tests pass: base \(= q\,TP + (1-q)\,FN\), Reflexion \(= q\,TP + (1-q)\,f\), so \(q = (\text{base} - FN)/(TP - FN)\) and Reflexion wins iff \(f > FN\). <b>REINFORCE</b> (for comparison): \(\theta \leftarrow \theta + \alpha (r - b) \sum_i \nabla_\theta \log \pi_\theta(a_i \mid s_i)\).</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 Headline numbers</div>
+    <p>ALFWorld 130/134 (+22% in 12 trials). HotpotQA +20% (ReAct), CoT (GT) +14%, reflection +8 over episodic memory. HumanEval Python 91.0 vs 80.1 (GPT-4); MBPP Python 77.1 vs 80.1; LeetcodeHard 15.0 vs 7.5. Ablation (HumanEval Rust, 50 hardest): 60 base, 52 no tests, 60 no reflection, 68 both. starchat-beta: 0.26 either way. WebShop: no gain in 4 trials.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Dataset; Embedding; Gradient; Gradient descent; Learning rate; Logit; Loss; Parameter; Probability distribution; Softmax; Test set; Token; Training; Vocabulary; Weight">
+    <dt>Action \(a\)</dt><dd>What the agent writes at a step: a command, a search, an answer, a program.</dd>
+    <dt>Actor \(M_a\)</dt><dd>The model that writes the actions, reading the task and the memory.</dd>
+    <dt>Agent</dt><dd>A program that acts in an environment step by step; here, a language model whose output is executed.</dd>
+    <dt>ALFWorld</dt><dd>Text games set in simulated households (“put a clean pan on the countertop”).</dd>
+    <dt>ALiBi</dt><dd>A way to give attention a sense of word order: a penalty growing with distance is added to attention scores. The toys use it.</dd>
+    <dt>AST (abstract syntax tree)</dt><dd>The tree a parser builds from code; if it cannot be built, the code has a syntax error.</dd>
+    <dt>Credit assignment</dt><dd>Working out which of many actions caused a success or failure.</dd>
+    <dt>Environment</dt><dd>The world the agent acts in; it answers each action with an observation.</dd>
+    <dt>Episodic memory (EPM)</dt><dd>In the paper’s ablation, the previous trajectory itself, placed in the next prompt.</dd>
+    <dt>Evaluator \(M_e\)</dt><dd>What scores a trajectory: a heuristic, exact match, unit tests, or a model.</dd>
+    <dt>Exact match (EM)</dt><dd>An answer counts only if, after normalising, it equals the gold answer.</dd>
+    <dt>False positive / negative</dt><dd>Tests that pass a wrong program / fail a right one.</dd>
+    <dt>Hallucination (ALFWorld)</dt><dd>Acting on a belief that is false, such as holding an object one does not have.</dd>
+    <dt>HotpotQA</dt><dd>Questions that need two facts from two Wikipedia articles.</dd>
+    <dt>HumanEval, MBPP</dt><dd>Benchmarks of Python functions to write from a description, checked by hidden tests.</dd>
+    <dt>Memory \(mem\), window \(\Omega\)</dt><dd>The list of reflections the actor reads; only the last \(\Omega\) are kept.</dd>
+    <dt>Observation \(o\)</dt><dd>The environment’s answer to an action.</dd>
+    <dt>pass@1</dt><dd>The share of problems solved by the one program submitted.</dd>
+    <dt>Policy \(\pi\)</dt><dd>The rule that picks actions; for a language model, its next-word probabilities.</dd>
+    <dt>ReAct</dt><dd>An agent that alternates thoughts and actions (lesson 15).</dd>
+    <dt>REINFORCE</dt><dd>The basic policy-gradient rule: make actions of better-than-usual trials more likely.</dd>
+    <dt>Reinforcement learning (RL)</dt><dd>Learning to act from rewards, usually by changing weights.</dd>
+    <dt>Reward \(r\)</dt><dd>The score of a trial; in this paper usually 1 (success) or 0.</dd>
+    <dt>Self-reflection \(sr\), \(M_{sr}\)</dt><dd>A few sentences diagnosing a failed trial and planning a fix, and the model that writes them.</dd>
+    <dt>Semantic gradient</dt><dd>The paper’s name for a reflection: a direction to improve, given in words.</dd>
+    <dt>Temperature</dt><dd>A divisor of the model’s scores before sampling: lower is more predictable, higher more varied.</dd>
+    <dt>Trajectory \(\tau\)</dt><dd>The actions and observations of one trial, in order.</dd>
+    <dt>Trial</dt><dd>One attempt at the task, from reset to success or failure.</dd>
+    <dt>WebShop</dt><dd>A simulated online shop where an agent must find and buy a requested product.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-refs" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Noah Shinn, Federico Cassano, Ashwin Gopinath, Karthik Narasimhan, Shunyu Yao. <a href="https://arxiv.org/abs/2303.11366">Reflexion: Language Agents with Verbal Reinforcement Learning</a>. NeurIPS 2023; arXiv:2303.11366v4, licence CC BY 4.0. Section, table, figure and appendix numbers follow this version.</li>
+    <li><b>The code:</b> <a href="https://github.com/noahshinn/reflexion/tree/218cf0ef1df84b05ce379dd4a8e47f17766733a0">noahshinn/reflexion</a> at commit 218cf0e, MIT licence (copyright 2023 Noah Shinn): alfworld_runs, hotpotqa_runs, programming_runs and webshop_runs, cited by file and line.</li>
+    <li><b>Released runs:</b> <a href="realruns.js">realruns.js</a> holds numbers and texts extracted here from the repository’s logs: per-trial results and stored reflections for ALFWorld and WebShop, per-question outcomes and examples for HotpotQA, and per-problem results, reflections and programs for the code benchmarks. <a href="realprompts.js">realprompts.js</a> holds the released prompts. HotpotQA observations quote Wikipedia (licence CC BY-SA 3.0); HumanEval problems are from OpenAI’s human-eval (MIT licence); MBPP problems are from Austin et al. (2021); all were distributed with the authors’ code and logs.</li>
+    <li><b>In this book:</b> <a href="gpt.js">gpt.js</a> (the toy GPT, from lesson 10), <a href="toyroom.js">toyroom.js</a> (the toy’s room, its text formats, the true reflection and the scripted agent), <a href="common.js">common.js</a> (incremental decoding and the Reflexion loop), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-results.js">toy-results.js</a> and <a href="toy-weights.js">toy-weights.js</a> (the offline toy experiments and the two stored toys).</li>
+    <li><b>Cited by the paper and named in the book:</b> Yao et al. (2023), ReAct; Wei et al. (2022), chain-of-thought; Madaan et al. (2023), Self-Refine; Xie et al. (2023), self-evaluation guided beam search; Chen et al. (2022), CodeT; Chen et al. (2023), Self-Debugging; Brooks et al. (2022), in-context policy iteration; Shridhar et al. (2021), ALFWorld; Yang et al. (2018), HotpotQA; Chen et al. (2021), HumanEval; Austin et al. (2021), MBPP; Cassano et al. (2022), MultiPL-E; Yao et al., WebShop. REINFORCE is Williams (1992), named by the book for comparison.</li>
+    <li><b>In this collection:</b> earlier, <a href="../gpt3/">GPT-3 (10)</a>, <a href="../chain_of_thought/">Chain-of-Thought (12)</a>, <a href="../react/">ReAct (15)</a>, <a href="../tree_of_thoughts/">Tree of Thoughts (16)</a>; later, <a href="../toolformer/">Toolformer (18)</a>, <a href="../ppo/">PPO (43)</a>, <a href="../instructgpt/">InstructGPT (44)</a>, <a href="../constitutional_ai/">Constitutional AI (45)</a>, <a href="../deepseek_r1/">DeepSeek-R1 (48)</a>.</li>
+  </ul>
+  <p class="small">Figures: Figures 1 and 2 are reproduced from arXiv:2303.11366v4 under its CC BY 4.0 licence, credited in each caption. Table numbers are redrawn as interactive charts from the paper’s tables; curves are recomputed from the released logs. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">Reflexion Interactive Web Book, lesson 17 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Shinn et al. (NeurIPS 2023), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, toy world, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/lib/nn.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="gpt.js"></script>
+<script src="toyroom.js"></script>
+<script src="realprompts.js"></script>
+<script src="realruns.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="common.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
