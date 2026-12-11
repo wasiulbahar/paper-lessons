@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost in the Middle · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “Lost in the Middle: How Language Models Use Long Contexts” (Liu et al., TACL 2024) from absolute zero: context windows, attention, position encodings, retrieval-augmented generation, every experiment of the paper, and tiny language models that lose the middle in the page.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #6b3fa0; --accent-soft: #efe7f8; --accent-ink: #4a2a72; }
+  :root[data-theme="dark"] { --accent: #c4a5ec; --accent-soft: #2a2038; --accent-ink: #ebdffa; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #c4a5ec; --accent-soft: #2a2038; --accent-ink: #ebdffa; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body data-store="ai49:lost_in_the_middle:" data-lesson="lost_in_the_middle" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">LM</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 14</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Lost in the Middle,<br><em>from zero.</em></h1>
+  <p class="sub">By 2023 language models could read 4,000, 16,000, even 100,000 tokens at once, and people began pasting whole search results, documents and databases into the prompt. But does a model actually use everything it is given? A team from Stanford, Berkeley and Samaya AI moved one useful document through a pile of twenty and watched the accuracy. It was high when the document came first, fairly high when it came last, and lowest in the middle: a U. For GPT-3.5-Turbo, the middle was worse than giving it no documents at all. This book starts from “what is a context window?”, builds attention, position encodings and retrieval from scratch, walks through every experiment of the paper with its exact numbers, and trains tiny language models that lose the middle in front of you.</p>
+  <p class="meta">Based on <a href="https://doi.org/10.1162/tacl_a_00638">Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni and Percy Liang, “Lost in the Middle: How Language Models Use Long Contexts”, <i>Transactions of the Association for Computational Linguistics</i> 12, 157–173 (2024)</a>, licence CC BY 4.0; the figures shown are the paper’s own, reused under that licence. Exact values behind Figure 5 and the token counts come from the appendix of <a href="https://arxiv.org/abs/2307.03172v3">arXiv:2307.03172v3</a>. Code: <a href="https://github.com/nelson-liu/lost-in-the-middle/tree/29b8a6d042ce29abccee3db1a73171a107d7e6af">nelson-liu/lost-in-the-middle</a> (MIT). This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://doi.org/10.1162/tacl_a_00638">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">33 short chapters, 5 parts, and 28 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 14 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own. <a href="../transformer/">The Transformer (lesson 8)</a> explains attention in depth and <a href="../gpt3/">GPT-3 (lesson 10)</a> the language model and prompting; <a href="../rag/">RAG (lesson 22)</a> is the retrieve-then-read pipeline this paper stress-tests.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–7. The U-shaped curve, tokens and the context window, attention, position encodings (learned, rotary, ALiBi), retrieval-augmented generation, and how an answer is scored.</span></div>
+    <div class="card"><b>Part II · The experiments</b><span>Chapters 8–13. Multi-document question answering on real data, hard distractors, moving the answer and adding documents, closed-book and oracle baselines, the key-value task, and the models.</span></div>
+    <div class="card"><b>Part III · Key World</b><span>Chapters 14–21. Tiny language models trained to look up keys, in the page: move the answer through the context, and test the paper’s explanations: what the training data rewards, train short and test long, the query on both sides, and where the toy looks.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 22–29. Every experiment with its exact numbers: the U, extended-context models, key-value retrieval, encoder-decoders, query-aware contextualization, instruction tuning and model size, open-domain QA, and the checks in the appendix.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 30–33. The serial-position effect in human memory, what to do about it in practice, what came next, and a one-page summary.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. The paper itself has almost no equations; the formulas here are standard definitions (attention, ALiBi, accuracy) or the book’s own, and say so.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2</a> link to the TACL version; tags like <a class="cite" href="https://arxiv.org/abs/2307.03172v3">arXiv App. G</a> point to the arXiv appendix, which tabulates the exact values behind Figure 5.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The authors released their code and data. These boxes cite it with line numbers, at commit 29b8a6d: how prompts are built, how the answer document is moved, how answers are scored. The book’s own files are <a href="gpt.js">gpt.js</a> (the toy model), <a href="keyworld.js">keyworld.js</a> (the toy task) and <a href="common.js">common.js</a> (running a stored toy).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy models</div><p>What is <b>exact</b>: every number about the paper’s models, from the paper, and six real questions with their twenty Wikipedia passages from the released data. What is a <b>toy</b>: Key World, a look-up task written with 32 tokens, and the small GPT-style models (lesson 10’s gpt.js) trained on it offline by a numpy copy. about 102,000 parameters The toys show <em>mechanisms</em> the paper proposes, not its numbers; every toy number is marked “toy”.</p></div>
+</section>
+<section class="chapter" id="ch-idea" data-title="Same documents, different order, different answer" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">The idea</div>
+    <h2 class="title">Same documents, different order, different answer</h2>
+    <p class="lede">Give a model twenty documents, one of which holds the answer. Where that document sits decides how often the model gets it right.</p>
+  </header>
+  <p>Imagine handing a careful reader twenty printed search results and a question. Exactly one page answers it. A careful reader finds that page wherever it is in the pile; the order of the pages should not matter.</p>
+  <p>The paper tests whether language models are such readers. The authors take a real question, one Wikipedia passage that answers it and nineteen that do not, and ask the model again and again with the answer passage moved to a different place each time <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.1</a>. Nothing else changes: same question, same passages, same model.</p>
+  <div class="widget" data-widget="ideaGap"></div>
+  <p>The answer was a clear no. Accuracy is highest when the answer passage comes first, often high again when it comes last, and lowest in between, which gives the curve a U shape. The paper calls the two ends <strong>primacy bias</strong> (favouring the start) and <strong>recency bias</strong> (favouring the end) <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §1</a>.</p>
+  <figure class="figure"><img src="img/fig1.jpg" alt="Figure 1 of the paper: accuracy against the position of the document with the answer, for 20 documents; a U-shaped curve with a dashed closed-book line" loading="lazy"><figcaption>Figure 1 of the paper (Liu et al., 2024, CC BY 4.0): GPT-3.5-Turbo with 20 documents. The dashed line is closed-book accuracy, with no documents at all.</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“When relevant information is placed in the middle of its input context, GPT-3.5-Turbo’s performance on the multi-document question task is lower than its performance when predicting without any documents (i.e., the closed-book setting; 56.1%)” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §1</a>.</p></div>
+  <p>That last point is the sting. Handing the model the right page, in the wrong place, did worse than handing it nothing.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A model reads its whole input in one go, so there is no “getting tired” halfway. The U is not fatigue; it is something about how these models weigh different places in their input. Parts I and III build the pieces needed to see what that something could be.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the paper’s set-up, what changes between two runs of the same question?", "o": ["Only the position of the passage that contains the answer", "The passages themselves", "The model"], "a": 0, "e": "The question, the passages and the model stay fixed; only the order changes (§2.1). So any change in accuracy is caused by position.", "h": "Read the second paragraph."},
+    {"q": "With 20 documents, GPT-3.5-Turbo’s worst position gives 53.8%. How does that compare with its closed-book accuracy?", "o": ["Better: 53.8% is above 56.1%", "Worse: 53.8% is below the 56.1% it gets with no documents at all", "They are the same"], "a": 1, "e": "Closed book is 56.1% (Table 1); with the answer passage 10th of 20 it is 53.8% (arXiv Table 6).", "h": "Compare the bars in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-context" data-title="Everything the model reads at once" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">The context window</div>
+    <h2 class="title">Everything the model reads at once</h2>
+    <p class="lede">A language model reads its input as tokens, and it can only read so many. The 2023 models in the paper could read between 4,000 and 100,000.</p>
+  </header>
+  <p>A language model does not read letters or whole words. Its input is first cut into <strong>tokens</strong>: common words are one token, rarer words are split into pieces, and spaces and punctuation count too. An English token is on average a bit less than a word.</p>
+  <p>Everything the model reads at once, the instructions, the documents and the question, is its <strong>input context</strong>. The largest input a model accepts is its <strong>context window</strong>. In the paper, GPT-3.5-Turbo’s window is 4K tokens and its extended version 16K; Claude-1.3’s is 8K and 100K; MPT-30B-Instruct reads 8,192 and LongChat-13B (16K) 16,384 <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.2</a>.</p>
+  <div class="widget" data-widget="ctxCount"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The arXiv version lists how many tokens each experiment’s inputs actually had <a class="cite" href="https://arxiv.org/abs/2307.03172v3">arXiv App. F</a>. Twenty documents come to about 3,000 tokens; thirty to about 4,400 with GPT-3.5’s tokenizer, and the longest input to 6,101, more than GPT-3.5-Turbo’s 4K window. That is why GPT-3.5-Turbo (4K) has no row for 30 documents in the paper’s results.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>If a setting’s inputs have \(n_1, n_2, \dots, n_N\) tokens, the table reports the average \(\bar n = \frac1N \sum_i n_i\), the standard deviation \(\sqrt{\frac1N \sum_i (n_i - \bar n)^2}\) (how far a typical input is from the average) and the maximum. A setting fits a model only if the <em>maximum</em> fits its window, because every single input must.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Different models cut the same text into different numbers of tokens. LongChat’s tokenizer (LLaMA’s) turns the 20-document inputs into 3,465 tokens on average, GPT-3.5’s into 2,946 <a class="cite" href="https://arxiv.org/abs/2307.03172v3">arXiv Table 3</a>. Token counts are only comparable within one tokenizer.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The 30-document inputs have at most 6,101 GPT-3.5 tokens. Which model cannot read all of them?", "o": ["GPT-3.5-Turbo, with a 4K window", "GPT-3.5-Turbo (16K)", "Claude-1.3 (100K)"], "a": 0, "e": "A 4K window is smaller than 6,101 tokens; the 16K and 100K windows are larger.", "h": "Pick 30 documents in the widget."},
+    {"q": "Why does the widget compare a model’s window with the maximum, not the average, input length?", "o": ["The maximum is easier to compute", "Every input has to fit, including the longest one", "The average is not reported"], "a": 1, "e": "One input that is too long cannot be run at all, however short the others are.", "h": "Read the formula box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-attention" data-title="How a model looks things up in its context" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Attention</div>
+    <h2 class="title">How a model looks things up in its context</h2>
+    <p class="lede">When a model writes the next token, attention lets that position pull in information from every earlier position, weighted by how well they match.</p>
+  </header>
+  <p>Inside a Transformer language model, each token’s position carries a list of numbers, a <strong>vector</strong>. To use what came before, the position that is writing next forms a <strong>query</strong> vector, and every earlier position offers a <strong>key</strong> vector and a <strong>value</strong> vector. The query is compared with each key; good matches get large weights; the result is a weighted average of the values. This is <strong>attention</strong>, and it is how the model “looks up” a document in its context.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For a query \(q\) and earlier positions \(j = 1, \dots, n\) with keys \(k_j\) and values \(v_j\) (all vectors of length \(d\)):</p>
+  \[ s_j = \frac{q \cdot k_j}{\sqrt d} \] \[ w_j = \frac{e^{s_j}}{\sum_{i=1}^{n} e^{s_i}} \] \[ \text{output} = \sum_{j=1}^{n} w_j\, v_j \]
+  <p>\(q \cdot k_j\) multiplies the two vectors entry by entry and adds the products: large when they point the same way. Dividing by \(\sqrt d\) keeps the scores in a sensible range. The second formula is the <strong>softmax</strong>: it turns scores into weights that are positive and add up to 1. The weights then mix the values.</p>
+  </div>
+  <div class="widget" data-widget="attnLookup"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Softmax shares out a fixed budget of attention. Every distractor that looks a little like the query takes a little of it. With twenty passages on the same topic, the right one has to win against nineteen near-misses, and small differences in score, including ones caused by where a passage sits, can decide who wins.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper notes that this finding is “perhaps surprising, since the self-attention mechanisms underlying Transformer language models is technically equally capable of retrieving any token from their contexts” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §6.3</a>. Nothing in the formula above prefers the start or the end; any preference has to come from how the model was trained and how it encodes positions.</p></div>
+  <div class="widget" data-widget="r_softmax"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A query matches the gold key with score 3 and each of 19 distractors with score 1. Roughly what weight does the gold key get?", "o": ["About 0.95", "About 0.28", "Exactly 1/20"], "a": 1, "e": "e³ ≈ 20.1 and e¹ ≈ 2.72; the weight is 20.1 / (20.1 + 19 × 2.72) ≈ 0.28. Try it in the widget.", "h": "Use the softmax formula."},
+    {"q": "What does the attention formula itself say about the position of a key?", "o": ["Nothing: the score depends only on the query and key vectors", "Earlier keys always get more weight", "Later keys always get more weight"], "a": 0, "e": "Position enters only through what the vectors contain: position encodings (next chapters) and what training taught the model.", "h": "Look at the formula box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-causal" data-title="The question comes last" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Reading in one direction</div>
+    <h2 class="title">The question comes last</h2>
+    <p class="lede">A decoder-only model reads left to right: while it reads the documents, it has not seen the question yet.</p>
+  </header>
+  <p>The models in the paper’s main experiments are <strong>decoder-only</strong> language models: each position may attend only to itself and earlier positions, never later ones. This rule, the <strong>causal mask</strong>, is what lets the model generate text one token at a time.</p>
+  <p>It has a consequence for how a prompt is read. The paper’s prompts put the documents first and the question last. While the model builds its vectors for document 7, the question is still in the future, so those vectors cannot be shaped by what will be asked. Only the final positions, after the question, can look back and pick out the relevant document <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.2</a>.</p>
+  <div class="widget" data-widget="causalMask"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With the causal mask, position \(t\) attends to positions \(j \le t\) only. In the attention formula this is done by giving every later position a score of \(-\infty\), so \(e^{s_j} = 0\) and its weight is exactly 0. An <strong>encoder</strong>, as in T5, has no mask: every position sees every other, in both directions.</p>
+  </div>
+  <p>The paper uses this to motivate two experiments: compare with encoder-decoder models, whose encoder reads in both directions (<a href="#ch-arch">Chapter 25</a>), and put the question <em>before and after</em> the documents, so that a decoder-only model has seen it while reading them (“query-aware contextualization”, <a href="#ch-qac">Chapter 26</a>).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the paper’s standard prompt, can the vectors a decoder-only model builds for document 3 depend on the question?", "o": ["Yes, attention sees the whole prompt", "No, the question comes later and the causal mask hides it", "Only if document 3 contains the answer"], "a": 1, "e": "The question is placed after the documents (Figure 2), and position t only sees positions j ≤ t.", "h": "Turn the question placement to “after” in the widget."},
+    {"q": "What does putting the question before the documents as well change?", "o": ["The model has read the question while it reads each document", "The causal mask is switched off", "The documents become shorter"], "a": 0, "e": "The mask stays; the question is simply earlier in the input, so later positions can attend to it.", "h": "Switch to “before and after”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-positions" data-title="How a model knows where a token is" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Position encodings</div>
+    <h2 class="title">How a model knows where a token is</h2>
+    <p class="lede">Attention alone ignores order. Models add position information, and the three schemes in this paper do it very differently.</p>
+  </header>
+  <p>Shuffle the earlier tokens and the attention formula gives the same weighted average, so on its own it cannot tell “dog bites man” from “man bites dog”. Models add position information in one of a few ways:</p>
+  <ul><li><strong>Learned absolute positions</strong> (GPT-2, GPT-3 and the toy of lesson 10): a vector for position 1, another for position 2, and so on, learned in training and added to each token’s vector. Positions beyond the longest training input have never been trained.</li><li><strong>Rotary embeddings</strong> (LLaMA, so LongChat-13B): the query and key vectors are rotated by an angle that grows with position, so their dot product depends on the <em>distance</em> between the two tokens. LongChat “condenses” the rotation to stretch LLaMA’s 2,048-token window to 16,384 <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.2</a>.</li><li><strong>ALiBi</strong> (MPT-30B-Instruct; Press et al., 2022): no position vectors at all; each attention head subtracts a penalty proportional to the distance from every score <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.2</a>.</li></ul>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>ALiBi, for head \(h\) of \(A\) heads, writing the next token at position \(t\):</p>
+  \[ s_j = \frac{q_t \cdot k_j}{\sqrt d} - m_h\,(t - j) \] \[ m_h = 2^{-8h/A} \]
+  <p>\(t - j\) is how many tokens back position \(j\) is. With \(A = 8\) heads the slopes \(m_h\) are \(\tfrac12, \tfrac14, \dots, \tfrac1{256}\): some heads look mostly nearby, others almost evenly. Because the penalty only depends on distance, the model can run on inputs longer than it was trained on.</p>
+  </div>
+  <div class="widget" data-widget="alibiBias"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>ALiBi builds a preference for recent tokens into every head, by design. For a model that has to find something two thousand tokens back, that preference must be overcome by a strong content match. This is one candidate explanation for recency bias. The paper does not test position encodings directly; the book’s toys, which all use ALiBi, explore it in <a href="#ch-kwalibi">Chapter 18</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The book’s toy has both schemes: learned positions in <a href="gpt.js">gpt.js</a> and ALiBi in <code>GC.run</code> of <a href="common.js">common.js</a> (and <code>attn_bias</code> in <code>_work/gptnp.py</code>, checked against finite differences).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Under ALiBi with slope 1/4, how much lower is the score of a token 40 positions back than one 0 positions back, other things equal?", "o": ["10", "40", "1/4"], "a": 0, "e": "The penalty is m·(t − j) = 40 / 4 = 10, a factor of e¹⁰ ≈ 22,000 in the softmax before content scores are added.", "h": "Use the ALiBi formula."},
+    {"q": "Which position scheme has never seen positions beyond its longest training input?", "o": ["ALiBi", "Learned absolute positions", "Neither"], "a": 1, "e": "Each learned position vector is trained only if inputs reached that position; ALiBi has no position vectors, just a distance penalty.", "h": "Read the first bullet."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-rag" data-title="Search first, then read" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Retrieval-augmented generation</div>
+    <h2 class="title">Search first, then read</h2>
+    <p class="lede">Many applications fetch documents with a search system and paste them into the prompt. The paper’s main task imitates exactly that.</p>
+  </header>
+  <p>A language model only knows what it saw in training, and that knowledge goes stale. A common fix is <strong>retrieval-augmented generation</strong>: a <strong>retriever</strong> searches a collection (Wikipedia, a company’s files) for the passages most related to the question, and a <strong>reader</strong>, the language model, gets the question together with the top \(k\) passages in its prompt <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §1</a>.</p>
+  <p>The paper uses a retriever called Contriever, fine-tuned on MS-MARCO, to score Wikipedia passages of at most 100 tokens against each question <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.1</a>. It returns them sorted, most relevant first.</p>
+  <div class="widget" data-widget="ragPipe"></div>
+  <p>More passages make it more likely that the answer is somewhere in the prompt, which a retriever’s <strong>recall</strong> measures: the share of questions for which at least one of the top \(k\) passages contains an answer. But more passages also mean more for the reader to wade through. Part IV’s open-domain experiment (<a href="#ch-odqa">Chapter 28</a>) measures both sides of this trade.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper names this the motivating use: “language models are augmented with external information (relevant documents from a search engine, database query results, etc.)” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §1</a>, and the multi-document task “mimics the retrieval-augmented generation setup underlying many commercial generative search and question answering applications (e.g., Bing Chat)” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In retrieval-augmented generation, what does the retriever do?", "o": ["Finds the passages most related to the question", "Writes the answer", "Trains the language model"], "a": 0, "e": "The retriever searches; the reader (the language model) reads the passages and writes the answer.", "h": "Follow the pipeline in the widget."},
+    {"q": "What does a retriever’s recall at k measure?", "o": ["How fast it is", "The share of questions with at least one answer-bearing passage in the top k", "How many tokens the passages have"], "a": 1, "e": "Recall says whether the answer reached the prompt at all; whether the reader then uses it is a separate question, the paper’s question.", "h": "Read the paragraph after the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-metric" data-title="When is an answer right?" data-part="Part I · Foundations">
+  <header>
+    <div class="kicker">Scoring</div>
+    <h2 class="title">When is an answer right?</h2>
+    <p class="lede">The paper counts an answer as correct if any of the accepted answers appears anywhere in the model’s output, after both are tidied up.</p>
+  </header>
+  <p>Models answer in free text: “The first Nobel Prize in Physics went to Wilhelm Röntgen in 1901.” To score thousands of answers automatically, the paper follows earlier work and judges “whether any of the correct answers (as taken from the NaturalQuestions annotations) appear in the predicted output” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.1</a>.</p>
+  <p>Before comparing, both strings are normalised the way the SQuAD benchmark does it: lower case, punctuation removed, the words “a”, “an” and “the” removed, and runs of spaces collapsed. Then a plain substring test decides.</p>
+  <div class="widget" data-widget="emLab"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>normalize_answer</code> and <code>best_subspan_em</code> in <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/src/lost_in_the_middle/metrics.py#L8-L37">metrics.py L8–37</a> are exactly this. The key-value task uses an even simpler test, “is the value inside the lower-cased output”, in <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/scripts/evaluate_kv_responses.py#L30">evaluate_kv_responses.py L30</a>.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For an output \(y\) and accepted answers \(a_1, \dots, a_r\), with \(N(\cdot)\) the normalisation,</p>
+  <p>\(\text{correct}(y) = 1\) if \(N(a_i)\) is a substring of \(N(y)\) for at least one \(i\), and 0 otherwise. Over \(Q\) questions, \[ \text{accuracy} = \frac1Q \sum_{q=1}^{Q} \text{correct}(y_q). \]</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Substring matching is lenient. An output that lists several candidates (“Röntgen, Lorentz or Curie”) counts as correct, and the test cannot tell a confident answer from a lucky mention. It is fair for comparing positions, because the same rule applies to every position.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The accepted answer is “The Uvea” and the model writes “It is called the uvea.” Is it correct?", "o": ["Yes: after normalisation “uvea” is a substring of “it is called uvea”", "No: the capital letter differs", "No: “The” is missing from the output"], "a": 0, "e": "Lower-casing, removing “the” and the full stop leave “uvea” inside “it is called uvea”.", "h": "Type it into the widget."},
+    {"q": "Why is the lenient metric still fair for the paper’s question?", "o": ["Because it is the strictest metric available", "Because the same rule scores every position, so differences between positions are not caused by the metric", "Because models always answer in one word"], "a": 1, "e": "The paper compares positions, not absolute scores; any leniency applies equally everywhere.", "h": "Read the careful box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-qatask" data-title="One question, twenty passages, one answer" data-part="Part II · The experiments">
+  <header>
+    <div class="kicker">Multi-document QA</div>
+    <h2 class="title">One question, twenty passages, one answer</h2>
+    <p class="lede">The paper’s main task, built from real search questions and Wikipedia, exactly as the models saw it.</p>
+  </header>
+  <p>The questions come from <strong>NaturalQuestions-Open</strong>: real queries people typed into Google, each with answers that annotators found in Wikipedia. The paper keeps the 2,655 questions whose annotated answer is a paragraph rather than a list or a table <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.1</a>.</p>
+  <p>For each question the input holds \(k\) passages. One is the annotated Wikipedia paragraph that contains the answer. The other \(k - 1\) are <strong>distractors</strong>: the passages the retriever ranks highest for that question among those that do <em>not</em> contain any accepted answer <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.1</a>. They are listed by decreasing relevance, as a search engine would <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.1</a>.</p>
+  <div class="widget" data-widget="realPrompt"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The prompt is built by <code>get_qa_prompt</code> in <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/src/lost_in_the_middle/prompting.py#L36-L61">prompting.py L36–61</a>: each passage becomes a line “Document [i](Title: …) text”, and the lines go into the template of <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/src/lost_in_the_middle/prompts/qa.prompt">qa.prompt</a>. For MPT-30B-Instruct the whole prompt is then wrapped in its instruction format by <code>format_instruct_prompt</code> in <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/scripts/get_qa_responses_from_mpt.py#L192-L204">get_qa_responses_from_mpt.py</a>.</p></div>
+  <p>The widget uses six real questions from the released data, with their real passages. Every model got this text, with greedy decoding (always the most likely next token) and up to 100 new tokens <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.2</a>.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The widget cannot show you a model’s answer: these are 2023 models, and the book runs nothing but its own toys. What it shows is the input, built by the same rules as the paper’s code.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How were the distractor passages chosen?", "o": ["The retriever’s top-ranked passages for the question that contain none of the accepted answers", "Random Wikipedia passages", "Passages written by annotators"], "a": 0, "e": "§2.1: Contriever retrieves “the k − 1 Wikipedia chunks that are most relevant to the query and do not contain any of the NaturalQuestions-annotated answers”.", "h": "Read the second paragraph."},
+    {"q": "In the standard prompt, where does the question appear?", "o": ["Before the passages", "After the passages", "Both before and after"], "a": 1, "e": "The template is instruction, passages, then “Question: … Answer:” (qa.prompt). Both before and after is the query-aware variant of §4.2.", "h": "Look at the end of the prompt in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-distractors" data-title="Nineteen passages that look right" data-part="Part II · The experiments">
+  <header>
+    <div class="kicker">Hard distractors</div>
+    <h2 class="title">Nineteen passages that look right</h2>
+    <p class="lede">The distractors are not random filler. They were chosen because they look relevant, and often they look more relevant than the answer.</p>
+  </header>
+  <p>Picking the answer passage would be easy if the distractors were about other topics. They are not: they are what a strong retriever thought was most relevant. For “who got the first Nobel Prize in Physics”, the distractors include the article on the Nobel Prize in Physics itself.</p>
+  <p>How hard are they? A crude test: count the words each passage shares with the question, ignoring very common words. The widget does that for the six real questions, and below it shows the book’s count over all 2,655 questions of the released data.</p>
+  <div class="widget" data-widget="overlapLab"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The book’s overlap score for passage \(d\) and question \(q\) is \(|W(q) \cap W(d)|\), the number of distinct words they share, where \(W(\cdot)\) is the set of lower-case words after removing a fixed list of very common ones (<code>_work/overlap.py</code>). The statistic counts, for each question, the distractors whose score is strictly higher than the answer passage’s.</p>
+  </div>
+  <p>In 1,056 of 2,655 questions (40%) no distractor beats the answer passage on overlap; in 773 (29%), five or more do (computed by the book on the released data). A reader that went by word matching would often pick a distractor. The models must actually read.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper also tried random Wikipedia passages as distractors, where “the document containing the answer can often be identified with simple heuristics (e.g., lexical overlap with the query)”. Accuracy was higher, but “all models … surprisingly still struggle to reason over their entire input context” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper App. B</a>: the U is not only caused by hard distractors (<a href="#ch-checks">Chapter 29</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why were the distractors taken from the retriever’s top results?", "o": ["To imitate a real search system, whose wrong results look relevant", "Because random passages were not available", "To make the task easier"], "a": 0, "e": "Hard negatives are what a reader faces in practice; the paper checks random distractors separately in App. B.", "h": "Read the first paragraph."},
+    {"q": "What does the book’s overlap count show?", "o": ["The answer passage always shares the most words with the question", "In most questions at least one distractor shares more words with the question than the answer passage does", "Overlap decides the models’ answers"], "a": 1, "e": "Only 40% of questions have no distractor with strictly higher overlap; the models are not scored on overlap at all.", "h": "Read the paragraph after the formula."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-moving" data-title="Where the answer is, and how much else there is" data-part="Part II · The experiments">
+  <header>
+    <div class="kicker">The two dials</div>
+    <h2 class="title">Where the answer is, and how much else there is</h2>
+    <p class="lede">The experiments turn two dials: the position of the answer passage, and the number of passages.</p>
+  </header>
+  <p>To move the answer, the paper changes the order of the passages and nothing else (its Figure 3). To lengthen the input, it adds more distractors, again changing nothing about the answer (its Figure 4) <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.1</a>. The experiments use 10, 20 and 30 passages, with the answer passage at the 1st, 5th, 10th, … and last place <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.3</a>.</p>
+  <figure class="figure"><img src="img/fig3.jpg" alt="Figure 3 of the paper: the example input with the answer document moved to a different place" loading="lazy"><figcaption>Figure 3 of the paper (CC BY 4.0): re-ordering the documents does not change the desired answer.</figcaption></figure>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/scripts/make_qa_data_from_retrieval_results.py#L56-L78">make_qa_data_from_retrieval_results.py L56–78</a> takes the top \(k - 1\) answer-free passages and inserts the gold passage at <code>gold_index</code>; the released data has one file per setting, such as <code>nq-open-20_total_documents_gold_at_9.jsonl.gz</code>. For key-value retrieval, <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/scripts/get_kv_responses_from_mpt.py#L52-L59">get_kv_responses_from_mpt.py L52–59</a> pops the asked-for pair from its place and inserts it at the chosen index.</p></div>
+  <div class="widget" data-widget="gridCount"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Holding everything else fixed is what makes the experiment convincing. The same 2,655 questions are asked at every position, so the curves compare like with like: a dip in the middle cannot be blamed on harder questions there.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does the paper make the input longer?", "o": ["By making the answer passage longer", "By adding distractor passages", "By repeating the question"], "a": 1, "e": "“we increase or decrease the number of retrieved documents that do not contain the answer” (§2.1, Figure 4).", "h": "First paragraph."},
+    {"q": "Why does every position use the same questions?", "o": ["So that differences between positions cannot come from easier or harder questions", "To save money", "Because there were only 20 questions"], "a": 0, "e": "Every position sees all 2,655 questions; only the order changes.", "h": "Read the intuition box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cbor" data-title="No documents, and only the right one" data-part="Part II · The experiments">
+  <header>
+    <div class="kicker">Two baselines</div>
+    <h2 class="title">No documents, and only the right one</h2>
+    <p class="lede">Closed-book: answer from memory. Oracle: only the passage with the answer. Every curve sits somewhere around these two lines.</p>
+  </header>
+  <p>Two settings frame the results <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.3</a>. In <strong>closed-book</strong>, the model gets the question and no passages, so it must answer from what it memorised in training. In <strong>oracle</strong>, it gets the one passage that contains the answer and nothing else.</p>
+  <div class="widget" data-widget="cbOracle"></div>
+  <p>The gap between the two shows how much the right passage is worth: about 32 points for GPT-3.5-Turbo, about 48 for LongChat-13B (16K) (computed from Table 1). With 20 passages, every model lands well below its oracle line wherever the answer is, and some fall to their closed-book line.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“In the closed-book setting, models are not given any documents in their input context, and must rely on their parametric memory to generate the correct answer. On the other hand, in the oracle setting, language models are given the single document that contains the answer and must use it to answer the question” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the oracle setting?", "o": ["The model sees all passages in the best order", "The model sees only the passage that contains the answer", "The model is told the answer"], "a": 1, "e": "Oracle = the single answer-bearing passage. It is the best a reader could do with perfect retrieval and no distractors.", "h": "Read the first paragraph."},
+    {"q": "Why does GPT-3.5-Turbo do so well closed-book (56.1%)?", "o": ["Many of these questions are about facts it memorised in training", "It secretly sees the passages", "The metric gives free points"], "a": 0, "e": "Closed-book accuracy measures parametric memory; GPT-3.5-Turbo knows more of the answers than the open models.", "h": "Compare the closed-book bars."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kvtask" data-title="The simplest possible look-up" data-part="Part II · The experiments">
+  <header>
+    <div class="kicker">Key-value retrieval</div>
+    <h2 class="title">The simplest possible look-up</h2>
+    <p class="lede">A JSON object full of random codes, and one key to find. No meaning, no reasoning: just “find the matching string and copy what follows”.</p>
+  </header>
+  <p>Question answering mixes two skills: finding the right passage and understanding it. To isolate the first, the paper builds a synthetic task <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §3.1</a>. The input is a JSON object of \(k\) key-value pairs where every key and value is a random <strong>UUID</strong>, a 128-bit identifier written as 32 hexadecimal digits in five groups, such as <code>9f1c2e7a-…</code>. The model is given one key and must return its value.</p>
+  <figure class="figure"><img src="img/fig6.jpg" alt="Figure 6 of the paper: an example key-value retrieval input with JSON key-value pairs and the desired output" loading="lazy"><figcaption>Figure 6 of the paper (CC BY 4.0): the key-value retrieval task.</figcaption></figure>
+  <div class="widget" data-widget="kvPrompt"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/scripts/make_kv_retrieval_data.py#L36-L44">make_kv_retrieval_data.py L36–44</a> draws UUID pairs with Python’s <code>uuid.uuid4()</code>; <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/src/lost_in_the_middle/prompting.py#L73-L104">get_kv_retrieval_prompt</a> writes them as one JSON object, one pair per line, into <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/src/lost_in_the_middle/prompts/kv_retrieval.prompt">kv_retrieval.prompt</a>. The widget builds prompts the same way, with UUIDs from your browser.</p></div>
+  <p>The paper uses 75, 140 and 300 pairs, about 4K, 8K and 16K tokens, with 500 examples each <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §3.2</a>. Random UUIDs remove “as much natural language semantics as possible”, since “language features may present potential confounders” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §3.1</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why use random UUIDs as keys and values?", "o": ["So that nothing about the words can help or hurt: only exact matching remains", "Because UUIDs are short", "Because models know UUIDs from training"], "a": 0, "e": "Random strings carry no meaning, so the task tests nothing but retrieval from the context.", "h": "Read the paragraph after the code box."},
+    {"q": "About how many tokens does one key-value pair cost with GPT-3.5’s tokenizer?", "o": ["About 5", "About 50", "About 500"], "a": 1, "e": "75 pairs average 3,768.7 tokens (arXiv Table 4): about 50 tokens per pair, computed. A UUID is 36 characters of hex digits and dashes, which tokenizes poorly.", "h": "Look at the token estimate in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-models" data-title="Open and closed, short and long" data-part="Part II · The experiments">
+  <header>
+    <div class="kicker">The models</div>
+    <h2 class="title">Open and closed, short and long</h2>
+    <p class="lede">Six instruction-tuned models in three pairs, plus two encoder-decoders for one experiment.</p>
+  </header>
+  <p>The main experiments use four model families, two of them in a standard and an extended-context version <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.2</a>. Open models, whose weights anyone can download: MPT-30B-Instruct and LongChat-13B (16K). Closed models, used through their companies’ APIs: GPT-3.5-Turbo and GPT-3.5-Turbo (16K) from OpenAI, Claude-1.3 and Claude-1.3 (100K) from Anthropic. All are <strong>instruction-tuned</strong>: fine-tuned after pre-training to follow instructions.</p>
+  <div class="widget" data-widget="modelCards"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>All models used greedy decoding <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.2</a>. The paper adds GPT-4 on a 500-question subset (App. D), noting that evaluating it fully “would cost upwards of $6000” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper fn 6</a>, encoder-decoder models Flan-T5-XXL and Flan-UL2 (§4.1), MPT-30B before instruction tuning (§4.3), and Llama-2 at three sizes (App. E).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the difference between GPT-3.5-Turbo and GPT-3.5-Turbo (16K)?", "o": ["The size of the context window: 4K versus 16K tokens", "One is open, the other closed", "One is instruction-tuned, the other is not"], "a": 0, "e": "§2.2: same model family, different maximum context length.", "h": "Compare the two cards."},
+    {"q": "Which position scheme does MPT-30B-Instruct use?", "o": ["Learned absolute positions", "Rotary embeddings", "ALiBi"], "a": 2, "e": "§2.2: “MPT-30B-Instruct uses ALiBi (Press et al., 2022) to represent positional information.”", "h": "See <a href=\"#ch-positions\">Chapter 5<\/a>."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kw" data-title="A look-up task small enough to train on a laptop" data-part="Part III · Key World">
+  <header>
+    <div class="kicker">Key World</div>
+    <h2 class="title">A look-up task small enough to train on a laptop</h2>
+    <p class="lede">To ask where a U comes from, we need models we can train ourselves. Key World is the paper’s key-value task shrunk to 32 tokens.</p>
+  </header>
+  <p>The paper studies finished models. It can move the answer around, but it cannot change how the models were trained. A toy we train ourselves lets us ask the other half of the question: <em>what in training makes a model good or bad at the middle?</em></p>
+  <p>Key World copies the paper’s key-value retrieval task (<a href="#ch-kvtask">Chapter 12</a>) at a size a laptop can train. A context holds \(k\) pairs such as <code>c f : 3 7 ;</code>. The key is two of 16 letters, the value two digits. Then comes the question <code>? c f :</code>, and the right answer is the value of that key, here <code>3 7</code>. Keys within one context are all different, and about a third of the other keys share one letter with the asked-for key: near-misses, the toy’s version of the paper’s hard distractors.</p>
+  <div class="widget" data-widget="kwBuild"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>A Key World prompt with \(k\) pairs has \(1 + 6k + 4\) tokens: a start marker, 6 tokens per pair, and the 4-token question. Putting the question before the pairs as well adds 4 more (“query-aware”, as in <a href="#ch-qac">Chapter 26</a>). The model must write the 2 answer tokens, and it is right only if both are. With 20 pairs a prompt is 125 tokens.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a href="keyworld.js">keyworld.js</a> builds the examples in the page; <code>_work/kw.py</code> is its Python twin, used for training. Everything in this part is a toy result, made by the book.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Key World, what plays the role of the paper’s hard distractors?", "o": ["Keys that share one letter with the asked-for key", "Pairs with the same value", "Extra question marks"], "a": 0, "e": "About a third of the other keys share a letter with the asked key, so a sloppy match is often wrong.", "h": "Click “new example” and look at the note."},
+    {"q": "How many tokens does a prompt with 10 pairs have, with the question only at the end?", "o": ["60", "65", "69"], "a": 1, "e": "1 + 6 × 10 + 4 = 65.", "h": "Use the formula."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwtoys" data-title="One base model, then different long-context training" data-part="Part III · Key World">
+  <header>
+    <div class="kicker">The toys</div>
+    <h2 class="title">One base model, then different long-context training</h2>
+    <p class="lede">Every toy is lesson 10’s small GPT. A shared base learns the look-up on 2–3 pairs; each toy then continues on longer contexts with different data.</p>
+  </header>
+  <p>The toys are the small GPT of lesson 10: 2 layers, 4 attention heads, vectors of 64 numbers, about 102,000 parameters. They use ALiBi for positions, like MPT-30B-Instruct (<a href="#ch-positions">Chapter 5</a>). The loss counts only the two answer tokens.</p>
+  <p>Training happens in two stages, much like real long-context models, which are pre-trained on short inputs and then extended (MPT-30B read 2,048-token sequences first and 8,192-token ones after, <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.2</a>):</p>
+  <ul><li><strong>Base.</strong> 400,000 examples of only 2 or 3 pairs. The base model needed about 10,000 updates before it suddenly “got” the look-up; before that it guessed a value from somewhere in the context.</li><li><strong>Long-context training.</strong> Four copies of the base each read 160,000 more examples, while the longest context grows from 3 pairs to its limit over the first half. They differ only in their data: the answer pair anywhere (“anywhere”); mostly first or last (“start-or-end”: 40% first, 40% last, 20% anywhere); the same with the question also before the pairs half the time; and one trained only up to 10 pairs.</li></ul>
+  <div class="widget" data-widget="toyCards"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>We tried learned absolute positions first, as in GPT-2 and lesson 10. In our budget they never learned the look-up: after 400,000 examples (50,000 updates) on 2–3 pairs that toy was still guessing. Learned positions must discover “look a few tokens back” separately for every position, while ALiBi has a built-in preference for nearby tokens. So all the toys below use ALiBi, and their results say nothing directly about other position schemes.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the only difference between the “anywhere” and “start-or-end” toys?", "o": ["Where the answer pair sits in their long-context training data", "Their size", "Their position scheme"], "a": 0, "e": "Both continue from the same base with the same settings; only the gold position distribution differs.", "h": "Read the second bullet."},
+    {"q": "Why do all the toys use ALiBi?", "o": ["Because the paper says ALiBi causes the U", "Because the learned-position toy failed to learn the look-up in our budget", "Because ALiBi models are smaller"], "a": 1, "e": "The careful box: learned positions were still guessing after 50,000 updates.", "h": "Read the careful box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwlive" data-title="The paper’s experiment on a model in your browser" data-part="Part III · Key World">
+  <header>
+    <div class="kicker">Move the answer</div>
+    <h2 class="title">The paper’s experiment on a model in your browser</h2>
+    <p class="lede">Pick a toy and a length, then drag the answer pair from the first place to the last. Within its training length the toy barely cares; beyond it, a U appears.</p>
+  </header>
+  <p>This is the paper’s Figure 5 experiment on a model small enough to run in a web page. The toy reads the prompt and writes its answer live. The curve comes from the offline runs (200 fresh examples at every measured position), and “test 50 here” re-measures one point in your browser.</p>
+  <div class="widget" data-widget="kwLive"></div>
+  <p>The toy trained on up to 10 pairs is nearly perfect on 10 pairs: 98% to 100% right at every position. On 20 it is still good, with a shallow dip. On 30 and 40 pairs, three and four times its training length, a U appears: on 40 pairs, 59% right with the answer pair first, 36% at worst (pair 5), 100% last. The middle is lost, the last pairs, nearest the question, are almost never missed, and the first pair holds up better than the ones just after it.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>ALiBi gives every head a preference for nearby tokens. On lengths the toy was trained on, its content match is strong enough to override that preference anywhere. Far beyond them, distant pairs are pushed down more than the match can make up, so the end wins. The first pair is a different case: it sits right after the start marker, a place that is easy to recognise, so the toy can learn to treat it as special.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For the toy trained on up to 10 pairs, where is accuracy lowest on 40 pairs?", "o": ["At the first pair", "In the middle, a few pairs after the start", "At the last pair"], "a": 1, "e": "The lowest measured point is the 5th pair; the first pair is higher and the last pairs are near 100% (toy numbers).", "h": "Choose 40 pairs and look at the curve."},
+    {"q": "Is the toy’s U present on 10 pairs, its training length?", "o": ["Yes, strongly", "Hardly: it is above 97% everywhere", "The toy cannot read 10 pairs"], "a": 1, "e": "Within the training length the curve is nearly flat; the U appears beyond it (toy numbers).", "h": "Choose 10 pairs."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwends" data-title="Training data deepens the dip" data-part="Part III · Key World">
+  <header>
+    <div class="kicker">Where the data puts things</div>
+    <h2 class="title">Training data deepens the dip</h2>
+    <p class="lede">Two toys, identical except that one mostly saw the answer at the edges. On long inputs, that one is lost in the middle more often.</p>
+  </header>
+  <p>Real text often puts the important line first (a title, an instruction) or last (the latest message). The paper wonders whether instruction-tuning data, with its task at the start, teaches models to favour the start (<a href="#ch-instr">Chapter 27</a>). The toys can test the general idea directly: does training data that puts the answer at the edges create a U?</p>
+  <div class="widget" data-widget="kwCompare"></div>
+  <p>On 20 pairs, the longest they were trained on, both toys are at 93% or above everywhere. On 30 pairs the difference shows: 96% right with the answer pair first, 88% at worst (pair 8), 100% last for the “anywhere” toy, against 98% right with the answer pair first, 80% at worst (pair 7), 100% last for the “start-or-end” toy. Its dip is deeper, and its first position is stronger.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>A small toy, one training run each, and differences of a few points: take this as an illustration, not a measurement of real models. The paper’s own test of a related idea found that the U survives without instruction tuning (MPT-30B), so training data is at most one cause among several.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Within the training length (20 pairs), how different are the two toys?", "o": ["Hardly at all: both are at 93% or above at every position", "The start-or-end toy has a deep U", "The anywhere toy fails in the middle"], "a": 0, "e": "Both are near-perfect within their training length (toy numbers).", "h": "Choose 20 pairs."},
+    {"q": "On 30 pairs, which toy has the deeper dip?", "o": ["The anywhere toy", "The start-or-end toy", "Neither has a dip"], "a": 1, "e": "Its worst position drops further, while its first position stays higher (toy numbers).", "h": "Choose 30 pairs."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwalibi" data-title="The U grows with the distance beyond training" data-part="Part III · Key World">
+  <header>
+    <div class="kicker">Past the training length</div>
+    <h2 class="title">The U grows with the distance beyond training</h2>
+    <p class="lede">The further a toy reads past what it was trained on, the deeper the middle sinks. The paper found the same for encoder-decoders.</p>
+  </header>
+  <p>Every toy so far was nearly flat within its training length. What happens further out? The base model was trained on only 2 or 3 pairs, the short toy on up to 10. Both can be run on any length, because ALiBi has no position limit.</p>
+  <div class="widget" data-widget="kwLength"></div>
+  <p>The base model is near-perfect on 3 pairs, 86% to 94% on 10, and on 20 pairs 65% right with the answer pair first, 53% at worst (pair 6), 91% last: mostly recency, with a much weaker start. The short toy, with its longer training, keeps a fairly flat curve up to 20 pairs and turns into a U at 30 and 40.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>This echoes the paper’s encoder-decoder result: within its 2,048-token training window, Flan-UL2’s “performance is relatively robust to changes in the position of relevant information”, but on longer sequences it “begins to degrade when relevant information is placed in the middle” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the base toy, trained on 2–3 pairs, do on 20 pairs?", "o": ["Mostly recency: best at the end, much worse at the start and in the middle", "A perfect flat curve", "Best at the start"], "a": 0, "e": "On 20 pairs it ranges from about half right to about 90% at the end (toy numbers).", "h": "Choose the base toy."},
+    {"q": "Which finding of the paper does this resemble?", "o": ["GPT-4’s curve", "Flan-UL2: nearly flat within its training length, a dip beyond it", "Closed-book accuracy"], "a": 1, "e": "§4.1 and Figure 8.", "h": "Read the In the paper box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwqa" data-title="Query-aware prompts help only a model that knows them" data-part="Part III · Key World">
+  <header>
+    <div class="kicker">Question first</div>
+    <h2 class="title">Query-aware prompts help only a model that knows them</h2>
+    <p class="lede">Asking first lets a model know what to look for while reading, but a toy that never saw that layout is badly confused by it.</p>
+  </header>
+  <p>The paper found that putting the question both before and after the data made key-value retrieval near-perfect (<a href="#ch-qac">Chapter 26</a>). In the toy world, one toy saw that layout in half of its long-context training; another never did.</p>
+  <div class="widget" data-widget="kwQA"></div>
+  <p>The toy that trained on both layouts handles them about equally: on 20 pairs, 93% to 100% with the question after, 92% to 100% with it before and after. The toy that never saw the question first breaks on the first pairs: at the first position it is right only 2% of the time, though it recovers further in. We have not looked into why.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The paper’s models were not trained on its query-aware prompt either, but they are general instruction followers that have seen many layouts. A toy that has seen only one layout shows how much a prompt’s shape is part of what a model learns. And within its training length our toy is already near-perfect, so asking first has little left to fix.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What happens when the toy that never saw query-first prompts gets one?", "o": ["It fails almost completely when the answer pair is first", "It becomes perfect", "Nothing changes"], "a": 0, "e": "About 2% right at the first position on 20 pairs, recovering further in (toy numbers).", "h": "Look at the dashed orange line."},
+    {"q": "Why does the paper’s query-aware result not carry over directly to the toys?", "o": ["Because the toys are too large", "Because the toys are already near-perfect within their training length, and know only the layouts they were trained on", "Because Key World has no questions"], "a": 1, "e": "There is little left to fix, and a new layout is itself a change the toy must have learned.", "h": "Read the intuition box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwtrain" data-title="The U appears on the way to flat" data-part="Part III · Key World">
+  <header>
+    <div class="kicker">During training</div>
+    <h2 class="title">The U appears on the way to flat</h2>
+    <p class="lede">Snapshots during long-context training show the curve passing through a U before it flattens.</p>
+  </header>
+  <p>Long-context training lets the context grow from 3 pairs to 20 over its first 80,000 examples. Snapshots taken on the way, all tested on 20 pairs, show how the curve forms. Early snapshots are tested far beyond the lengths they have seen so far.</p>
+  <div class="widget" data-widget="kwTrain"></div>
+  <p>For the start-or-end toy: after 8,000 examples (contexts of up to about 4 pairs so far), 33% right with the answer pair first, 16% at worst (pair 7), 73% last. After 40,000 (up to about 12), 87% right with the answer pair first, 68% at worst (pair 2), 96% last: a clear U. After 80,000, when 20 pairs are first reached, 98% right with the answer pair first, 85% at worst (pair 4), 99% last. At the end the curve is nearly flat.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>In the toys, the U is what a model trained on too-short inputs looks like: recency comes first (ALiBi gives it for free), primacy next, and the middle last. Whether real models are similarly “not trained enough on long inputs” is a hypothesis the paper does not test, but later work that trained models on long inputs with key facts placed everywhere did narrow the dip (<a href="#ch-next">Chapter 32</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the earliest snapshot look like on 20 pairs?", "o": ["A U", "Mostly recency: the end is far better than anywhere else", "Flat"], "a": 1, "e": "After 8,000 examples the last position is far ahead of the rest (toy numbers).", "h": "Move the slider to the start."},
+    {"q": "What do the snapshots suggest about the toy’s U?", "o": ["It is a stage on the way to a flat curve, as training reaches longer contexts", "It gets deeper with more training", "It never changes"], "a": 0, "e": "Recency, then a U, then nearly flat (toy numbers).", "h": "Slide through training."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kwattn" data-title="Attention on the answer pair, live" data-part="Part III · Key World">
+  <header>
+    <div class="kicker">Where the toy looks</div>
+    <h2 class="title">Attention on the answer pair, live</h2>
+    <p class="lede">The last position, which writes the answer, should put its attention on the right pair. Watch where it actually goes.</p>
+  </header>
+  <p>The answer is written by the last position of the prompt. Its attention (<a href="#ch-attention">Chapter 3</a>) shows which earlier tokens it reads from, head by head. Choose the second layer to see the look-up.</p>
+  <div class="widget" data-widget="kwAttn"></div>
+  <p>On 10 pairs, three of the four heads of the second layer put most of their weight on the asked-for pair, wherever it is: between 46% and 94%, averaged over 20 examples (measured by the book). On 30 pairs the two heads with the steepest ALiBi slopes no longer reach the right pair unless it is near the end. The flattest head still finds it in the middle with about half its weight, the next flattest with about a quarter.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This is the softmax competition of <a href="#ch-attention">Chapter 3</a> with ALiBi’s distance penalty added: a steep head cannot give enough weight to anything far back, however well it matches, so long-range look-ups fall to the flattest heads, which share their weight with near-miss keys.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The attention is computed by <code>GC.run</code> in <a href="common.js">common.js</a>, the same arithmetic as the numpy trainer (checked to within 10<sup>−5</sup>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which position’s attention does the widget show?", "o": ["The last position of the prompt, which writes the first answer digit", "The first position", "An average over all positions"], "a": 0, "e": "The answer is written there, so its attention shows where the answer is read from.", "h": "Read the first paragraph."},
+    {"q": "On 30 pairs, which second-layer heads still reach a pair in the middle?", "o": ["All four equally", "Mainly the head with the flattest ALiBi slope, with about half its weight", "None"], "a": 1, "e": "The steep heads’ distance penalty is too strong that far back (measured by the book).", "h": "Choose 30 pairs, layer 2, and each head in turn."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ushape" data-title="Accuracy at every measured position" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">The U-shaped curve</div>
+    <h2 class="title">Accuracy at every measured position</h2>
+    <p class="lede">The central result, with the exact numbers from the arXiv appendix: for every model and every length, the answer is easiest to use at the edges.</p>
+  </header>
+  <p>Figure 5 of the paper plots multi-document QA accuracy against the position of the answer passage, for 10, 20 and 30 passages. The arXiv version tabulates every point <a class="cite" href="https://arxiv.org/abs/2307.03172v3">arXiv App. G</a>, so the widget below redraws the figure from the exact numbers. Move the answer passage and compare the models.</p>
+  <div class="widget" data-widget="paperU"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Model performance is highest when relevant information occurs at the beginning or end of its input context … we see a distinctive U-shaped performance curve” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.3</a>. “GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 20- and 30-document settings is lower than performance without any input documents (i.e., closed-book performance; 56.1%)” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.3</a>.</p></div>
+  <p>Three patterns are visible in the numbers. The first position is the best or close to it for every model. The curves sink further as passages are added: GPT-3.5-Turbo (16K)’s worst position is 61.0% with 10 passages, 54.1% with 20 and 50.5% with 30. And the end recovers more for some models than others: with 30 passages GPT-3.5-Turbo (16K) climbs back to 63.7% at the last position, while LongChat-13B (16K) only reaches 55.1%.</p>
+  <figure class="figure"><img src="img/fig5.jpg" alt="Figure 5 of the paper: multi-document QA accuracy against position for 10, 20 and 30 documents, for six models" loading="lazy"><figcaption>Figure 5 of the paper (CC BY 4.0), which the widget redraws from arXiv Tables 5–7.</figcaption></figure>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With 30 passages, where is GPT-3.5-Turbo (16K) least accurate?", "o": ["1st position", "10th position (50.5%)", "30th position"], "a": 1, "e": "arXiv Table 7: 73.4, 55.1, 50.5, 50.9, 51.8, 54.9, 63.7 at positions 1, 5, 10, 15, 20, 25, 30.", "h": "Choose 30 documents in the widget."},
+    {"q": "What happens to the worst position as passages are added?", "o": ["It gets worse: more passages, deeper dip", "It improves", "It stays the same"], "a": 0, "e": "For GPT-3.5-Turbo (16K): 61.0 (10 passages), 54.1 (20), 50.5 (30).", "h": "Switch between 10, 20 and 30."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-extended" data-title="A bigger window is not a better reader" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Longer windows</div>
+    <h2 class="title">A bigger window is not a better reader</h2>
+    <p class="lede">Where an input fits both a model and its extended-context version, the two give almost the same accuracy at every position.</p>
+  </header>
+  <p>Extending a context window lets a model accept longer inputs. Does it also make the model better at using a long input? The paper compares each model with its extended version on inputs that fit both <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.3</a>.</p>
+  <div class="widget" data-widget="extPair"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“When the input context fits in the context window of both a model and its extended-context counterpart, we see that performance between them is nearly identical … These results indicate that extended-context models are not necessarily better than their non-extended counterparts at using their input context” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On 20 passages, what is the largest gap between GPT-3.5-Turbo and GPT-3.5-Turbo (16K) at any position?", "o": ["0.3 points", "5 points", "20 points"], "a": 0, "e": "75.8 vs 75.7, 57.2 vs 57.3, 53.8 vs 54.1, 55.4 vs 55.4, 63.2 vs 63.1: the largest gap is 0.3 (computed from arXiv Table 6).", "h": "Read the widget’s note."},
+    {"q": "What does a longer context window guarantee?", "o": ["Better use of long inputs", "Only that longer inputs are accepted", "A flatter curve"], "a": 1, "e": "The extended models accept longer inputs but use them no better (§2.3).", "h": "Read the quote."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kvres" data-title="Even copying a string can fail in the middle" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Key-value retrieval</div>
+    <h2 class="title">Even copying a string can fail in the middle</h2>
+    <p class="lede">Two models retrieve perfectly at every length; the others show the same U.</p>
+  </header>
+  <p>On the synthetic key-value task, “Claude-1.3 and Claude-1.3 (100K) do nearly perfectly on all evaluated input context lengths, but other models struggle, especially when contexts have 140 or 300 key-value pairs” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §3.2</a>. GPT-3.5-Turbo, GPT-3.5-Turbo (16K) and MPT-30B-Instruct are worst when the pair is in the middle. The worst case over all settings is 45.6% <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.2</a>.</p>
+  <figure class="figure"><img src="img/fig7.jpg" alt="Figure 7 of the paper: key-value retrieval accuracy against position for 75, 140 and 300 key-value pairs" loading="lazy"><figcaption>Figure 7 of the paper (CC BY 4.0). The paper prints no table for this figure, so the book shows it as drawn and quotes only numbers from the text.</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>LongChat-13B (16K) behaves differently with 140 pairs: “when relevant information is placed at the start of the input context, LongChat-13B (16K) tends to generate code to retrieve the key, rather than outputting the value directly” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §3.2</a>. A strange failure, and a reminder that a model’s output is not always the kind of answer the metric expects.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The key-value task needs only exact matching. What does it show that QA could not?", "o": ["That the middle is hard even when no understanding is needed, only finding a string", "That models cannot read JSON", "That UUIDs are too long"], "a": 0, "e": "With meaning removed, the remaining U can only come from finding and copying, not from understanding (§3).", "h": "Compare with <a href=\"#ch-kvtask\">Chapter 12<\/a>."},
+    {"q": "Which models were nearly perfect on key-value retrieval?", "o": ["GPT-3.5-Turbo and its 16K version", "Claude-1.3 and Claude-1.3 (100K)", "MPT-30B-Instruct"], "a": 1, "e": "§3.2. Perfect retrieval at every length is possible; it is not a law of Transformers.", "h": "Read the first paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-arch" data-title="Reading in both directions helps, within the trained length" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Encoder-decoders</div>
+    <h2 class="title">Reading in both directions helps, within the trained length</h2>
+    <p class="lede">Flan-UL2 and Flan-T5-XXL are nearly flat on inputs as long as their training inputs, and U-shaped beyond.</p>
+  </header>
+  <p>An encoder-decoder model reads its input with a bidirectional encoder: every position sees every other, including the question (<a href="#ch-causal">Chapter 4</a>). The paper tests Flan-T5-XXL, trained with 512-token sequences, and Flan-UL2, trained up to 2,048 encoder tokens <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.1</a>. Both use relative position embeddings, so they can run on longer inputs.</p>
+  <figure class="figure"><img src="img/fig8.jpg" alt="Figure 8 of the paper: encoder-decoder models compared with decoder-only models on 10, 20 and 30 documents" loading="lazy"><figcaption>Figure 8 of the paper (CC BY 4.0): Flan-UL2 and Flan-T5-XXL against MPT-30B-Instruct and LongChat-13B (16K).</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Within its 2,048-token training window, Flan-UL2’s accuracy changes by only 1.9 points between its best and worst position. “When evaluated on settings with sequences longer than 2048 tokens … Flan-UL2 performance begins to degrade when relevant information is placed in the middle. Flan-T5-XXL shows a similar trend” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.1</a>. The authors “hypothesize that encoder-decoder models may make better use of their context windows because their bidirectional encoder allows processing each document in the context of future documents” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.1</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Two effects mix here: seeing the question while reading (bidirectional) and running past the training length. The book’s toys separate the second one: an ALiBi toy trained on short inputs and tested on long ones, in <a href="#ch-kwalibi">Chapter 18</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "When are the encoder-decoder models nearly flat?", "o": ["On inputs no longer than the sequences they were trained on", "Always", "Only with 30 documents"], "a": 0, "e": "Flan-UL2 varies by 1.9 points within 2,048 tokens and develops a U beyond (§4.1).", "h": "Read the In the paper box."},
+    {"q": "Why might a bidirectional encoder help?", "o": ["It is larger", "Each document is read in the light of the others and of the question", "It uses greedy decoding"], "a": 1, "e": "The paper’s hypothesis: processing “each document in the context of future documents” helps judge which one matters.", "h": "See <a href=\"#ch-causal\">Chapter 4<\/a>."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-qac" data-title="Ask the question first, too" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Query-aware contextualization</div>
+    <h2 class="title">Ask the question first, too</h2>
+    <p class="lede">Putting the question before the data as well fixes key-value retrieval almost completely, and barely changes question answering.</p>
+  </header>
+  <p>If decoder-only models suffer because they read the documents before the question, put the question first as well <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.2</a>. The prompt then reads: instruction, question, documents, question again.</p>
+  <figure class="figure"><img src="img/fig9.jpg" alt="Figure 9 of the paper: multi-document QA with query-aware contextualization, 20 documents" loading="lazy"><figcaption>Figure 9 of the paper (CC BY 4.0): with the question on both sides, the QA curves keep their U.</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>On key-value retrieval “all models achieve near-perfect performance on the 75, 140, and 300 key-value pair settings. For example, GPT-3.5-Turbo (16K) with query-aware contextualization achieves perfect performance when evaluated with 300 key-value pairs.” Without it, the worst case was 45.6%. On question answering it “minimally affects performance trends … it slightly improves performance when the relevant information is located at the very beginning of the input context, but slightly decreases performance in other settings” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.2</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The contrast says something about the two tasks. Finding a known string is easy once you know what to look for while reading. Deciding which of twenty related passages answers a question needs more than knowing the question early.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The variant prompts are <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/src/lost_in_the_middle/prompts/qa_with_query_aware_contextualization.prompt">qa_with_query_aware_contextualization.prompt</a> and <a class="cite" href="https://github.com/nelson-liu/lost-in-the-middle/blob/29b8a6d042ce29abccee3db1a73171a107d7e6af/src/lost_in_the_middle/prompts/kv_retrieval_with_query_aware_contextualization.prompt">kv_retrieval_with_query_aware_contextualization.prompt</a>; both widgets of Part II can switch to them.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What did query-aware contextualization do on key-value retrieval?", "o": ["Made it near-perfect for all models at all three lengths", "Nothing", "Made it worse"], "a": 0, "e": "§4.2: near-perfect everywhere; GPT-3.5-Turbo (16K) perfect with 300 pairs.", "h": "Read the In the paper box."},
+    {"q": "And on multi-document QA?", "o": ["It removed the U", "It barely changed the curves: slightly better at the first position, slightly worse elsewhere", "It halved accuracy"], "a": 1, "e": "§4.2 and Figure 9.", "h": "Look at Figure 9."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-instr" data-title="Base models have the U too, if they are big enough" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Instruction tuning and size</div>
+    <h2 class="title">Base models have the U too, if they are big enough</h2>
+    <p class="lede">The U is not caused by instruction tuning. It appears in base models as well, but only above a certain size.</p>
+  </header>
+  <p>Instruction-tuning data usually puts the task description at the start, which might teach models to weight the start heavily. To test this, the paper compares MPT-30B-Instruct with its base model MPT-30B, before instruction tuning <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.3</a>.</p>
+  <figure class="figure"><img src="img/fig10.jpg" alt="Figure 10 of the paper: MPT-30B versus MPT-30B-Instruct on 20 documents" loading="lazy"><figcaption>Figure 10 of the paper (CC BY 4.0).</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Surprisingly, we see that both MPT-30B and MPT-30B-Instruct exhibit a U-shaped performance curve”; instruction tuning “slightly reduces the worst-case performance disparity from nearly 10% between the base model best- and worst-case performance to around 4%” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.3</a>.</p></div>
+  <p>With Llama-2 at 7, 13 and 70 billion parameters, with and without extra fine-tuning, “the U-shaped performance curve only appears in sufficiently large language models … the 7B Llama-2 models are solely recency-biased, while the 13B and 70B models exhibit a U-shaped performance curve” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.3</a>. The 13B base model has a 20-point gap between its best and worst position; fine-tuning narrows it to 10 points <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper App. E</a>.</p>
+  <div class="widget" data-widget="gapBars"></div>
+  <figure class="figure"><img src="img/fig16.jpg" alt="Figure 16 of the paper: Llama-2 models of three sizes with and without chat fine-tuning, 20 documents" loading="lazy"><figcaption>Figure 16 of the paper (CC BY 4.0): Llama-2 7B, 13B and 70B, base (dotted) and chat (solid).</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The authors connect this to older work that found only recency bias: those models “were too small (less than 1B parameters)” to show primacy <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper App. E</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Does the U come from instruction tuning?", "o": ["No: the base MPT-30B shows it too, more strongly", "Yes: base models are flat", "Only for closed models"], "a": 0, "e": "§4.3: both MPT-30B and MPT-30B-Instruct are U-shaped; tuning narrows the gap from nearly 10% to around 4%.", "h": "Read the first quote."},
+    {"q": "What does the smallest Llama-2 (7B) show?", "o": ["A U", "Recency bias only: good at the end, not at the start", "A flat curve"], "a": 1, "e": "App. E: “the smallest Llama-2 models (7B) are solely recency-biased”.", "h": "Look at the dotted blue line in Figure 16."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-odqa" data-title="Recall keeps rising, the reader does not" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">More documents?</div>
+    <h2 class="title">Recall keeps rising, the reader does not</h2>
+    <p class="lede">In a real retrieve-then-read set-up, reader accuracy stops improving long before the retriever stops finding more answers.</p>
+  </header>
+  <p>The controlled task always contains exactly one answer passage. In real retrieval, the top \(k\) passages may contain none or several. The paper runs the standard pipeline on NaturalQuestions-Open: Contriever retrieves the top \(k\) Wikipedia passages, and the model reads them <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §5</a>.</p>
+  <figure class="figure"><img src="img/fig11.jpg" alt="Figure 11 of the paper: retriever recall and reader accuracy against the number of retrieved documents" loading="lazy"><figcaption>Figure 11 of the paper (CC BY 4.0).</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Reader model performance saturates long before retriever performance saturates”, and “using more than 20 retrieved documents only marginally improves reader performance (∼1.5% for GPT-3.5-Turbo and ∼1% for Claude-1.3), while significantly increasing the input context length (and thus latency and cost)” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §5</a>.</p></div>
+  <div class="widget" data-widget="odqaCost"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The authors draw a practical conclusion: “effective reranking of retrieved documents (pushing relevant information closer to the start of the input context) or ranked list truncation (retrieving fewer documents when appropriate …) may be promising directions” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §5</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Going from 20 to 50 retrieved passages, what happens?", "o": ["Recall keeps rising, but reader accuracy improves only about 1–1.5 points", "Reader accuracy doubles", "Recall falls"], "a": 0, "e": "§5: ∼1.5% for GPT-3.5-Turbo, ∼1% for Claude-1.3.", "h": "Read the first quote."},
+    {"q": "What does “ranked list truncation” mean?", "o": ["Shortening each passage", "Passing fewer retrieved passages to the reader when the extra ones are unlikely to help", "Removing the question"], "a": 1, "e": "Retrieve fewer documents “when appropriate”: cut the list where it stops paying off.", "h": "Read the last quote."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-checks" data-title="Four ways the result might have been an accident" data-part="Part IV · The paper’s results">
+  <header>
+    <div class="kicker">Robustness checks</div>
+    <h2 class="title">Four ways the result might have been an accident</h2>
+    <p class="lede">The appendix rules out ambiguous questions, hard distractors, the order of the distractors and model choice as the cause.</p>
+  </header>
+  <ul><li><strong>Ambiguous questions</strong> (App. A): some questions have answers that changed over time, such as which team a player plays for. On the subset marked unambiguous, “similar results and conclusions”.</li><li><strong>Random distractors</strong> (App. B): with random Wikipedia passages instead of retrieved ones, accuracy is higher, yet models “still struggle to reason over their entire input context”.</li><li><strong>Random order</strong> (App. C): shuffling the distractors and saying so in the prompt (“The search results are ordered randomly.”) keeps the U; it “slightly decreases performance when the relevant information is at the very beginning … and slightly increases performance when using information in the middle and end”.</li><li><strong>GPT-4</strong> (App. D): on 500 random 20-document questions, GPT-4 “achieves higher absolute performance than any other language model, but still shows a U-shaped performance curve”.</li></ul>
+  <figure class="figure"><img src="img/fig15.jpg" alt="Figure 15 of the paper: GPT-4 on 20 documents, still U-shaped" loading="lazy"><figcaption>Figure 15 of the paper (CC BY 4.0): GPT-4 has a higher curve, with the same shape.</figcaption></figure>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>These checks come from Appendices A–D <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper App. A</a>, with Figures 12–15.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why test with random distractors?", "o": ["To check that the U is not only caused by distractors that look relevant", "To make the task harder", "To save money"], "a": 0, "e": "Random passages are easy to rule out, yet the U remains (App. B).", "h": "Second bullet."},
+    {"q": "Why test with the distractors shuffled?", "o": ["To make the task harder", "Because a search-results prompt might lead models to trust early results, as search engines rank them first", "To test GPT-4"], "a": 1, "e": "App. C: models may have a prior that search results are sorted by relevance; shuffling and saying so removes that reason, and the U stays.", "h": "Third bullet."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-serial" data-title="People remember the first and last items too" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">The serial-position effect</div>
+    <h2 class="title">People remember the first and last items too</h2>
+    <p class="lede">The U has a well-known cousin in psychology, though the paper is careful not to claim they share a cause.</p>
+  </header>
+  <p>Read a person a list of twenty words and ask them to recall as many as they can, in any order. They tend to remember the first few words and the last few best, and the middle worst. Psychologists call this the <strong>serial-position effect</strong>; the paper cites Ebbinghaus (1913) and Murdock (1962) <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §6.3</a>. In people, the advantage for the start (primacy) is usually linked to rehearsal and long-term memory, and the advantage for the end (recency) to short-term memory.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Observing a serial-position-like effect in language models is perhaps surprising, since the self-attention mechanisms underlying Transformer language models is technically equally capable of retrieving any token from their contexts” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §6.3</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The resemblance is in the shape of the curve, not necessarily in its cause. A language model has no rehearsal and no separate short-term store; its whole input is in front of it at once. The paper points out the parallel and leaves the mechanism open, and so should we.</p></div>
+  <p>The paper also places its result against earlier work on how models use context <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §6.2</a>. Small LSTM language models use distant context only coarsely (Khandelwal et al., 2018), and long-context Transformers were found to be mostly recency-biased (Sun et al., 2021; Qin et al., 2023). The new element here is primacy: large instruction-following models can use the start of a long input well, and it is the middle they neglect.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the serial-position effect?", "o": ["People recall the first and last items of a list better than the middle ones", "People recall only the last item", "Models forget the start of long inputs"], "a": 0, "e": "Ebbinghaus (1913), Murdock (1962): primacy and recency in free recall.", "h": "First paragraph."},
+    {"q": "What does the paper claim about why language models show a similar curve?", "o": ["That they have short-term memory like people", "Nothing definite: it notes the parallel and calls it surprising, since attention could retrieve any position equally well", "That it is caused by ALiBi"], "a": 1, "e": "§6.3 states the resemblance; the causes are investigated only preliminarily in §4.", "h": "Read the careful box."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-practice" data-title="What to do with a long prompt" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">Using the result</div>
+    <h2 class="title">What to do with a long prompt</h2>
+    <p class="lede">If models read the edges best, put what matters at the edges, and do not pad the middle with things that do not.</p>
+  </header>
+  <p>The paper’s numbers suggest three practical rules for anyone who pastes retrieved documents into a prompt. They are rules of thumb drawn from the results, and each should be checked on your own model and task.</p>
+  <ul><li><strong>Put the most relevant material first.</strong> The first position was the best or nearly the best for every model tested (arXiv Tables 5–7).</li><li><strong>Send fewer documents.</strong> Accuracy at the worst position falls as distractors are added, and beyond about 20 retrieved passages the reader gains almost nothing <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §5</a>. The paper names reranking and “ranked list truncation” as promising directions <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §5</a>.</li><li><strong>For pure look-ups, ask first.</strong> Putting the question before the data as well made key-value retrieval near-perfect <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.2</a>. For question answering it changed little.</li></ul>
+  <div class="widget" data-widget="sandwich"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A retriever’s ranking is only a guess, so the best passage is not always ranked first. “Sandwich” orders hedge that guess: they put the top-ranked passages at both edges and push the weakest into the middle, where the paper found models look least. Libraries such as LangChain offer a re-ordering of this kind; the paper itself did not test it.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper measured position effects with exactly one useful passage among distractors. Real retrieval can return several useful passages, or partial ones that only help together. How the U interacts with such inputs is a question the experiments here do not answer.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Your retriever returns 50 passages. What does §5 suggest?", "o": ["Pass fewer, around 20 or less: more passages barely help the reader and cost more", "Pass all 50: recall is highest", "Pass only one"], "a": 0, "e": "Reader accuracy saturates around 20 passages while cost keeps growing (§5).", "h": "Second bullet."},
+    {"q": "In a sandwich order of 10 ranked passages, where does the lowest-ranked passage go?", "o": ["First", "Last", "In the middle"], "a": 2, "e": "The widget places ranks 1, 3, 5, … from the front and 2, 4, … from the back, so the weakest meet in the middle.", "h": "Try it in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-next" data-title="Long contexts got longer, and the middle got tested" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">What came next</div>
+    <h2 class="title">Long contexts got longer, and the middle got tested</h2>
+    <p class="lede">Million-token windows arrived; so did standard tests for whether models can actually use them.</p>
+  </header>
+  <p>Within a year of the paper, context windows of hundreds of thousands and then millions of tokens became common. The paper’s lesson travelled with them: a window size is a promise about what a model will <em>accept</em>, not about what it will <em>use</em>. The following work is later than the paper and is not cited by it.</p>
+  <ul><li><strong>Needle in a haystack</strong> (Kamradt, 2023): hide one sentence at a chosen depth of a long document and ask about it, for many depths and lengths. It is the paper’s position sweep turned into a public stress test, usually reported as a coloured grid.</li><li><strong>Harder benchmarks</strong> such as RULER (Hsieh et al., 2024) add several needles, tracing and aggregation, and found that many models fall well short of their advertised window on these.</li><li><strong>Attention sinks</strong> (Xiao et al., 2024): many models put large attention weights on the very first tokens whatever they contain. This is one suggested ingredient of primacy.</li><li><strong>Fixes</strong>: training on long inputs with the key information placed everywhere, and calibrating away positional attention bias at inference time (Hsieh et al., 2024, “Found in the Middle”), both narrow the dip in their reported experiments.</li></ul>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper ends on its contribution to evaluation: its results “provide a better understanding of how language models use their input context and provides new evaluation protocols for future long-context models” <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §7</a>.</p></div>
+  <p>Several later lessons in this collection connect to this one: retrieval itself in <a href="../dpr/">Dense Passage Retrieval</a> and <a href="../rag/">RAG</a>, the rotary position scheme behind LongChat in <a href="../rope/">RoPE</a>, and the exact fast attention that made long windows affordable in <a href="../flash_attention/">FlashAttention</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a needle-in-a-haystack test vary?", "o": ["Where the hidden fact sits and how long the document is", "The model size only", "The question wording only"], "a": 0, "e": "It is the paper’s position experiment as a grid over depth and length.", "h": "First bullet."},
+    {"q": "What is the paper’s lasting lesson about context windows?", "o": ["Bigger windows are always used well", "A window says how much a model accepts, not how well it uses it", "Windows over 4K tokens are useless"], "a": 1, "e": "§2.3: extended-context models are “not necessarily better … at using their input context”.", "h": "First paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-summary" data-title="The whole book on one page" data-part="Part V · Discussion">
+  <header>
+    <div class="kicker">Summary</div>
+    <h2 class="title">The whole book on one page</h2>
+    <p class="lede">Move one useful passage through a long input: language models use it best at the edges and worst in the middle.</p>
+  </header>
+  <p><strong>The experiment.</strong> Take a question, the one Wikipedia passage that answers it and \(k - 1\) retrieved passages that do not. Change only the position of the answer passage and measure accuracy with a lenient substring match <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2</a>. Do the same with a synthetic JSON look-up of random UUIDs <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §3</a>.</p>
+  <p><strong>The finding.</strong> A U-shaped curve for every model: best at the start, often good at the end, worst in the middle. GPT-3.5-Turbo falls from 75.8% (first of 20) to 53.8% (10th of 20), below its 56.1% with no documents at all (arXiv Table 6, Table 1). More documents deepen the dip, and extended-context versions behave like their short counterparts <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §2.3</a>.</p>
+  <p><strong>What it depends on.</strong> Encoder-decoders are nearly flat within their training length, U-shaped beyond it <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.1</a>. Putting the question first fixes key-value look-up but barely helps QA <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.2</a>. Base models have the U too, if they are big enough; the 7B Llama-2 models are only recency-biased <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §4.3</a>.</p>
+  <p><strong>What it means.</strong> Retrieving more than about 20 passages gains a reader little <a class="cite" href="https://doi.org/10.1162/tacl_a_00638">Paper §5</a>. Put what matters first, send less, and measure position effects on your own task.</p>
+  <p><strong>What the toys showed.</strong> Small ALiBi GPTs trained on a key look-up are nearly flat on inputs as long as their training inputs, and develop a U beyond them: the toy trained on up to 10 pairs is 59% right with the answer pair first, 36% at worst (pair 5), 100% last on 40 pairs. Training data with the answer mostly at the edges deepens the dip, and the U shows up during training on the way to a flat curve (toy numbers).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In one sentence, what did the paper find?", "o": ["Models use information best at the start or end of a long input and worst in the middle", "Models ignore everything but the last document", "Longer windows fixed the problem"], "a": 0, "e": "The U-shaped curve, across models, lengths and tasks.", "h": "Second paragraph."},
+    {"q": "Which intervention fixed key-value retrieval but not QA?", "o": ["More documents", "Putting the query before the data as well", "Instruction tuning"], "a": 1, "e": "§4.2: near-perfect key-value retrieval; QA trends barely change.", "h": "Third paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Equation cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Equation cheat sheet</h2>
+    <p class="lede">The formulas the book uses, in one place. The paper itself has no equations; these are the standard definitions behind its set-up and the book’s own counts.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ Attention and position</div>
+    <p><b>Attention</b>: \(s_j = q \cdot k_j / \sqrt d\), \(w_j = e^{s_j} / \sum_i e^{s_i}\), output \(= \sum_j w_j v_j\). <b>Causal mask</b>: position \(t\) attends only to \(j \le t\) (scores of later positions are \(-\infty\)).</p>
+    <p><b>ALiBi</b>: \(s_j = q_t \cdot k_j / \sqrt d - m_h (t - j)\), slopes \(m_h = 2^{-8h/A}\) for heads \(h = 1 \dots A\). <b>Learned positions</b>: \(x_t = \text{wte}[\text{token}_t] + \text{wpe}[t]\).</p>
+    <p><b>One gold key among \(n\) distractors</b>: \(w_\text{gold} = e^{s_g} / (e^{s_g} + n\, e^{s_d})\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Scoring (§2.1, metrics.py)</div>
+    <p><b>Normalise</b> \(N(\cdot)\): lower case, drop punctuation, drop “a”, “an”, “the”, collapse spaces. <b>Correct</b> if \(N(a_i)\) is a substring of \(N(y)\) for some accepted answer \(a_i\). <b>Accuracy</b> \(= \frac1Q \sum_q \text{correct}(y_q)\).</p>
+    <p><b>Key-value</b>: correct if the value is in the lower-cased output (evaluate_kv_responses.py).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Counts (our own)</div>
+    <p><b>Tokens per input</b> (GPT-3.5 tokenizer, fitted to arXiv Tables 2–4): about \(3.8 + 147.2\,k\) for \(k\) passages; about 50 per key-value pair. <b>Token statistics</b>: mean \(\bar n = \frac1N \sum n_i\), standard deviation \(\sqrt{\frac1N \sum (n_i - \bar n)^2}\).</p>
+    <p><b>Key World</b>: a pair is 6 tokens (“c f : 3 7 ;”); a prompt with \(k\) pairs has \(1 + 6k + 4\) tokens, plus 4 when the question also comes first; the answer is 2 tokens.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Dot product; Embedding; Parameter; Softmax; Token; Vector; Vocabulary">
+    <dt>ALiBi</dt><dd>Attention with Linear Biases: no position vectors; each head lowers every attention score in proportion to the distance back (Press et al., 2022).</dd>
+    <dt>Attention</dt><dd>The step in a Transformer where a position mixes information from earlier positions, weighted by how well its query matches their keys.</dd>
+    <dt>Causal mask</dt><dd>The rule that a position may attend only to itself and earlier positions; it makes a model decoder-only.</dd>
+    <dt>Closed-book</dt><dd>Answering with no documents, from what the model memorised in training.</dd>
+    <dt>Context window</dt><dd>The largest input, in tokens, that a model accepts.</dd>
+    <dt>Decoder-only model</dt><dd>A language model that reads and writes left to right with a causal mask, such as GPT-3.5 or MPT.</dd>
+    <dt>Distractor</dt><dd>A passage or key-value pair in the input that does not contain the answer.</dd>
+    <dt>Encoder-decoder model</dt><dd>A model whose encoder reads the whole input in both directions before a decoder writes the output, such as Flan-T5.</dd>
+    <dt>Greedy decoding</dt><dd>Writing the single most probable next token at every step.</dd>
+    <dt>Input context</dt><dd>Everything the model reads before it answers: instructions, documents and question.</dd>
+    <dt>Instruction tuning</dt><dd>Fine-tuning a pre-trained model on instructions and responses so that it follows instructions.</dd>
+    <dt>Oracle</dt><dd>The setting where the model gets only the passage that contains the answer.</dd>
+    <dt>Primacy bias</dt><dd>Using information at the start of the input better than elsewhere.</dd>
+    <dt>Query-aware contextualization</dt><dd>Putting the question both before and after the documents or data (§4.2).</dd>
+    <dt>Recall (retrieval)</dt><dd>The share of questions for which at least one retrieved passage contains an answer.</dd>
+    <dt>Recency bias</dt><dd>Using information at the end of the input, nearest the question, better than elsewhere.</dd>
+    <dt>Retrieval-augmented generation</dt><dd>Searching a collection for passages related to a question and putting them in the model’s prompt.</dd>
+    <dt>Retriever</dt><dd>The search system that ranks passages by relevance to a question; here Contriever.</dd>
+    <dt>Rotary embeddings</dt><dd>A position scheme that rotates queries and keys by angles that grow with position, so their match depends on distance.</dd>
+    <dt>Serial-position effect</dt><dd>In human memory, better recall of the first and last items of a list than of the middle ones.</dd>
+    <dt>UUID</dt><dd>A random 128-bit identifier written as 32 hexadecimal digits in five groups.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-refs" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni, Percy Liang. <a href="https://doi.org/10.1162/tacl_a_00638">Lost in the Middle: How Language Models Use Long Contexts</a>. Transactions of the Association for Computational Linguistics 12 (2024), pp. 157–173, licence CC BY 4.0. Section, figure and table numbers follow this version.</li>
+    <li><b>The arXiv version:</b> <a href="https://arxiv.org/abs/2307.03172v3">arXiv:2307.03172v3</a>. Its Appendices F and G (token counts, Tables 2–4, and the exact numbers behind Figure 5, Tables 5–7) are not in the TACL version; the book cites them as “arXiv Table N” and uses their numbers only.</li>
+    <li><b>The code and data:</b> <a href="https://github.com/nelson-liu/lost-in-the-middle/tree/29b8a6d042ce29abccee3db1a73171a107d7e6af">nelson-liu/lost-in-the-middle</a> at commit 29b8a6d, MIT licence: prompt templates, prompt builders, data makers and metrics, cited by file and line.</li>
+    <li><b>Real examples:</b> <a href="realqa.js">realqa.js</a> holds six questions with their twenty passages from the released file <code>nq-open-20_total_documents_gold_at_0.jsonl.gz</code>. Questions from NaturalQuestions (Kwiatkowski et al., 2019), passages from Wikipedia, CC BY-SA 3.0. Its overlap statistics are computed by the book over all 2,655 questions.</li>
+    <li><b>In this book:</b> <a href="gpt.js">gpt.js</a> (the toy GPT, from lesson 10), <a href="keyworld.js">keyworld.js</a> (Key World: vocabulary, examples, prompts), <a href="common.js">common.js</a> (the forward pass with learned positions or ALiBi, and greedy answers), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-results.js">toy-results.js</a> and <a href="toy-weights.js">toy-weights.js</a> (the offline toy experiments and the stored toys).</li>
+    <li><b>Cited by the paper and named in the book:</b> Press et al. (2022), ALiBi; Izacard et al. (2021), Contriever; Kwiatkowski et al. (2019), NaturalQuestions; Kandpal et al. (2022) and Mallen et al. (2023), answer matching; Chung et al. (2022), Flan-T5; Tay et al. (2023), UL2; Touvron et al. (2023), Llama-2; Khandelwal et al. (2018), Sun et al. (2021) and Qin et al. (2023), how models use context; Ebbinghaus (1913) and Murdock (1962), the serial-position effect; Arampatzis et al. (2009), ranked list truncation.</li>
+    <li><b>Later work in the discussion</b> (not from the paper): Kamradt (2023), needle in a haystack; Hsieh et al. (2024), RULER; Xiao et al. (2024), attention sinks; Hsieh et al. (2024), “Found in the Middle”.</li>
+    <li><b>In this collection:</b> earlier, <a href="../transformer/">The Transformer (8)</a> and <a href="../gpt3/">GPT-3 (10)</a>; later, <a href="../dpr/">Dense Passage Retrieval (21)</a>, <a href="../rag/">RAG (22)</a>, <a href="../rope/">RoPE (35)</a> and <a href="../flash_attention/">FlashAttention (42)</a>.</li>
+  </ul>
+  <p class="small">Figures: Figures 1, 3, 5–11, 15 and 16 are reproduced from the TACL version under its CC BY 4.0 licence, credited in each caption. Figure 5 is also redrawn as an interactive chart from arXiv Tables 5–7. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">Lost in the Middle Interactive Web Book, lesson 14 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Liu et al. (TACL 2024), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, toy world, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/lib/nn.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="gpt.js"></script>
+<script src="keyworld.js"></script>
+<script src="realqa.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="common.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
