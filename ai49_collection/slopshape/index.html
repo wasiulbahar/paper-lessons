@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlopShape · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “SlopShape: Identifying AI-Generated Commercial Web Content” (Madler, 2026) from absolute zero: why word-level AI detectors break when a text is reworded, how an LLM can be turned into a careful reader that answers 203 questions about a blog post’s structure, boosted trees, SHAP, rarity in feature space and inter-annotator agreement, every result of the paper with its exact numbers, and a toy world of human and AI blog posts in which you can run the whole study in the page.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #2c7a6b; --accent-soft: #e3f3ef; --accent-ink: #164a40; }
+  :root[data-theme="dark"] { --accent: #7fd1bf; --accent-soft: #17302b; --accent-ink: #d8f5ee; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #7fd1bf; --accent-soft: #17302b; --accent-ink: #d8f5ee; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .traj { font:12.5px/1.75 var(--font-mono); white-space:pre-wrap; overflow-wrap:anywhere; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:6px 0; max-height:420px; overflow:auto; }
+  .traj .ok { color: #2f855a; font-weight:600; } .traj .bad { color: #c0392b; } .traj .dim { color: var(--muted); }
+  .traj .tT { color: var(--accent-ink); } .traj .tA { color: #2b6cb0; font-weight:600; } .traj .tO { color: var(--muted); } .traj .tQ { font-weight:700; } .traj .tE { background: var(--accent-soft); }
+  .widget .ok { color: #2f855a; font-weight:600; } .widget .bad { color: #c0392b; }
+  :root[data-theme="dark"] .widget .ok, :root[data-theme="dark"] .traj .ok { color:#6fcf97; } :root[data-theme="dark"] .widget .bad, :root[data-theme="dark"] .traj .bad { color:#f08a7e; }
+  :root[data-theme="dark"] .traj .tA { color:#8ab8f0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .traj .tA { color:#8ab8f0; } }
+  .post { font:13px/1.6 var(--font-serif, Georgia, serif); white-space:pre-wrap; overflow-wrap:anywhere; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:6px 0; max-height:360px; overflow:auto; }
+  .post .tell { background: #fde2b8; color: #6b3d00; border-radius: 3px; padding: 0 2px; }
+  :root[data-theme="dark"] .post .tell { background: #5a3d12; color: #ffe2b0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .post .tell { background: #5a3d12; color: #ffe2b0; } }
+  .moves { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
+  .moves span { font:12px var(--font-mono); padding:2px 7px; border-radius:10px; background:var(--accent-soft); color:var(--accent-ink); border:1px solid var(--line); }
+  .moves span.h { background: #eef2f7; color:#2d3748; } :root[data-theme="dark"] .moves span.h { background:#2a3140; color:#e2e8f0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .moves span.h { background:#2a3140; color:#e2e8f0; } }
+  .cols2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; } @media (max-width: 700px) { .cols2 { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { .katex-display > .katex { font-size: .86em; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+
+<body data-store="ai49:slopshape:" data-lesson="slopshape" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">Ss</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 19</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>SlopShape,<br><em>from zero.</em></h1>
+  <p class="sub">Companies now fill their blogs with posts written by language models, partly to be quoted by AI search engines. Detectors that look at words catch those posts almost perfectly, until someone rewords them. SlopShape asks a different question: not <em>which words</em> a post uses, but <em>how it is built</em>. Does it state its thesis before the first section? Does it end by restating it? Does it ever name a date in the past, or invite the reader to reply? The paper turns a language model into a careful reader that answers 203 such questions about each of 13,500 business blog posts: 2,250 written by people before ChatGPT existed, and 11,250 “mirrors” written by five AI models from the same brief. Structure alone separates them with a macro-F1 of 97.0 on companies never seen in training, still 96.1 after every AI post is reworded, and it tells the five models apart 68.6% of the time. AI posts also turn out to be much more alike than human ones. This book starts from “what is a classifier?”, builds every step (the corpus, the questions, the trees, SHAP, rarity, agreement), walks through every result with its exact numbers, and lets you run the whole study on a toy world of human and AI posts in your browser.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2609.15369v3">Jochen Madler, “SlopShape: Identifying AI-Generated Commercial Web Content” (arXiv:2609.15369v3, 2026)</a>, a replication of StoryScope (Russell et al. 2026) on commercial web content. The paper is under arXiv’s non-exclusive licence, so every diagram here is redrawn and its numbers are quoted. The author released code and data at <a href="https://github.com/pulse-energy-eu/slopshape/tree/fae4c38de897fab203a4b63d86866592afec4725">pulse-energy-eu/slopshape</a>: the code under the PolyForm Noncommercial licence, the instrument, prompts and data “all rights reserved”, for verification. The book therefore links to them by file and line and copies none of them. The author runs a company in the field the paper studies; the book says where that matters. This book is an independent educational companion, not an official publication of the author.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2609.15369v3">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">51 short chapters, 5 parts, and 65 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 19 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own. <a href="../gpt3/">GPT-3 (lesson 10)</a> explains how language models write text, which is useful background, and <a href="../bert/">BERT (lesson 9)</a> is the ancestor of the ModernBERT detector the paper uses as a baseline.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–9. Machine-written web content and why it matters, how word-level detectors work and how rewording breaks them, what “structure” means, StoryScope, language models as annotators, and the basics of classification.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 10–28. The corpus and its mirrors, the questions and how they were found, filtered and merged, scoring, reliability, encoding, boosted trees, metrics and the bootstrap, SHAP and the core, rarity, agreement, the rewording test and the released code.</span></div>
+    <div class="card"><b>Part III · The toy</b><span>Chapters 29–38. A world of made-up companies and five made-up AI models, a stand-in reader with known error rates, and the whole study run on it: detection, rewording, attribution, SHAP, the core, rarity and agreement, computed by code that runs in this page.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 39–47. Every result with its exact numbers: the data, detection, structure against style, rewording, telling models apart, the shape of AI posts, rarity, nine robustness checks, human agreement and the deviations from the original.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 48–50. Limits and the competing interest, related work, and a one-page summary.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. The paper prints few formulas; where it names a method (macro-F1, AUPRC, SHAP, Cohen’s \(d\) and \(\kappa\), Krippendorff’s \(\alpha\), the format rule) the book writes the standard definition, says so, and checks it against the released code.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4</a> link to it; numbering follows arXiv v3.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>These boxes cite the author’s release, <a href="https://github.com/pulse-energy-eu/slopshape/tree/fae4c38de897fab203a4b63d86866592afec4725">pulse-energy-eu/slopshape</a> at commit fae4c38 (“Release v3”), by file and line. The book’s own files are <a href="slopworld.js">slopworld.js</a> (the toy world, its posts and its reader), <a href="ml.js">ml.js</a> (boosted trees, TreeSHAP, the metrics and agreement statistics, checked against xgboost, shap, scikit-learn and krippendorff) and <a href="exp.js">exp.js</a> (the whole toy study).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy</div><p>What is <b>exact</b>: every number about the paper’s corpus, instrument and models, from the paper. What is a <b>toy</b>: a made-up world of 80 companies and five made-up AI models (A to E) writing short posts, a simulated reader with known error rates in place of the paper’s LLM, and 24 questions in place of 203. The toy runs the paper’s <em>procedure</em> (splits, filters, trees, bootstrap, SHAP, core, rarity, agreement) and shows its mechanisms, not its numbers; every toy number is marked “toy”. The toy also encodes one guess the paper does not make, about <em>why</em> AI posts look alike; the toy chapters say where.</p></div>
+</section>
+<section class="chapter" id="ch-idea" data-title="The idea in one page" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">The idea in one page</h2>
+    <p class="lede">Ask how a post is built, not which words it uses.</p>
+  </header>
+  <p>Picture two blog posts on the same subject, say “how to speed up invoicing”, from the same small software company. One was written by a person in 2019. The other was written by a language model in 2026, from a short brief of the first. Both are fluent and both are on topic. A modern detector that looks at the <em>words</em> can almost always tell them apart. Rewrite the second post in plain words, though, and many such detectors fail.</p>
+  <p>SlopShape asks a different question. Forget the words: <em>how is each post built?</em> Does it state its main claim before the first section? Does it announce its own plan (“in this post we’ll cover…”)? Does it end by restating that claim? Does it mention a date in the past? Does it invite the reader to reply? Questions like these describe a post’s <b>structure</b>. A reworded post keeps its structure, because rewording changes words, not the plan of the text.</p>
+  <div class="widget" data-widget="ideaPair"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The paper’s claim fits in three sentences. (1) Structure alone separates human from AI business posts almost perfectly (macro-F1 97.0 on companies never seen in training). (2) It keeps working after every AI post is reworded (96.1). (3) AI posts are much more alike than human ones: human posts sit in the rare corners of “structure space”, and AI posts crowd its common middle.</p></div>
+  <p>To measure structure at scale the paper uses a language model as a <b>careful reader</b>. For each of 13,500 posts it answers the same 203 multiple-choice questions. Each answer becomes a column in a table, and a standard classifier (boosted decision trees) learns from that table which answers point to “AI”. Everything else in the paper checks that the numbers are real: that the questions are answered consistently, that people agree with the model’s answers, that the result does not come from format, length, publication year or memorised text, and that the classifier is tested on companies it never saw.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The abstract summarises it: 2,250 human posts from 268 companies, published before ChatGPT, and 11,250 AI “mirrors” from five models; a 203-feature instrument (176 structural, 27 style); 97.0 macro-F1 on held-out companies, 96.1 after rewording; 68.6% accuracy at naming which of the six sources wrote a post (chance 16.7%); and human–human agreement κ = 0.939 and human–model κ = 0.951 on a gold sample <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Abstract</a>.</p></div>
+  <p>This book builds all of it from zero. Part I covers the background: what a classifier is, how word-level detectors work and why rewording breaks them, and what “structure” means. Part II goes through the paper’s method step by step. Part III runs the same method on a toy world in your browser. Part IV gives every result with its exact numbers, and Part V covers the limits.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does SlopShape use to tell human and AI posts apart?", "o": ["The rare words AI models prefer", "Answers to questions about how each post is built", "How likely a language model finds the text", "The length of each post"], "a": 1, "e": "The 176 structural features ask about the plan of a post (thesis, sections, ending, dates, invitations), not its words. Style features exist but are kept separate.", "h": "Think about what survives rewording."},
+    {"q": "Why should structure survive rewording?", "o": ["Rewording changes the words, not the order and kind of the parts of the text", "Rewording tools are not allowed to touch headings", "Structure is computed from word counts"], "a": 0, "e": "A reworded post still opens, argues, explains and closes the same way. The paper checks this: only 16.0% of feature answers change after rewording, close to the 10.9% that change when the same post is simply scored twice <a class=\"cite\" href=\"https://arxiv.org/abs/2609.15369v3\">Paper §4.8<\/a>.", "h": "What does a paraphrase keep?"},
+    {"q": "What is a “mirror” in this paper?", "o": ["A copy of a human post with its words shuffled", "An AI-written post produced from a brief of a human post", "A human post written by another person on the same topic"], "a": 1, "e": "Each human post gets a brief (its topic and purpose, not its structure), and five AI models each write one post from that brief.", "h": "Five per human post."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-slop" data-title="Machine-written web content" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Machine-written web content</h2>
+    <p class="lede">Why anyone wants to measure it.</p>
+  </header>
+  <p>Writing a blog post used to cost a person’s time. A language model writes one in seconds for a fraction of a cent. So companies publish far more text than before, and a growing share of it is written by machines. Such text, when it is generic and low in quality, has a name: <b>slop</b>.</p>
+  <p>Business blogs have a particular reason to use AI. Search engines increasingly answer questions with an AI-written summary instead of a list of links, and the summary quotes some web pages. Being quoted is valuable, so a new practice, <b>generative engine optimisation</b> (GEO), tries to write pages that AI search will pick up. That pushes companies to publish more pages, faster, often written by AI.</p>
+  <div class="widget" data-widget="slopNumbers"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper collects these numbers from earlier studies. GEO-style edits can lift a page’s visibility in AI answers by up to 40 percent (Aggarwal et al. 2024). AI search engines cite sources whose top-5 overlap with classic rankings is only 15–33% (Chen et al. 2025). Google’s AI Overviews reduced traffic to certain Wikipedia articles by about 15 percent (Khosravi and Yoganarasimhan 2026). About 9 percent of new US newspaper articles and up to 24 percent of corporate press releases are LLM-assisted, and more than 5 percent of new English Wikipedia articles are AI-generated <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §1</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §2</a>.</p></div>
+  <p>Why measure it? Search engines, archives and researchers want to know which pages a person wrote. Companies want to know whether their AI-written pages still look like their own voice. And readers may simply want to know. The paper adds a less obvious reason: if AI posts all have the same shape, a web full of them becomes less varied, and the paper measures that too (Chapter on rarity, <a href="#ch-rarity">Chapter 25</a>).</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper’s author runs a company that sells GEO services, so the subject is also his business. The paper declares this competing interest <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §9</a>. The book notes it here and again in the limits chapter (<a href="#ch-limits">Chapter 48</a>). It does not change any number, but it is worth keeping in mind when the paper interprets them.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is generative engine optimisation (GEO)?", "o": ["Making web pages load faster", "Writing pages so that AI search engines pick them up and cite them", "Training a language model on a company’s own pages"], "a": 1, "e": "AI search answers with a generated summary that cites some pages; GEO tries to be one of them. Aggarwal et al. (2024) report lifts of up to 40%.", "h": "“Generative engine” is AI search."},
+    {"q": "According to the studies the paper cites, which kind of professional text had the highest share of LLM-assisted writing?", "o": ["US newspaper articles (about 9%)", "Corporate press releases (up to 24%)", "New English Wikipedia articles (more than 5%)"], "a": 1, "e": "Liang et al. (2025) find up to 24% in corporate press releases, the most commercial of the three.", "h": "The most commercial kind."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-classify" data-title="What a classifier does" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">What a classifier does</h2>
+    <p class="lede">Features in, a label out, and a fair test.</p>
+  </header>
+  <p>A <b>classifier</b> is a rule that looks at an object and outputs a <b>label</b>: here, “human” or “AI”. It does not look at the object directly. It looks at a list of numbers that describe it, the <b>features</b>. One feature could be the number of words; another could be 1 if the post ends with a summary and 0 if not.</p>
+  <p>The rule is not written by hand. It is <b>learned</b> from examples whose labels we already know, the <b>training set</b>. Learning means picking the rule that gets most training examples right. Then we test the rule on examples it has never seen, the <b>test set</b>, because a rule can memorise its training examples and still fail on new ones.</p>
+  <div class="widget" data-widget="lengthRule"></div>
+  <p>The widget above is the simplest classifier there is: one feature (the number of words) and one threshold. It uses the toy world of Part III. AI posts there tend to be longer, so “longer than \(t\) words means AI” works fairly well, but not perfectly, because some human posts are long and some AI posts are short. A real classifier combines many features.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The book uses these words for the four outcomes, with “AI” as the class we look for (the <b>positive</b> class):</p>
+  <ul><li><b>True positive</b> (TP): an AI post called AI. <b>False negative</b> (FN): an AI post called human.</li><li><b>True negative</b> (TN): a human post called human. <b>False positive</b> (FP): a human post called AI.</li></ul>
+  <p>Accuracy is the share of correct calls, \((\mathrm{TP} + \mathrm{TN}) / N\). Precision \(= \mathrm{TP}/(\mathrm{TP} + \mathrm{FP})\) asks “of the posts I called AI, how many were?”; recall \(= \mathrm{TP}/(\mathrm{TP} + \mathrm{FN})\) asks “of the AI posts, how many did I find?”. These are standard definitions.</p>
+  </div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is a classifier tested on posts it was not trained on?", "o": ["Training posts are too long to score again", "A rule can fit its training posts by memorising them and still fail on new ones", "The labels of training posts are unknown"], "a": 1, "e": "Only unseen posts show whether the rule generalises. The paper goes further and tests on unseen <em>companies<\/em> (<a href=\"#ch-splits\">Chapter 17<\/a>).", "h": "Memorising is not learning."},
+    {"q": "A human post that the classifier calls AI is a…", "o": ["true positive", "false positive", "false negative"], "a": 1, "e": "“Positive” is the class we look for (AI). Calling a human post AI is a false alarm: a false positive.", "h": "The call was “positive”, and it was wrong."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-f1" data-title="Why accuracy misleads, and macro-F1" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Why accuracy misleads, and macro-F1</h2>
+    <p class="lede">Five AI posts for every human one.</p>
+  </header>
+  <p>The paper’s corpus has five AI mirrors for each human post, so 5 out of 6 posts are AI. A lazy classifier that calls <em>everything</em> AI is right on 5 of 6 posts: 83.3% accuracy, while detecting nothing at all. So accuracy cannot be the headline number.</p>
+  <div class="widget" data-widget="f1Calc"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The <b>F1 score</b> of a class is the harmonic mean of its precision \(P\) and recall \(R\):</p>
+  \[ F_1 = \frac{2PR}{P + R} = \frac{2\,\mathrm{TP}}{2\,\mathrm{TP} + \mathrm{FP} + \mathrm{FN}}. \]
+  <p>The harmonic mean is low if either \(P\) or \(R\) is low, so a class cannot score well by being called always or never. <b>Macro-F1</b> computes \(F_1\) once with “AI” as the positive class and once with “human” as the positive class, and averages the two with equal weight:</p>
+  \[ \text{macro-F1} = \tfrac12\left(F_1^{\text{AI}} + F_1^{\text{human}}\right). \]
+  <p>For the all-AI guess, \(F_1^{\text{AI}} = 2\cdot 5/(2\cdot 5 + 1) = 0.909\) and \(F_1^{\text{human}} = 0\) (no human post is found), so macro-F1 \(= 0.455\): the lazy guess is exposed. With six classes (Chapter <a href="#ch-r-six">Chapter 42</a>) macro-F1 averages six \(F_1\) scores the same way. Standard definitions; the released code calls scikit-learn’s <code>f1_score(..., average="macro")</code>.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Because the corpus is imbalanced (five AI mirrors per human post), an all-AI guess reaches 83.3% accuracy; macro-F1 weighs both classes equally” <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.1</a>. All binary results in the paper are macro-F1 on a 0–100 scale, plus AUPRC (Chapter <a href="#ch-metrics">Chapter 21</a>).</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The headline evaluation computes macro-F1 at a 0.5 probability threshold inside the bootstrap loop: <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_parity_fixes.py#L78-L91">study_b/r6_parity_fixes.py L78–91</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A classifier calls every post AI on a corpus with 5 AI posts per human post. What is its macro-F1?", "o": ["0.833", "0.909", "0.455", "0"], "a": 2, "e": "F1 for AI is 10/11 = 0.909, F1 for human is 0 (no human post found); their mean is 0.455.", "h": "Average the two class F1 scores."},
+    {"q": "Why does the paper use the harmonic mean of precision and recall instead of the ordinary mean?", "o": ["It stays low whenever either of the two is low", "It is always higher than the ordinary mean", "It ignores false positives"], "a": 0, "e": "With P = 1 and R = 0.01 the ordinary mean is 0.505 but F1 is about 0.02.", "h": "Try P = 1, R ≈ 0."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-words" data-title="Word-level detectors" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Word-level detectors</h2>
+    <p class="lede">Four families, nearly perfect on untouched text.</p>
+  </header>
+  <p>The usual way to detect AI text looks at its words. The paper runs four such families as baselines, all near-perfect on its untouched data:</p>
+  <ul><li><b>Fine-tuned encoders.</b> A pretrained text model (here ModernBERT, a modern descendant of <a href="../bert/">BERT</a>) is trained further to output “human” or “AI”. It learns whatever word patterns separate the two.</li><li><b>Stylometric classifiers.</b> Hand-made counts of style (sentence length, punctuation, word length, function words) fed to a classifier. The paper uses 144 such features.</li><li><b>TF-IDF baselines.</b> Count every word and word pair, weight rare ones up, and let a classifier find the telling ones (5,000 features in the paper).</li><li><b>Likelihood methods.</b> A language model measures how predictable the text is; AI text tends to be more predictable. DetectGPT and Binoculars are examples.</li></ul>
+  <div class="widget" data-widget="tfidfDemo"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>TF-IDF (term frequency × inverse document frequency) gives word \(w\) in post \(d\) the weight</p>
+  \[ \mathrm{tfidf}(w, d) = \mathrm{tf}(w, d)\cdot\left(\ln\frac{1 + N}{1 + \mathrm{df}(w)} + 1\right), \]
+  <p>where \(\mathrm{tf}(w, d)\) is how often \(w\) occurs in \(d\), \(N\) is the number of training posts and \(\mathrm{df}(w)\) the number of training posts that contain \(w\). A word in every post gets the smallest weight; a rare word gets a large one. Each post’s vector is then divided by its length (L2 norm). This is scikit-learn’s default (“smooth idf”), which the toy copies.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 3: ModernBERT-base 100.0 macro-F1, stylometric + XGBoost (144 features) 100.0, TF-IDF 1–2-grams + XGBoost (5,000 features) 99.3, against 97.0 for structure <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 3</a>. A small likelihood detector in the style of Binoculars reaches 78.2 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App F</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>So why bother with structure? Because nearly perfect on untouched text is not the question. The question is what happens when somebody edits the text on purpose. Next chapter.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which word gets the largest IDF weight?", "o": ["A word that occurs in every training post", "A word that occurs in very few training posts", "The most frequent word in a single post"], "a": 1, "e": "IDF is ln((1+N)/(1+df)) + 1, largest when df is small.", "h": "“Inverse document frequency”."},
+    {"q": "How do word-level detectors score on the paper’s untouched posts?", "o": ["99.3 to 100 macro-F1, above structure’s 97.0", "Around 80, far below structure", "Exactly 97.0, the same as structure"], "a": 0, "e": "Table 3: ModernBERT and stylometric 100.0, TF-IDF 99.3. Structure is not the strongest detector on clean text; its case is robustness and interpretability.", "h": "Table 3’s baselines."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-reword" data-title="How rewording breaks them" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">How rewording breaks them</h2>
+    <p class="lede">Change the words, keep the meaning.</p>
+  </header>
+  <p>A <b>rewording attack</b> (also called paraphrasing or humanising) takes an AI text and rewrites its sentences so that the meaning stays and the words change. Rewording is cheap, often automated, and sold as a service. It removes exactly what word-level detectors rely on: the favourite words of a model, its typical phrases, its predictable word choices.</p>
+  <div class="widget" data-widget="rewordDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper collects what earlier studies found. Likelihood detectors collapse: DetectGPT falls from 70.3% to 4.6% detection at a 1% false-positive rate under paraphrasing (Krishna et al. 2023). Trained classifiers reach as little as 26% accuracy on AI-paraphrased text (Weber-Wulff et al. 2023). Detectors based on “tell” words are defeated by avoiding the tell words (Kobak et al. 2025). Provider watermarks survive light edits but not a complete rewording <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §2</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget measures the attack with a simple number: the share of 5-word sequences of the original that survive in the reworded text. The paper uses the same idea with 13-word sequences and reports that the rewording changed 73% of them (<a href="#ch-rewording">Chapter 27</a>). Notice what does <em>not</em> change in the widget: the list of moves under each version is identical.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the studies the paper cites, what happened to DetectGPT under paraphrasing?", "o": ["It improved from 4.6% to 70.3%", "It fell from 70.3% to 4.6% detection at 1% false positives", "It was unaffected"], "a": 1, "e": "Krishna et al. (2023), quoted in §2.", "h": "Paraphrasing hurts likelihood detectors."},
+    {"q": "What does a rewording attack keep?", "o": ["The meaning and the plan of the text", "The exact sentences", "The model’s favourite words"], "a": 0, "e": "It rewrites the wording and keeps what the text says, in the same order.", "h": "What is a paraphrase?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-structure" data-title="What “structure” means" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">What “structure” means</h2>
+    <p class="lede">Moves, and the questions that detect them.</p>
+  </header>
+  <p>A business blog post is a sequence of <b>moves</b>: it opens (with a story, a question, a number, a piece of news, or just the topic), may state its thesis, may announce its plan, then works through some units (explain a mechanism, give steps, an example, data, a quote, some history, a definition, a caveat, an opinion, an FAQ, a product mention), and closes (with a summary, a call to action, an invitation to reply, a sign-off, or nothing). It also has a voice (“we”, “I”, “you”) and a page form (a regular article, an interview, a roundup).</p>
+  <p>That inventory is the book’s own, made for the toy world. The paper’s structure is richer: 176 questions across 10 structural dimensions such as purpose, audience, structure and flow, explanation, evidence, voices, actionability, commercial integration, timeliness and page format. The idea is the same. Each question is about <em>what the post does</em>, and none is about which words it uses.</p>
+  <div class="widget" data-widget="moveBuilder"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Examples of the paper’s features, by name (the paper prints names and IDs, Fig 3 and Table 6): “Functional Stage Inventory” (which kinds of stage a post contains), “Conclusion Behavior”, “Thesis Before First Unit”, “Legacy-versus-Modern Contrast”, “External Participation Pathway”, “Temporal Reference Types”, “Freshness Signaling”, “Dominant Credibility Basis”, “Article Length Class” <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Fig 3</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 6</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>“Writing style” is the eleventh dimension of the paper’s schema (27 features: tone, register, sentence rhythm and the like). It is kept separate on purpose: every structural result is computed <em>without</em> those 27 features, so that the signal cannot come from wording <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which of these is a structural question in the sense of this paper?", "o": ["How many times does the post use the word “robust”?", "Does the post state its main claim before the first section?", "What is the average word length?"], "a": 1, "e": "Structural features ask what a post does and in which order, not which words it uses.", "h": "Would rewording change the answer?"},
+    {"q": "Why does the paper keep the writing-style features in a separate dimension?", "o": ["So that structural results can be computed without them, and the signal cannot come from wording", "Because style features cannot be scored by an LLM", "Because style features are always unreliable"], "a": 0, "e": "§4.1: “Every structural result in this paper is computed with these writing style features stripped out.”", "h": "What would a critic say if style were mixed in?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-storyscope" data-title="StoryScope, the study being replicated" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">StoryScope, the study being replicated</h2>
+    <p class="lede">Fiction first, business posts now.</p>
+  </header>
+  <p>SlopShape is a <b>replication</b>: it repeats an earlier study on new data and checks whether the findings hold. The earlier study is StoryScope (Russell et al. 2026), which did the same for <em>fiction</em>. StoryScope extracted a description of each story, let an LLM discover features where human and AI stories differ, scored all stories against those features, and trained a classifier. It found three things: structure detects AI fiction well, each model has its own structural habits, and human stories are structurally rarer.</p>
+  <div class="widget" data-widget="replicationTable"></div>
+  <p>A replication in a new domain has to change some things. Fiction has plot, characters and emotional arcs; business posts have none of these. So SlopShape keeps StoryScope’s five stages but replaces the fiction schema with a commercial one (11 dimensions, <a href="#ch-schema">Chapter 12</a>), and lists every other change in a register of deviations (D1–D16, <a href="#ch-r-dev">Chapter 47</a>).</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>StoryScope reported 93.2 macro-F1 for structural detection of AI fiction and lost only 1.6 F1 under span-level style rewriting (the editing protocol of Chakrabarty et al. 2025). SlopShape finds 97.0 on business posts and a 0.9-point drop <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §2</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 3</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 4</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Replications matter because a single study can be lucky, and its method can fit its data too closely. When the same method gives similar answers on very different text, the finding is more likely to be about AI writing in general and less likely to be about fiction alone. The paper is careful about what <em>did not</em> replicate too, for example Claude being the easiest AI model to recognise in fiction and the hardest here (<a href="#ch-r-six">Chapter 42</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a replication study?", "o": ["A study that copies another study’s text", "A study that repeats an earlier study’s method on new data to see whether its findings hold", "A study that runs the same experiment twice on the same data"], "a": 1, "e": "SlopShape repeats StoryScope’s pipeline on business blog posts instead of fiction.", "h": "Same method, new data."},
+    {"q": "Why did SlopShape need a new schema?", "o": ["StoryScope’s schema is about fiction (plot, characters, emotion), which business posts do not have", "StoryScope’s schema was secret", "The paper wanted more features"], "a": 0, "e": "§4.1: the original schema is “fiction-shaped”.", "h": "What does a blog post lack that a story has?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-judge" data-title="A language model as a careful reader" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">A language model as a careful reader</h2>
+    <p class="lede">Multiple choice, forced answers, and noise.</p>
+  </header>
+  <p>Answering “does this post state its thesis before the first section?” for 13,500 posts by hand would take months. The paper asks a language model instead (gemini-3.6-flash). The model gets the post and the questions of one dimension, each with fixed options, and must pick exactly one option per question. That turns reading into a table of answers.</p>
+  <p>A language model is not a perfect reader. Asked the same question twice, it can give different answers, especially when the question is vague. So the method has to measure how noisy the reader is and throw out questions it answers inconsistently (<a href="#ch-reliability">Chapter 14</a>), and it has to check the reader against people (<a href="#ch-agreement">Chapter 26</a>).</p>
+  <div class="widget" data-widget="noisyReader"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The toy replaces the LLM with a simulated reader that sees the true moves of a post and answers each question correctly except with a fixed error rate. That is cruder than a real LLM, but it is the one property the method must cope with: answers that are right most of the time and wrong some of the time, at random. Because the toy knows the truth, it can show what noise does.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Per-dimension scoring answered 99.97% of items, against 99.75% when the whole post was scored in one call; the two modes agreed on 77.4% of answers. Scoring the full corpus took 148,500 calls (13,500 posts × 11 dimensions) <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.4</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App C</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are the paper’s questions multiple choice with fixed options?", "o": ["So the answers can be counted and compared across posts and runs", "Because language models cannot write free text", "To make scoring faster"], "a": 0, "e": "Fixed options make every answer a category that can be encoded as a number, checked for drift (answers outside the options) and compared between runs.", "h": "What happens next to the answers?"},
+    {"q": "How many scoring calls did the paper make, and why that number?", "o": ["13,500, one per post", "148,500, one per post and dimension (13,500 × 11)", "2,710,500, one per post and feature"], "a": 1, "e": "One call per dimension asks all of that dimension’s questions at once.", "h": "11 dimensions."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-corpus" data-title="The human corpus" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The human corpus</h2>
+    <p class="lede">2,250 posts that no AI wrote.</p>
+  </header>
+  <p>To compare human and AI writing you first need writing that is certainly human. Since ChatGPT was released on 30 November 2022, any web page could be partly machine-written. So the paper takes its human posts from the Internet Archive’s Wayback Machine, which stores old copies (<b>snapshots</b>) of web pages: only snapshots from before that date count.</p>
+  <p>The posts come from <b>B2B</b> companies (companies that sell to other businesses), whose blogs are the commercial web the paper wants to study. The pipeline starts from public company lists and narrows them step by step:</p>
+  <div class="widget" data-widget="funnelTable"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Of the 306 selected domains, 264 yielded usable posts, 40 had no fetchable qualifying articles, 2 were emptied by the content filters, and 4 replacement domains gave the 268 corpus domains. Content filters: 600–2,500 words, English, informational genre, near-duplicates removed; at most 20 posts per domain. Snapshots span 2008–2022, and 75.5% are from 2020–2022 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §3</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 1</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App A</a>.</p></div>
+  <div class="widget" data-widget="corpusMix"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Notice what such a corpus cannot do. It is made of companies that existed, blogged, and were archived, and of the posts that survived the filters. It is mostly American (the lists are US-heavy), mostly software and e-commerce, and mostly recent. The paper lists these limits itself (<a href="#ch-limits">Chapter 48</a>). They do not make the comparison unfair, because every human post gets its own AI mirrors, but they limit how far the result can be generalised.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the paper take human posts only from archive snapshots dated before ChatGPT’s release?", "o": ["To be sure no language model wrote them", "Because older posts are longer", "Because newer posts are behind paywalls"], "a": 0, "e": "Before 30 November 2022, mass-market LLM writing did not exist, so the human label is safe.", "h": "What makes a label certain?"},
+    {"q": "Roughly what share of the human posts come from 2020–2022?", "o": ["About a quarter", "About half", "About three quarters (75.5%)"], "a": 2, "e": "§3 and Table A1: 41.9% from 2020–21 and 33.6% from 2022.", "h": "Add the last two year bands."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mirrors" data-title="Briefs and mirrors" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Briefs and mirrors</h2>
+    <p class="lede">Five AI models write the same post.</p>
+  </header>
+  <p>For every human post the paper writes a <b>brief</b>: a short description of what the post is about, who it is for, and which company publishes it, like an assignment a marketing manager might give a writer. Each of five AI models then writes a full post from that brief: GPT-5.4, Claude Sonnet 4.6, Gemini 3 Flash, DeepSeek V3.2 and Kimi K2.5. The human post, its brief and its five mirrors form one <b>prompt</b>. 2,250 prompts give 13,500 posts.</p>
+  <p>This pairing is the core of the design. Every AI post has a human twin on the same topic for the same company, so a classifier cannot win by spotting topics or companies. It has to find what differs in the <em>writing</em>.</p>
+  <div class="widget" data-widget="mirrorDemo"></div>
+  <p>The brief is <b>lossy</b> on purpose: it carries the topic and the purpose of the human post, not its structure. So a model writes the structure it would write anyway, and that is what the study measures. Two risks remain. A model may have memorised the human post during its training, and may copy it. Or it may mention events after the post’s date. The paper checks both.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Memorisation: a pair counts as copied if it shares a 13-word sequence; 0.19% of pairs are flagged (a shuffled control gives 0.0%), and excluding them changes the headline from 97.0 to 97.2. Anachronisms appear in 0.08% of posts. Mean words per source: human 1,186, GPT-5.4 1,541, DeepSeek 1,447, Gemini 1,283, Claude 1,279, Kimi 1,064 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §3</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App A</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App G</a>.</p></div>
+  <div class="widget" data-widget="lengthsA2"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does one “prompt” of the corpus contain?", "o": ["One AI post and the instruction that produced it", "One human post, its brief, and the five AI posts written from that brief", "The six AI models’ answers to one question"], "a": 1, "e": "The paper follows the original study’s term: a prompt is a group of six posts tied to one human post.", "h": "Six posts."},
+    {"q": "Why is the brief deliberately silent about structure?", "o": ["So that each model writes the structure it would write anyway, which is what is being measured", "To save tokens", "Because the human post has no structure"], "a": 0, "e": "If the brief described the human post’s structure, the mirrors would copy it and the comparison would measure obedience, not habit.", "h": "What would the models copy otherwise?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-schema" data-title="A schema for business posts" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">A schema for business posts</h2>
+    <p class="lede">Eleven dimensions, one template per post.</p>
+  </header>
+  <p>A <b>schema</b> is the list of aspects along which a post is described. StoryScope’s was about fiction. SlopShape derived a new one from human business posts: three runs of the same LLM each read 18 human posts and proposed a set of dimensions, and the three sets nearly agreed. The result has 11 dimensions: purpose, audience, structure and flow, explanation, evidence, voices, actionability, commercial integration, timeliness, page format, and writing style.</p>
+  <p>For each of the 13,500 posts, an LLM then wrote a <b>template</b>: a structured description of the post along those 11 dimensions. Templates are the raw material for finding features (next chapter); the features are what gets scored.</p>
+  <div class="widget" data-widget="instrumentDims"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table C1 lists the final 203 features by dimension and answer type (categorical, binary, ordinal, scale, multi-select). Actionability has the most (33) and page format the fewest (3); writing style has 27 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App C</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.1</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which dimension is kept apart from all structural results?", "o": ["Page format", "Writing style", "Commercial integration"], "a": 1, "e": "All 27 writing-style features are excluded from every structural model.", "h": "The one about wording."},
+    {"q": "How was the 11-dimension schema found?", "o": ["Copied from StoryScope", "Three LLM runs each read 18 human posts and proposed dimensions; the runs nearly agreed", "Written by the author from marketing textbooks"], "a": 1, "e": "§4.1: “bottom-up”, three independent runs of gpt-5.6-terra.", "h": "Bottom-up, from human posts."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-discovery" data-title="Finding the questions" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Finding the questions</h2>
+    <p class="lede">Discover, gate, merge.</p>
+  </header>
+  <p>Where do the 203 questions come from? Not from the author’s intuition. The paper sets aside 100 prompts (600 posts) for <b>feature discovery</b>, and never trains or tests a classifier on them. For each of these prompts an LLM gets the six templates side by side and notes where the sources diverge. Three discovery runs turn those notes into candidate questions with fixed options: 457 candidates.</p>
+  <p>Two filters follow. A <b>quality gate</b> asks whether each question can be answered from the text alone, with evidence one can point to, in self-explanatory wording, without bundling two questions into one. It rejects 38.3% (282 left). Then <b>deduplication</b> merges near-identical questions: each question is turned into a vector by a text-embedding model, and questions whose vectors are very similar are grouped.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Two vectors \(u, v\) are compared by their <b>cosine similarity</b>, the cosine of the angle between them:</p>
+  \[ \cos(u, v) = \frac{u\cdot v}{\lVert u\rVert\,\lVert v\rVert} = \frac{\sum_i u_i v_i}{\sqrt{\sum_i u_i^2}\sqrt{\sum_i v_i^2}}. \]
+  <p>It is 1 for vectors pointing the same way and 0 for perpendicular ones. <b>Single-linkage clustering</b> at threshold \(\theta\) links every pair with \(\cos \ge \theta\) and takes the connected groups as clusters: two questions end up together if a chain of similar pairs connects them. One question per cluster is kept. The paper uses \(\theta = 0.85\) <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.3</a>; <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r3_dedup.py#L13">study_b/r3_dedup.py L13</a> sets the same default.</p>
+  </div>
+  <div class="widget" data-widget="linkageDemo"></div>
+  <div class="widget" data-widget="discoveryFunnel"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Deduplication merged only 5.7% of the gated questions (266 left), against 25.5% in the original, “possibly because of our quality gate”. A sweep of the cutoff from 0.70 to 0.95 gives 200 to 282 features and the same conclusions <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.3</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App G</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are the 100 discovery prompts excluded from training and testing?", "o": ["So that no question is tested on the posts it was discovered from", "Because they were scored by a different model", "Because they are all from one company"], "a": 0, "e": "Discovering features on the test posts would let the questions fit those posts’ quirks.", "h": "The same reason a test set is held out."},
+    {"q": "With single linkage at θ = 0.85, A–B have cosine 0.9 and B–C have 0.88, but A–C have 0.7. How many clusters?", "o": ["One: A and C are joined through B", "Two", "Three"], "a": 0, "e": "Single linkage only needs a chain of links above the threshold.", "h": "Follow the chain."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-reliability" data-title="Throwing out unreliable questions" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Throwing out unreliable questions</h2>
+    <p class="lede">Degenerate, off-menu, unstable.</p>
+  </header>
+  <p>Some questions turn out to be useless for measurement, whatever they show about AI. The paper removes three kinds, using only statistics of the answers and never the human/AI labels:</p>
+  <ul><li><b>Degenerate</b>: at least 98% of posts get the same answer. Such a question cannot tell posts apart. (11 removed; typically page features that cannot be seen in extracted text.)</li><li><b>Off-menu</b>: the scorer answers outside the fixed options more than 2% of the time. (3 removed.)</li><li><b>Unstable</b>: the answers change too much between five repeat scorings of the same posts. (38 removed.)</li></ul>
+  <p>“Too much” is measured with Krippendorff’s \(\alpha\) per question; the released records give the floor as \(\alpha < 0.6\).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p><b>Krippendorff’s alpha</b> (nominal) measures agreement among several ratings of the same units, corrected for chance. Here a unit is one (post, question) pair and its ratings are the five runs’ answers. Count, over all units, every ordered pair of ratings of the same unit, weighting each by \(1/(m_u - 1)\) where \(m_u\) is the unit’s number of ratings: this gives the <b>coincidence matrix</b> \(o_{ck}\) and its margins \(n_c = \sum_k o_{ck}\), \(n = \sum_c n_c\). Then</p>
+  \[ \begin{gathered} \alpha = 1 - \frac{D_o}{D_e}, \\ D_o = \frac{1}{n}\sum_{c \ne k} o_{ck},\qquad D_e = 1 - \sum_c \Big(\frac{n_c}{n}\Big)^2. \end{gathered} \]
+  <p>\(D_o\) is the observed disagreement; \(D_e\) is the disagreement expected if answers were paired at random. \(\alpha = 1\) is perfect agreement; \(\alpha = 0\) is chance. This is the form in <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r5_qa.py#L83-L128">study_b/r5_qa.py L83–128</a>; textbooks (Krippendorff 2004) use \(n(n-1)\) in place of \(n^2\) in \(D_e\), a difference of about \(1/n\) that the book’s parity test measures at \(5\times10^{-4}\) on a toy sample.</p>
+  </div>
+  <div class="widget" data-widget="alphaCalc"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Notice a property the widget shows: a question with a rare answer is fragile. If 97% of posts say “no”, chance agreement \(1 - D_e\) is already about 94%, so a few random errors are a large share of the remaining disagreement and \(\alpha\) drops. The toy’s “page form” question fails this way.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The exclusion record is published: <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/instrument/feature_exclusions.json">instrument/feature_exclusions.json</a> lists each excluded feature with its reason (for example “per-feature alpha 0.245 < 0.6 floor”), and <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/artifacts/METHODOLOGY.md#L179-L182">artifacts/METHODOLOGY.md L179–182</a> states the rule. The book links to these files and does not copy them (they are “all rights reserved”).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A question gets the answer “yes” for 99% of posts. What does the filter call it?", "o": ["Degenerate", "Off-menu", "Unstable"], "a": 0, "e": "At least 98% the same answer.", "h": "It cannot separate posts."},
+    {"q": "Why does the reliability filter never look at whether a post is human or AI?", "o": ["So that the choice of questions cannot be tuned to the result being tested", "Because the labels are secret", "Because unreliable questions are always about style"], "a": 0, "e": "An “outcome-blind” filter cannot keep a question just because it helps detection.", "h": "What would a sceptic suspect otherwise?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-format" data-title="Format is not structure" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Format is not structure</h2>
+    <p class="lede">The TVD rule.</p>
+  </header>
+  <p>Human and AI posts reach the scorer in different shapes. Human posts were extracted from archived pages and normalised to plain text, with the page title kept for some and dropped for others. AI posts are scored as written: each opens with a title line and most use markdown headings, bold and lists. A question like “are there numbered steps?” could then answer to the <em>formatting</em> rather than to the post.</p>
+  <p>So the paper rescores three samples with only the format changed: 250 AI posts with markdown stripped and the title kept as a plain first line; the same posts without the title; and 250 human posts with their page title added. If a question’s answers shift by more than its normal run-to-run noise allows, it is removed.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The <b>total variation distance</b> between two answer distributions \(P\) and \(Q\) over options \(c\) is</p>
+  \[ \mathrm{TVD}(P, Q) = \tfrac12 \sum_c \lvert P(c) - Q(c)\rvert, \]
+  <p>the share of answers that would have to move to turn one distribution into the other (0 = identical, 1 = disjoint). A feature is excluded if, in any of the three samples,</p>
+  \[ \mathrm{TVD}(\text{original}, \text{reformatted}) > 2\cdot\mathrm{noise}_{95} + 0.05, \]
+  <p>where \(\mathrm{noise}_{95}\) is the 95th percentile of the TVD between two scorings of the same unchanged posts. The rule was fixed before the samples were scored <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.5</a>; it is implemented in <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r8_title_probe.py#L29-L32">study_b/r8_title_probe.py L29–32</a>.</p>
+  </div>
+  <div class="widget" data-widget="tvdCalc"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The rule removed 11 structural features and no style feature, all tied to titles, headings or lists (where the payoff first appears, brand in the title, author treatment, heading depth and density, bulleted and numbered lists, numbered steps, numbered sections), leaving 203 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.5</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Answers to a yes/no question are 60% yes before and 45% yes after stripping markdown. What is the TVD?", "o": ["0.30", "0.15", "0.075"], "a": 1, "e": "½(|0.60 − 0.45| + |0.40 − 0.55|) = 0.15.", "h": "Half the sum of absolute differences."},
+    {"q": "If noise95 = 0.02, what TVD removes a feature?", "o": ["More than 0.09", "More than 0.05", "More than 0.02"], "a": 0, "e": "2 × 0.02 + 0.05 = 0.09.", "h": "Plug into the rule."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-encoding" data-title="From answers to numbers" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">From answers to numbers</h2>
+    <p class="lede">One-hot, multi-hot, ordinal, missing.</p>
+  </header>
+  <p>A classifier needs numbers. The paper turns each answer into one or more columns, following the original’s method:</p>
+  <ul><li><b>Nominal and binary</b> answers (categories without order) become <b>one-hot</b> columns: one column per option, 1 for the chosen option and 0 for the rest.</li><li><b>Multi-select</b> answers become <b>multi-hot</b> columns: one per option, 1 for every chosen option.</li><li><b>Ordinal and scale</b> answers (ordered options such as short / medium / long) become one column holding the option’s position (0, 1, 2…).</li><li>A <b>missing</b> answer becomes NaN (“not a number”), which the trees handle natively (<a href="#ch-boost">Chapter 19</a>).</li></ul>
+  <div class="widget" data-widget="encodeDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>203 features become 840 columns; 2,150 classification prompts give 12,900 rows (13,500 minus the 600 discovery posts). The variants train on subsets: structural (176), style (27), all (203), core (9) and core + model-specific (30) <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.6</a>. Deviation D9: the paper fixed an encoder in the original code that did not follow the original paper (ordinal by position, nominal one-hot) <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App E</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App I</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How is an ordered answer like short / medium / long encoded?", "o": ["Three one-hot columns", "One column holding the position 0, 1 or 2", "One column holding the number of words"], "a": 1, "e": "Ordinal and scale answers are encoded as their integer position, so a tree can split “at least medium”.", "h": "Order matters."},
+    {"q": "How many rows does the paper’s feature matrix have?", "o": ["12,900: 2,150 prompts × 6 posts", "13,500: all posts", "2,250: one per human post"], "a": 0, "e": "The 600 posts of the discovery set are excluded.", "h": "Prompts used for classification."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-splits" data-title="Splitting by company" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Splitting by company</h2>
+    <p class="lede">No company on both sides.</p>
+  </header>
+  <p>The test set must be posts the classifier has never seen. But posts from the same company share habits: the same house style, the same closing line, the same author. If a company’s posts sit in both training and test sets, the classifier can recognise the <em>company</em> and score well for the wrong reason. This is called <b>leakage</b>.</p>
+  <p>So the paper splits by company domain: 1,566 / 294 / 290 prompts for training, validation and test (198 / 32 / 38 domains), and no domain appears in two splits. The original study split prompts at random, so this is stricter (deviation D6).</p>
+  <div class="widget" data-widget="splitLeak"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Three sets, three jobs. The <b>training set</b> fits the trees. The <b>validation set</b> chooses the settings (how many trees, how deep). The <b>test set</b> is touched once, at the end. After choosing settings on validation, the paper retrains on training + validation combined and reports the test score <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.7</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What would a random prompt split risk?", "o": ["The classifier could learn to recognise companies whose posts appear on both sides", "The classes would be unbalanced", "The test set would be too small"], "a": 0, "e": "Companies have house habits; a company-disjoint split forces the classifier to generalise to new companies.", "h": "Who else is on both sides?"},
+    {"q": "What is the validation set used for?", "o": ["Reporting the final score", "Choosing hyperparameters before the final model is trained on training + validation", "Discovering features"], "a": 1, "e": "§4.7: grid search on validation, then retrain on train + val, then test once.", "h": "Settings."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-trees" data-title="Decision trees" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Decision trees</h2>
+    <p class="lede">A cascade of yes/no questions.</p>
+  </header>
+  <p>The classifier is made of <b>decision trees</b>. A tree asks a yes/no question about one column (“is column 17 below 0.5?”), sends the post left or right, asks another question there, and so on, until it reaches a <b>leaf</b> that holds a number. To learn a tree, start with all training posts in one node and choose the question that best divides them; repeat in each part.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The paper uses XGBoost (Chen and Guestrin 2016), whose trees choose questions with a second-order rule. Each training post \(i\) carries a <b>gradient</b> \(g_i\) and a <b>hessian</b> \(h_i\) of the loss at the current prediction (next chapter). For the posts in a node, let \(G = \sum g_i\) and \(H = \sum h_i\). The best value a leaf can take, and how much it reduces the loss, are</p>
+  \[ w^* = -\frac{G}{H + \lambda},\qquad \text{score} = \frac{G^2}{H + \lambda}, \]
+  <p>where \(\lambda\) (reg_lambda) is a penalty that shrinks leaf values. A split of a node into left \(L\) and right \(R\) gains</p>
+  \[ \begin{aligned} \text{gain} = \tfrac12\Big[&\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} \\ &- \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\Big] - \gamma, \end{aligned} \]
+  <p>and the split with the largest positive gain is taken (\(\gamma\) is a minimum gain, 0 by default). These are the XGBoost paper’s equations (its eq. 5–7); the book’s ml.js implements them and matches xgboost’s exact method to \(10^{-6}\).</p>
+  </div>
+  <div class="widget" data-widget="splitGain"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the gain formula, what does λ do?", "o": ["Shrinks leaf values and penalises splits that rest on little data", "Sets the depth of the tree", "Weights the AI class"], "a": 0, "e": "λ is added to every H, so nodes with small H get smaller leaf values and smaller scores.", "h": "Where does λ appear?"},
+    {"q": "A node has G = −6 and H = 2, with λ = 1. What leaf value w* would it get?", "o": ["−2", "2", "6"], "a": 1, "e": "w* = −G/(H + λ) = 6/3 = 2.", "h": "Mind both minus signs."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-boost" data-title="Boosting, and the missing value" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Boosting, and the missing value</h2>
+    <p class="lede">Many small trees, each fixing the last.</p>
+  </header>
+  <p>One tree is a weak classifier. <b>Gradient boosting</b> builds many trees in sequence. Each new tree is fitted to what the current ensemble still gets wrong, and its output is added, scaled down by a <b>learning rate</b> \(\eta\). The sum of all trees’ leaf values for a post is its <b>margin</b> \(F\); for two classes the probability of “AI” is \(\sigma(F) = 1/(1 + e^{-F})\).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With labels \(y_i \in \{0, 1\}\) and \(p_i = \sigma(F_i)\), the log-loss \(\ell = -[y\ln p + (1-y)\ln(1-p)]\) has gradient and hessian with respect to \(F\):</p>
+  \[ g_i = p_i - y_i,\qquad h_i = p_i(1 - p_i). \]
+  <p>A post the model already gets right has \(g \approx 0\) and contributes little to the next tree. <b>scale_pos_weight</b> multiplies \(g_i\) and \(h_i\) of positive (AI) posts, changing how much the two classes count. For six classes, XGBoost keeps one margin per class, \(p_{ik} = e^{F_{ik}}/\sum_j e^{F_{ij}}\) (softmax), and grows one tree per class per round with \(g_{ik} = p_{ik} - [y_i = k]\) and \(h_{ik} = 2p_{ik}(1 - p_{ik})\) (XGBoost’s own convention).</p>
+  <p><b>Missing values.</b> At each split XGBoost tries sending the posts with a missing value left and right, and keeps the better direction (the “default direction”); it also tries “all present values one way, all missing the other”. A missing answer therefore needs no guess.</p>
+  </div>
+  <div class="widget" data-widget="boostLive"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The released code fits <code>xgboost.XGBClassifier(tree_method="hist", ...)</code>, <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_parity_fixes.py#L37-L42">study_b/r6_parity_fixes.py L37–42</a>. “hist” first sorts each column’s values into at most 256 bins; the features here take only a few values (0/1 and small integers), so the bins are the values themselves and the candidate splits equal those of the exact method the toy uses.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A post with label AI (y = 1) currently has p = 0.9. What gradient does it give the next tree?", "o": ["−0.1", "0.9", "0.09"], "a": 0, "e": "g = p − y = 0.9 − 1 = −0.1: small, because the post is already almost right.", "h": "g = p − y."},
+    {"q": "What does the default direction of a split decide?", "o": ["Which class is predicted at the root", "Which side a post goes to when its value for that column is missing", "Whether the tree splits left first"], "a": 1, "e": "XGBoost learns, per split, where missing values go.", "h": "NaN."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-tuning" data-title="Settings, and why they hardly matter here" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Settings, and why they hardly matter here</h2>
+    <p class="lede">108 configurations, then the original’s constants.</p>
+  </header>
+  <p>Boosted trees have settings (hyperparameters): how many trees (n_estimators), how deep (max_depth), how much leaf shrinkage (reg_lambda), how much weight on the AI class (scale_pos_weight). The paper tries every combination of a small list for each, a <b>grid search</b>, on the validation set.</p>
+  <div class="widget" data-widget="gridSize"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Binary task: 108 configurations (n_estimators 210/420/840, max_depth 4/8/12, reg_lambda 1/2/4, scale_pos_weight 1/2.5/5/7.5); six-source task: 27 configurations (250/500/1000, 5/7/9, 0.5/1/2), both centred on the original’s published constants (500/7/1.0). Refitting with the original’s constants gives binary 96.6 (AUPRC 0.999) and six-way 68.6, within 0.4 points of the tuned results <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App D</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.1</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The grids are <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_parity_fixes.py#L30-L34">study_b/r6_parity_fixes.py L30–34</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does 3 × 3 × 3 × 4 give the number of binary configurations?", "o": ["Three values for each of three settings and four for scale_pos_weight, every combination tried", "Three folds of cross-validation", "Four classes"], "a": 0, "e": "3·3·3·4 = 108.", "h": "A grid tries all combinations."},
+    {"q": "What does it mean that the original’s constants give results within 0.4 points?", "o": ["The grid search was wrong", "The results do not hinge on tuning", "The original study used the same data"], "a": 1, "e": "App D: the conclusion is insensitive to hyperparameters.", "h": "Sensitivity."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-metrics" data-title="Ranking quality: AUPRC" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Ranking quality: AUPRC</h2>
+    <p class="lede">Thresholds aside, are AI posts ranked first?</p>
+  </header>
+  <p>Macro-F1 judges decisions at one threshold (call AI if \(p \ge 0.5\)). A second question is whether the model <em>ranks</em> posts well: if you sort all test posts by their AI probability, do the AI posts come first? The paper answers it with the area under the precision–recall curve (AUPRC).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Sort the test posts by score, highest first. For every cut-off \(k\) compute precision \(P_k\) and recall \(R_k\) of “the top \(k\) are AI”. <b>Average precision</b> sums precision at each step in recall:</p>
+  \[ \mathrm{AP} = \sum_k (R_k - R_{k-1})\,P_k, \]
+  <p>with tied scores taken as one step. AP is 1 if every AI post outranks every human post. This is scikit-learn’s <code>average_precision_score</code>, which the book’s ml.js matches exactly.</p>
+  </div>
+  <div class="widget" data-widget="prCurve"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>AUPRC is rounded to three decimals; the structural model’s stored value is 0.9996, “so the structural variants’ remaining test errors are threshold errors, not ranking errors” <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "AUPRC is 1.000 but macro-F1 is 97.0. What does that mean?", "o": ["The ranking is almost perfect; the errors come from where the 0.5 threshold sits", "The model is broken", "AUPRC ignores human posts"], "a": 0, "e": "A perfect ranking can still be cut at the wrong place.", "h": "Ranking against deciding."},
+    {"q": "What is the AUPRC of a classifier that gives every post the same score, with 5 AI posts per human post?", "o": ["1", "About 0.83, the share of AI posts", "0"], "a": 1, "e": "With all scores tied, the only step has precision equal to the AI share.", "h": "Ties form one step."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-bootstrap" data-title="How sure? The cluster bootstrap" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">How sure? The cluster bootstrap</h2>
+    <p class="lede">Resample companies, not posts.</p>
+  </header>
+  <p>A test score comes from one test set. A different set of 38 companies would give a somewhat different score. The <b>bootstrap</b> estimates by how much: draw a new test set of the same size <em>with replacement</em> from the real one, compute the score, repeat 10,000 times, and read off the middle 95% of the scores as a <b>confidence interval</b>.</p>
+  <p>What do you draw? If posts from the same company resemble each other, drawing single posts pretends there is more independent evidence than there is. So the paper draws whole company domains (a <b>cluster bootstrap</b>) for its primary intervals, and also reports prompt-level intervals.</p>
+  <div class="widget" data-widget="bootDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Headline: 97.0, 95% CI 95.5–98.2 resampling domains, 95.7–98.1 resampling prompts. The structure-minus-style gap is 8.8 points, CI [4.9, 13.2] (domains) and [6.5, 11.3] (prompts) <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.3</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 3</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_parity_fixes.py#L78-L91">study_b/r6_parity_fixes.py L78–91</a> draws 10,000 resamples of domains (or prompts) with a seeded random generator, computes macro-F1 at threshold 0.5 on each, and takes the 2.5th and 97.5th percentiles; <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_parity_fixes.py#L101-L108">L101–108</a> resamples prompts for the difference between the structural and style models.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the paper resample company domains rather than single posts?", "o": ["Posts from one company are alike, so single posts overstate how much independent evidence there is", "Domains are easier to count", "Single posts cannot be resampled"], "a": 0, "e": "Resampling clusters gives wider, more honest intervals when items within a cluster are correlated.", "h": "Correlated evidence."},
+    {"q": "The interval for the structure–style gap is [4.9, 13.2]. What does that tell you?", "o": ["The gap is positive in nearly all resamples: structure really beats style", "Structure beats style by exactly 4.9 points", "The gap is not significant"], "a": 0, "e": "Zero lies far outside the interval.", "h": "Is zero inside?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-shap" data-title="SHAP: who gets the credit" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">SHAP: who gets the credit</h2>
+    <p class="lede">Shapley values for trees.</p>
+  </header>
+  <p>Which answers make the model say “AI”? <b>SHAP</b> (SHapley Additive exPlanations; Lundberg and Lee 2017) splits each prediction among the features. The method comes from game theory: the Shapley value shares a team’s payout among players according to what each one adds, averaged over every order in which the team could have been assembled.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For a model \(f\), a post \(x\) and the set \(N\) of features, let \(v(S)\) be the model’s expected output when only the features in \(S\) are known. The Shapley value of feature \(j\) is</p>
+  \[ \begin{gathered} \phi_j = \sum_{S \subseteq N\setminus\{j\}} \frac{|S|!\,(|N| - |S| - 1)!}{|N|!} \\ \times\big[v(S \cup \{j\}) - v(S)\big], \end{gathered} \]
+  <p>the average extra output that \(j\) brings, over all orders of adding features. The values add up: \(v(\varnothing) + \sum_j \phi_j = f(x)\), the base value plus the contributions equals the prediction (on the margin scale). For trees, TreeSHAP (Lundberg et al. 2020) computes this exactly in polynomial time, taking \(v(S)\) by following the tree and splitting at unknown features in proportion to the training data that went each way (“path-dependent”). The book’s ml.js implements TreeSHAP and matches the shap library to the last digit.</p>
+  </div>
+  <div class="widget" data-widget="shapley3"></div>
+  <div class="widget" data-widget="shapPost"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Figure 3 ranks features by mean \(|\phi|\) over posts, averaged over 50 bootstrap refits and summed over a feature’s columns. The top ones describe argument stages, how the reader is addressed, temporal framing and how sources are disclosed <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §6</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Fig 3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Two features, base value 0, f(x) = 3. v({a}) = 2, v({b}) = 0, v({a, b}) = 3. What is φ_a?", "o": ["2.5", "2", "3"], "a": 0, "e": "φ_a = ½[(v(a) − v(∅)) + (v(ab) − v(b))] = ½(2 + 3) = 2.5, and φ_b = 0.5; they sum to 3.", "h": "Average over the two orders."},
+    {"q": "What does “additive” promise?", "o": ["Base value plus all contributions equals the prediction", "Features never interact", "All contributions are positive"], "a": 0, "e": "Σφ + base = f(x), which the widget checks for every post.", "h": "Add them up."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-core" data-title="The core: a few values carry the signal" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The core: a few values carry the signal</h2>
+    <p class="lede">Four tests for each feature value.</p>
+  </header>
+  <p>A ranking of 840 columns is hard to read. The paper distils it into a <b>core</b>: the few feature values that carry the signal most reliably. A value (one column, such as “Conclusion Behavior = restated thesis”) is core only if it passes four tests:</p>
+  <ul><li><b>Important</b>: its mean |SHAP| is in the top quarter.</li><li><b>Stable</b>: refitting the model 50 times on prompts resampled with replacement, it stays important (in the top quarter in at least 55% of refits, and among the top 25 in at least 60%).</li><li><b>Above chance</b>: it carries more weight than the 95th percentile it gets when the human/AI labels are shuffled (5 shuffles).</li><li><b>Consistent</b>: the share of posts with this value differs between human and AI by at least 0.20, and the five AI models differ among themselves by at most 0.35.</li></ul>
+  <div class="widget" data-widget="coreCriteria"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>10 values on 9 features pass (the original: 33 values on 30). These nine features carry 25.6% of the full model’s total attribution, and a classifier on them alone tests at 90.1 macro-F1 (the original’s 30: 84.8) <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §6</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 6</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The criteria and thresholds are at <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_core_values.py#L5-L8">study_b/r6_core_values.py L5–8</a>; bootstrap SHAP and quartile tests <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_core_values.py#L43-L55">L43–55</a>, permutation null <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_core_values.py#L57-L65">L57–65</a>, gap and spread <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_core_values.py#L68-L87">L68–87</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the core require a value to beat its importance under shuffled labels?", "o": ["Trees give some importance even to noise; the shuffle shows how much", "To make the core smaller", "Because SHAP values are always positive"], "a": 0, "e": "With random labels any column can get some credit; the permutation null sets the bar.", "h": "What does noise look like?"},
+    {"q": "Why must a core value be consistent across the five AI models?", "o": ["So that it describes AI posts in general, not one model’s quirk", "Because the models were trained together", "To raise macro-F1"], "a": 0, "e": "An AI spread of at most 0.35 keeps model-specific habits out of the core; those are counted separately (<a href=\"#ch-r-shape\">Chapter 43<\/a>).", "h": "General against specific."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-rarity" data-title="Rarity: how unusual is a post?" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Rarity: how unusual is a post?</h2>
+    <p class="lede">Mean distance to the 25 nearest neighbours.</p>
+  </header>
+  <p>The paper’s second question is not detection but <b>sameness</b>. Is an AI post’s structure common, shared by many posts, or rare? Following the original and the creativity research of Torrance (1966), the paper measures statistical rarity as a stand-in for originality.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Put every post at a point in the structural feature space (its encoded answers), after <b>z-scoring</b> each column: subtract the column mean and divide by its standard deviation, so every column counts equally. For post \(i\), let \(d_i\) be its mean Euclidean distance to its \(k = 25\) nearest neighbours among the reference posts (train + val, itself excluded):</p>
+  \[ d_i = \frac{1}{25}\sum_{j \in \mathrm{NN}_{25}(i)} \lVert z_i - z_j \rVert. \]
+  <p>Its <b>rarity percentile</b> is the share of reference posts with \(d \le d_i\). A post in a crowded region has small \(d_i\) and a low percentile; a post that few others resemble has a high one. Two summaries compare groups: <b>Cohen’s \(d\)</b>, the difference of means in units of spread, \(d = (\bar r_H - \bar r_A)\big/\sqrt{(s_H^2 + s_A^2)/2}\), and the <b>AUC</b>, the probability that a random human post is rarer than a random AI post.</p>
+  </div>
+  <div class="widget" data-widget="knn2d"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/rarity.py#L30-L59">study_b/rarity.py L30–59</a>: <code>K_NEIGHBORS = 25</code>, self excluded, percentile = <code>searchsorted(ref, d, side="right") / n</code>. <a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/r6_rarity.py#L39-L57">study_b/r6_rarity.py L39–57</a>: missing answers set to 0, z-scoring, Cohen’s d with the root-mean-square of the two SDs, and the rarest-of-prompt count. The book’s ml.js reproduces the distances to \(10^{-8}\) of scikit-learn’s and the percentiles exactly.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A post’s 25 nearest neighbours are all very close. Is it rare or common?", "o": ["Rare", "Common: it sits in a crowded region", "It depends on its label"], "a": 1, "e": "Small mean distance means many similar posts, so a low rarity percentile.", "h": "Crowded or empty?"},
+    {"q": "Why z-score the columns first?", "o": ["So that a column with large numbers (an ordinal 0–4) does not count more than a 0/1 column", "To remove missing values", "To make all distances equal"], "a": 0, "e": "Euclidean distance adds squared differences; unscaled columns with wide ranges would dominate.", "h": "Units."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-agreement" data-title="Do people agree with the reader?" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Do people agree with the reader?</h2>
+    <p class="lede">Cohen’s kappa.</p>
+  </header>
+  <p>The scorer is a language model. Do its answers match what a careful person would answer? The paper runs a <b>gold annotation</b>: two people independently answer 20 questions on 12 posts (19 of them belong to the final instrument: 228 items each), and their answers are compared with each other and with the model’s.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p><b>Cohen’s kappa</b> compares two raters on the same items, corrected for the agreement expected by chance. With \(p_o\) the share of items they agree on, and \(p_e = \sum_c p_{1}(c)\,p_{2}(c)\) the agreement expected if each rater kept their own answer frequencies \(p_1(c)\), \(p_2(c)\) but answered at random,</p>
+  \[ \kappa = \frac{p_o - p_e}{1 - p_e}. \]
+  <p>\(\kappa = 1\) is perfect agreement, \(0\) is chance level. Standard definition (Cohen 1960); the release calls scikit-learn’s <code>cohen_kappa_score</code> (<a class="cite" href="https://github.com/pulse-energy-eu/slopshape/blob/fae4c38de897fab203a4b63d86866592afec4725/study_b/gold_score.py#L49-L52">study_b/gold_score.py L49–52</a>), which the book’s ml.js matches exactly.</p>
+  </div>
+  <div class="widget" data-widget="kappaCalc"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The thresholds were fixed before annotation: human–human and human–model \(\kappa \ge 0.60\). Results: human–human 94.20% agreement, κ = 0.939; annotator A vs model κ = 0.9482; B vs model κ = 0.9529; mean human–model 0.951. Both annotators are affiliated with the author’s company <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §7</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 9</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §9</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Two raters agree on 90% of items, and chance agreement is 50%. What is κ?", "o": ["0.8", "0.9", "0.4"], "a": 0, "e": "(0.9 − 0.5)/(1 − 0.5) = 0.8.", "h": "Apply the formula."},
+    {"q": "Why correct for chance at all?", "o": ["With very common answers, raters agree often even when answering at random", "Because raters are always biased", "To make kappa larger than raw agreement"], "a": 0, "e": "If both say “no” 95% of the time, they agree on about 90% of items by chance alone.", "h": "Skewed answers."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-rewording" data-title="The rewording test" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The rewording test</h2>
+    <p class="lede">Each model rewrites its own posts.</p>
+  </header>
+  <p>To test robustness, the paper attacks every AI post of the test split (1,450 posts). Each is rewritten <em>by the same model that wrote it</em>, following the editing protocol of Chakrabarty et al. (2025): the model edits its post span by span, targeting seven categories of AI-writing artifacts that professional editors identified, and must keep every claim, fact and link. The trained classifiers are not retrained; they score the reworded posts.</p>
+  <div class="widget" data-widget="ngramDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The attack is substantial: on average 73% of a post’s 13-word sequences no longer appear verbatim. A judge checked all 1,450 pairs for preserved content; after 192 regenerations, 98.2% preserve all claims (26 residuals differ in single details). Lengths stay comparable (ratio mean 0.922, minimum 0.607). In a spot check of 20 posts, 16.0% of feature answers change, against 10.9% between two scorings of the same text <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.8</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App J</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The last pair of numbers is the key to the result. A reworded post’s answers change only a little more (16.0%) than an unchanged post’s answers change between two scorings (10.9%). So most of what the attack does to the structural description is no more than the scorer’s own noise, and the classifier already copes with that.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Who rewrites each AI post in the rewording test?", "o": ["The same model that wrote it", "A human editor", "GPT-5.4 for all models"], "a": 0, "e": "Deviation D14: every model rewrites its own posts, which avoids one model’s rewriting style favouring or hurting some sources.", "h": "D14."},
+    {"q": "Why does the content-preservation judge matter?", "o": ["A rewording that drops claims could change the structure for a reason that is not an attack on wording", "It speeds up rewriting", "It removes the human posts"], "a": 0, "e": "The test should change words, not content; 98.2% of pairs keep every claim.", "h": "What should stay fixed?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code" data-title="The released code" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The released code</h2>
+    <p class="lede">Where each step lives.</p>
+  </header>
+  <p>The author released the pipeline, data and outputs at <a href="https://github.com/pulse-energy-eu/slopshape/tree/fae4c38de897fab203a4b63d86866592afec4725">pulse-energy-eu/slopshape</a> (commit fae4c38, “Release v3”). The code under <code>code/</code> and <code>study_b/</code> is under the PolyForm Noncommercial 1.0.0 licence; the instrument (<code>instrument/</code>), prompts, artifacts and fetch lists are “all rights reserved”, published so that results can be checked. That is why this book links to those files by line and reproduces none of them: the toy instrument of Part III is the book’s own.</p>
+  <div class="widget" data-widget="codeMap"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Appendix I lists five defects found in the original StoryScope code (pinned at commit 642e746) and fixed in a 391-line patch over 7 files: stage config keys passed twice (every runner crashed), human rows silently dropped by a column name, a thinking budget ignored (83× slower calls), a stage-3 prompt that did not match the original paper, and an encoder that deviated from it <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App I</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>What the book checked. It read the scripts cited in the ⌨ boxes and reimplemented their computations in ml.js: macro-F1, AUPRC, the cluster bootstrap, Krippendorff’s α (the release’s form), Cohen’s κ, TreeSHAP, 25-NN rarity, Cohen’s d, the TVD rule and XGBoost-style trees. A parity test (<code>_work/parity.py</code>) compares them with scikit-learn, xgboost, shap and krippendorff on toy data; all agree. The book did not rerun the paper’s LLM stages, which need paid API calls, or check the released outputs against the paper’s tables.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the book not copy the paper’s 203 questions into its toy?", "o": ["The instrument is published “all rights reserved”, for verification only", "The questions are secret", "They are too long"], "a": 0, "e": "The book cites by file and line and builds its own toy instrument.", "h": "Licences."},
+    {"q": "Which part of the original StoryScope code did defect B2 break?", "o": ["It dropped all human posts at one stage because it looked for a column named human_story", "It crashed every stage runner", "It made scoring 83× slower"], "a": 0, "e": "App I: B1 crashed runners, B2 dropped human rows, B3 ignored the thinking budget.", "h": "A column name."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyworld" data-title="A toy world of blog posts" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">A toy world of blog posts</h2>
+    <p class="lede">Companies, habits and posts you can inspect.</p>
+  </header>
+  <p>The paper’s data cannot be shipped: human posts are copyrighted and the scored answers are available only on request. So this book builds a small world where every step can run in your browser. It is a <b>toy</b>: its numbers say nothing about real models. Its job is to let you run the paper’s whole method end to end and see why each step is there.</p>
+  <p>The toy has 80 companies with 6 human posts each (480 prompts). A post is a sequence of <em>moves</em>: an opening (story, question, statistic, news or direct), an optional thesis and roadmap, two to seven body units chosen from twelve kinds (mechanism, steps, example, data, quote, history, legacy-versus-modern, definition, caveat, opinion, FAQ, product), a close, a voice (we, I, you) and a page form (regular, interview, roundup). Text is generated from the moves, so the structure is known exactly.</p>
+  <div class="widget" data-widget="houseExplorer"></div>
+  <p>Every company has its own habits: for each slot it draws a distribution around a shared human base. That is what makes a company-disjoint split matter (<a href="#ch-splits">Chapter 17</a>): a model that has seen a company’s posts could recognise the company instead of the author.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy’s human posts average 92 words and its AI posts 123, far shorter than real posts (1,124 and 1,239 in Table A2). Short posts keep the study fast in a browser.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does every toy company get its own habits?", "o": ["So that a company-disjoint split tests whether a model generalises to companies it has never seen", "To make the posts longer", "Because the paper used 80 companies"], "a": 0, "e": "With shared habits the split would not matter; with company habits, leakage becomes possible and the split prevents it.", "h": "<a href=\"#ch-splits\">Chapter 17<\/a>."},
+    {"q": "Lower concentration c in the widget makes companies…", "o": ["more different from each other", "more alike", "write longer posts"], "a": 0, "e": "A Dirichlet draw with small total concentration spreads far from its mean.", "h": "Try c = 2 and c = 100."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toymodels" data-title="Five toy writers" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">Five toy writers</h2>
+    <p class="lede">A hypothesis made concrete.</p>
+  </header>
+  <p>Each toy “model” writes from a brief that holds only the topic, product and author, never the human post’s structure. How it chooses moves is the toy’s <b>hypothesis</b> for why AI posts share a shape: each model starts from what it learned from human posts, then leans toward what a shared preference signal rewards.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For each slot, a toy model’s probability of choosing value \(x\) is</p>
+  \[ \begin{aligned} p_m(x) \;\propto\; \exp\!\Big(\tfrac{1}{T}\big[&\log p_{\text{ref}}(x) \\ &+ w\,\big(r_{\text{tidy}}(x) + r_m(x)\big)/\beta\big]\Big). \end{aligned} \]
+  </div>
+  <p>\(p_{\text{ref}}\) is the distribution counted from 3,000 toy human posts (the “pretraining”). \(r_{\text{tidy}}\) is a reward every model shares: it favours a thesis up front, a roadmap, a summary close, legacy-versus-modern and mechanism units, and “we”. \(r_m\) is the model’s own fingerprint, for example FAQ and caveat units for one model, a question opening and “you” for another. \(\beta\) sets how strongly the reward pulls, as in RLHF’s KL penalty, and \(T\) is the sampling temperature: \(T &lt; 1\) concentrates probability on the most likely moves.</p>
+  <div class="widget" data-widget="tiltDemo"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>This mechanism is the book’s, not the paper’s. The paper measures the shape and does not explain where it comes from; it notes only that the briefs are lossy and that the human and AI posts come from different periods (<a href="#ch-limits">Chapter 48</a>). Preference training is one plausible cause; the toy builds it in so that there is a shape to find.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy, what does a reward weight of w = 0 and T = 1 give?", "o": ["The human pretraining distribution exactly", "A uniform distribution", "The tidy shape every time"], "a": 0, "e": "With no reward and no temperature change, exp(log p_ref) = p_ref.", "h": "Set the sliders and look."},
+    {"q": "What makes the five toy models differ from each other?", "o": ["Their fingerprint rewards r_m and temperatures T", "Their briefs", "Their training data"], "a": 0, "e": "All share p_ref and r_tidy; only r_m and T differ.", "h": "The formula has one per-model term."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyreader" data-title="The toy reader" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">The toy reader</h2>
+    <p class="lede">Questions, answers, and deliberate mistakes.</p>
+  </header>
+  <p>In the paper an LLM reads each post and answers 203 questions. The toy has 24 questions (19 structural, 5 style), answered by a simulated reader that sees only the text. Each question has a known error rate, so the reliability filter has something to catch. Three are built to fail: one has a single possible answer (degenerate), one is answered at random (unstable), one often answers outside its options (off-menu). Two read markdown directly (numbered steps, heading depth) and should fail the format filter; sentence length and emphasis also shift when markdown is stripped, which the filter is there to catch.</p>
+  <p>After five scoring runs the filters drop: english (degenerate), warmth (unstable), urgency (off-menu); and for format: numbered_steps, heading_depth, sent_len, emphasis. 17 questions remain, 14 structural and 3 style (tell_words, contractions, informal), encoded into 44 structural columns. Repeatability of the kept questions: α = 0.916.</p>
+  <div class="widget" data-widget="toyAgreement"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why did the format filter remove the toy’s numbered-steps and heading-depth questions?", "o": ["Their answers changed beyond the scorer’s noise when markdown was stripped from otherwise identical posts", "They were unreliable across runs", "They had only one answer"], "a": 0, "e": "TVD above 2 × noise95 + 0.05 in at least one format arm (<a href=\"#ch-format\">Chapter 15<\/a>).", "h": "Formatting, not content."},
+    {"q": "Which toy question was dropped as unstable?", "o": ["warmth, answered at random", "opening", "length class"], "a": 0, "e": "Its α across five runs is near zero, far below 0.6.", "h": "Look for α near zero."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toydetect" data-title="Toy detection" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">Toy detection</h2>
+    <p class="lede">Structure against style, again.</p>
+  </header>
+  <p>The toy runs the paper’s detection step: boosted trees, a grid of 16 settings chosen on validation companies, a refit on training and validation, and one look at 426 test posts from companies the model has never seen.</p>
+  <div class="widget" data-widget="toyDetect"></div>
+  <p>Structural questions score 91.5 macro-F1 (company-bootstrap CI 87.7–95.2), style questions 81.0. As in the paper, structure beats style: the gap is 10.5 points (CI [1.8, 19.8]). Of the test posts, the structural model gets 19 wrong, the style model 41, and 7 are missed by both.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Two toy-specific details. The word-level TF-IDF detector scores 100.0: the toy’s human and AI texts come from different phrase pools, which is easy to spot (real ModernBERT reaches 100.0 too). And with only 426 test posts from 12 companies, the interval is several points wide; differences of a point or two mean nothing.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can the toy’s confidence intervals be wide?", "o": ["The test split holds few companies, and companies are the resampling unit", "The model is random", "The toy uses too many features"], "a": 0, "e": "Clustered bootstrap: the effective sample size is closer to the number of companies than to the number of posts.", "h": "<a href=\"#ch-bootstrap\">Chapter 22<\/a>."},
+    {"q": "In the toy, what explains the style model’s weakness?", "o": ["Most toy style questions were filtered out for format sensitivity or instability, leaving few weak signals", "Style is never useful", "The style model was trained on fewer posts"], "a": 0, "e": "Only 3 style questions survive; the paper kept 27.", "h": "How many style questions were kept?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyreword" data-title="Toy rewording" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">Toy rewording</h2>
+    <p class="lede">The structure stays; the words go.</p>
+  </header>
+  <p>The toy’s rewording keeps every move but rewrites every sentence from a plain phrase pool, without markdown. That is harsher than the paper’s rewording: only 0.1% of 5-word sequences survive.</p>
+  <div class="widget" data-widget="toyReword"></div>
+  <p>Structural detection goes from 91.5 to 87.8. The reader’s answers change for 12.4% of question–post pairs, against 9.2% between two readings of the very same text: most of the change is the reader’s own noise. That is the paper’s argument in miniature: if the moves stay the same, a reader of moves should give the same answers.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Where the toy and the paper part: the toy’s style questions depend on stock phrases that the toy rewording deletes, so toy style detection falls to 13.0. The paper’s 27 style features measure more than stock phrases and lost only one point (88.1 → 87.1). Toy TF-IDF stays at 100.0, because human and reworded AI posts still come from different phrase pools. Neither result predicts anything about real detectors.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the toy structural score barely move under rewording?", "o": ["The rewording keeps every move, and the reader reads moves", "The test set is too small to see changes", "The structural model ignores the text"], "a": 0, "e": "The structure (moves) is unchanged; answers change about as much as reader noise.", "h": "What does the rewording keep?"},
+    {"q": "How do you tell whether rewording changed the answers beyond noise?", "o": ["Compare the answer-change rate with the change rate between two readings of the same text", "Count changed words", "Compare post lengths"], "a": 0, "e": "The paper does the same: 16.0% of answers changed under rewording against 10.9% between two scorings of identical text (App J).", "h": "A baseline for change."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toysix" data-title="Who wrote the toy post?" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">Who wrote the toy post?</h2>
+    <p class="lede">Six-way attribution.</p>
+  </header>
+  <p>The six-source model reaches 74.2% accuracy (macro-F1 74.1) on the toy test split, against 16.7% chance. Human toy posts are identified with F1 0.849; the toy models are confused with each other where their fingerprints are weak.</p>
+  <div class="widget" data-widget="toyConfusion"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are toy models confused with each other more than with human posts?", "o": ["They share the tidy reward, so they differ only in their fingerprints and temperatures", "Human posts are longer", "The six-source model sees fewer columns"], "a": 0, "e": "Shared shape, small individual tilts.", "h": "What do all five share?"},
+    {"q": "What does a six-source model add beyond human-vs-AI detection?", "o": ["It tests whether each AI model leaves its own fingerprint, not just a shared AI shape", "It makes the binary model more accurate", "It removes the need for a test split"], "a": 0, "e": "The paper's 68.6% (Fig 2) and the toy's confusion both show model-specific signal on top of the shared shape.", "h": "Who, not just whether."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyshape" data-title="Recovering the toy’s shape" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">Recovering the toy’s shape</h2>
+    <p class="lede">Does the core find what was built in?</p>
+  </header>
+  <p>Here the toy has something the paper does not: the true cause is known. The tidy reward was written into the models, so the core-selection procedure can be checked against it.</p>
+  <div class="widget" data-widget="toyShap"></div>
+  <div class="widget" data-widget="toyCore"></div>
+  <p>The procedure keeps 6 values on 5 features: thesis_first__no, roadmap__no, stages__mechanism, stages__opinion, legacy_modern__no, dated_past__no. They carry 55.6% of attribution, and a classifier on these features alone scores 84.2. Most correspond to slots the reward pushes on, seen from the human side (“no thesis”, “no roadmap”, “no legacy contrast”). That is the same pattern as Table 6, where four of the ten core values lean human by marking the absence of a signpost.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What can the toy check about core selection that the paper cannot?", "o": ["Whether the selected values match the cause that was built in", "Whether SHAP is fast", "Whether the paper’s values are right"], "a": 0, "e": "In the toy, the reward is known; in real data, it is not.", "h": "Known ground truth."},
+    {"q": "Why do many core values read as absences, like “no thesis”?", "o": ["For a one-hot column, the human side of a signpost is its absence, and the procedure records which class a value points to", "Because the model ignores AI posts", "Because absences are more frequent"], "a": 0, "e": "Table 6 has the same pattern.", "h": "Look at the lean column."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyrarity" data-title="Are toy AI posts alike?" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">Are toy AI posts alike?</h2>
+    <p class="lede">Rarity, and where it comes from.</p>
+  </header>
+  <p>Rarity, computed exactly as in <a href="#ch-rarity">Chapter 25</a>: z-scored structural columns, mean distance to the 25 nearest reference posts, percentile against the reference.</p>
+  <div class="widget" data-widget="toyRarity"></div>
+  <p>Human toy posts average the 0.873 percentile, AI posts 0.426 (Cohen’s d 2.28, AUC 0.949). The human post is the rarest of its prompt in 83.7% of prompts. The rarest decile is 47.6% of human posts and 2.1% of AI posts.</p>
+  <div class="widget" data-widget="tempRarity"></div>
+  <p>In the toy the reason is visible: tilting toward a shared reward at a temperature below 1 concentrates every model on the same few moves, so two AI posts share a skeleton far more often than two human posts.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy, which two settings make AI posts more alike?", "o": ["A stronger shared reward and a lower temperature", "More companies and more posts", "A higher temperature and no reward"], "a": 0, "e": "Both concentrate the distribution; try T in the widget.", "h": "Concentration."},
+    {"q": "The toy's human posts are rarest of their prompt far more often than 1 in 6. Why is 1 in 6 the chance rate?", "o": ["Each prompt has six posts, so with no difference any one of them is rarest 1 time in 6", "Because there are six verticals", "Because 1 in 6 posts is human by design of the reader"], "a": 0, "e": "Six posts per prompt: one human and five mirrors.", "h": "Count the posts in a prompt."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyagree" data-title="Toy agreement and data size" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">Toy agreement and data size</h2>
+    <p class="lede">Reliability, gold, learning curve.</p>
+  </header>
+  <p>The toy’s gold check imitates the paper’s: two simulated annotators read 204 items with their own independent mistakes. κ between them is 0.944; against the scorer 0.938 and 0.944. The paper reports 0.939 and 0.951.</p>
+  <div class="widget" data-widget="toyLearning"></div>
+  <p>Learning curve (25 / 50 / 75 / 100% of training companies): 88.6 / 90.6 / 91.4 / 91.5. With 426 test posts, a few points up or down is noise.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is the toy learning curve not smooth?", "o": ["Each point uses a different random subset of companies and the test set is small", "The model diverges", "More data hurts"], "a": 0, "e": "Sampling noise in both training and test.", "h": "Look at the CI width."},
+    {"q": "Why do the toy's simulated annotators make independent mistakes?", "o": ["If they copied the scorer's mistakes, agreement would be perfect and tell us nothing", "To make κ lower than the paper's", "Because humans never agree"], "a": 0, "e": "An earlier version of the toy reused the scorer's slips and gave κ = 1, which validates nothing.", "h": "What would identical mistakes do to κ?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toylive" data-title="Run it yourself" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy study</div>
+    <h2 class="title">Run it yourself</h2>
+    <p class="lede">The whole method, in your browser.</p>
+  </header>
+  <p>The widget below runs everything on this page from scratch: world, briefs, mirrors, five scoring runs, both filters, the grid, the headline with its bootstrap, rewording, the six-way model, SHAP and core values, rarity and agreement. Change the seed or the number of companies and see which results are stable. The stored run took 380 seconds in node with 80 companies and 2,000 bootstrap samples; the live one is smaller.</p>
+  <div class="widget" data-widget="liveRun"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The whole toy is three files: <code>slopworld.js</code> (the world and the reader), <code>ml.js</code> (boosted trees, TreeSHAP and the statistics, checked against xgboost, shap, scikit-learn and krippendorff) and <code>exp.js</code> (the study). The paper’s pipeline is in the release at commit fae4c38 (<a href="#ch-code">Chapter 28</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which results should stay stable across seeds?", "o": ["The direction: structure above style, robustness to rewording, human posts rarer", "The exact macro-F1", "The exact core values"], "a": 0, "e": "Exact numbers move with a small world; directions are what the toy is built to show.", "h": "Direction or size?"},
+    {"q": "Why does the live run use fewer bootstrap resamples than the stored run?", "o": ["To finish quickly in a browser; fewer resamples make the interval itself noisier, not wrong on average", "Because the bootstrap is not needed for small worlds", "Because the paper used 200"], "a": 0, "e": "200 resamples estimate the interval roughly; the stored run uses the paper's 2,000.", "h": "Speed against precision."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-detect" data-title="Detection (Table 3)" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Detection (Table 3)</h2>
+    <p class="lede">97.0 from structure alone.</p>
+  </header>
+  <p>The first result is the headline. On the 290 held-out prompts (38 companies never seen in training; 1,740 posts), a boosted-tree classifier that sees only the 176 structural features scores 97.0 macro-F1. The ordering of the variants replicates StoryScope’s: all features above structure only above style only.</p>
+  <div class="widget" data-widget="t3Table"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Structural features alone distinguish AI-generated from human-written commercial blog posts at 97.0 macro-F1. The ordering of the feature variants replicates, too: all features (98.0) above structural only (97.0) above style only (88.1), against the original’s 96.0 > 93.2 > 85.8” <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.1</a>. CI 95.5–98.2 (domains), 95.7–98.1 (prompts); restricted to the 86.5% of human posts that are regular self-contained pages, 96.2 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.1</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 3</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Two details matter for reading Table 3. First, word-level baselines reach 99.3–100 on this untouched text, so structure is not the strongest detector here; its argument is robustness (next chapters). Second, part of the stylometric ceiling comes from format: some human posts are interviews, transcripts or roundups, which AI mirrors almost never produce, so the paper repeats the headline on regular pages only (96.2).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the structural headline’s 95% interval when whole companies are resampled?", "o": ["95.5–98.2", "96.1–97.0", "88.1–97.0"], "a": 0, "e": "§5.1 and Table 3; prompt resampling gives 95.7–98.1.", "h": "Domain-cluster bootstrap."},
+    {"q": "Why does the paper repeat the headline on the 86.5% of human posts that are regular pages?", "o": ["Interviews, transcripts and roundups are formats AI mirrors almost never produce, which could make detection too easy", "Because the other posts were too short", "Because regular pages are the only ones in English"], "a": 0, "e": "It removes an easy format cue; the headline stays at 96.2.", "h": "A format AI does not write."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-style" data-title="Structure against style" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Structure against style</h2>
+    <p class="lede">A hypothesis rejected.</p>
+  </header>
+  <p>Before running the classifiers the paper wrote down a hypothesis (H1): in persuasive business writing, <em>style</em> might carry more signal than structure, the opposite of StoryScope’s finding in fiction. The data rejects it.</p>
+  <div class="widget" data-widget="overlapVenn"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“The structural model beats the style model by 8.8 macro-F1 points (95% CI [4.9, 13.2] on the primary company-cluster basis, and [6.5, 11.3] at the prompt level). Of the 1,740 test posts, the structural model makes 29 errors and the style model 101, and only 9 posts are misclassified by both” <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.3</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Why do the overlapping errors matter? If the structural questions were secretly measuring wording, the two models would trip over the same posts. They do not: 9 shared errors, where two independent models with these error counts would be expected to share about \(29 \times 101 / 1740 \approx 1.7\). That expected value is the book’s calculation, assuming independence; the paper’s point is simpler: the failure sets are “nearly disjoint”, so the two feature sets carry different signals.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What was hypothesis H1, and what happened to it?", "o": ["Style would beat structure; the data rejected it by 8.8 points", "Structure would beat style; it held", "Style and structure would tie; they did"], "a": 0, "e": "§4.7 and §5.3: the paper pre-stated the opposite of its result.", "h": "The surprising direction."},
+    {"q": "What do the nearly disjoint error sets suggest?", "o": ["Style and structural features measure different signals", "The structural model copies the style model", "Both models are overfitted"], "a": 0, "e": "§5.3: if structure re-encoded style, the two models would fail on the same posts.", "h": "Same mistakes or different?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-reword" data-title="Rewording (Table 4)" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Rewording (Table 4)</h2>
+    <p class="lede">97.0 → 96.1.</p>
+  </header>
+  <p>The second hypothesis (H2): structural detection survives rewording. Every AI post in the test split is replaced by its own model’s rewrite, and the frozen classifiers score the new test set.</p>
+  <div class="widget" data-widget="t4Table"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Structural 97.0 → 96.1 (CI on the reworded split 94.3–97.6); style 88.1 → 87.1; all 98.0 → 97.3. Of 1,450 reworded AI posts, 18 are called human, against 9 of the same posts before rewording. Per model, 95.3–96.5 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.4</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 4</a>.</p></div>
+  <div class="widget" data-widget="j1Scatter"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The scatter makes one point concrete. The models reworded very differently: Gemini kept almost none of its 13-word sequences (0.003), Claude more than half (0.535). Structural detection stayed between 95.3 and 96.5 regardless. A word-level detector would be expected to suffer most where the fewest sequences survive; structure does not care.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy reproduces the direction (Part III), but not the size of the style result: the toy’s rewording deletes stock phrases, so the toy’s few style questions collapse, while the paper’s 27 style features lost only one point. Read the toy as an illustration of the mechanism, not of the paper’s style numbers.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many reworded AI posts did the structural classifier call human?", "o": ["18 of 1,450, against 9 of the same posts before rewording", "290", "None"], "a": 0, "e": "§5.4. The paper also reports how many were correct before and wrong after (App J).", "h": "A small number."},
+    {"q": "Which model kept the most 13-word sequences when rewording its own posts?", "o": ["claude-sonnet-4.6 (0.535)", "gemini-3-flash (0.003)", "gpt-5.4 (0.175)"], "a": 0, "e": "Table J1. Its structural detection after rewording was 95.3, the lowest of the five but close to the rest.", "h": "App J."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-six" data-title="Which model wrote it?" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Which model wrote it?</h2>
+    <p class="lede">68.6% of six sources.</p>
+  </header>
+  <p>A second classifier is trained to name the source: human or one of the five AI models. Chance is 1 in 6 (16.7%). It names the right source for 68.6% of test posts (macro-F1 68.2), the same as StoryScope’s 68.4%.</p>
+  <div class="widget" data-widget="fig2Confusion"></div>
+  <div class="widget" data-widget="t5Bars"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Human-written posts are identified almost perfectly. The remaining errors are AI posts attributed to the wrong AI model (Figure 2). Posts by Claude Sonnet 4.6 are the hardest to attribute” <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §5.5</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Fig 2</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 5</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>A difference from the original that the paper reports plainly: in StoryScope’s fiction, Claude was among the easiest sources to attribute (F1 .77); here it is the hardest (.537). The paper does not explain it. Model families change between versions and domains, so per-model fingerprints should not be expected to transfer.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is chance accuracy for naming one of six sources?", "o": ["16.7%", "50%", "83.3%"], "a": 0, "e": "1/6.", "h": "Six classes."},
+    {"q": "Where do most errors of the six-source model fall?", "o": ["Between AI models", "Between human and AI", "On human posts called GPT"], "a": 0, "e": "Human posts are 97% correct (Fig 2); the confusion is among the five AI models.", "h": "Look at the first row of Figure 2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-shape" data-title="The tidy, self-announcing blog post" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">The tidy, self-announcing blog post</h2>
+    <p class="lede">Ten core values.</p>
+  </header>
+  <p>SHAP ranks the features, and the core procedure (<a href="#ch-core">Chapter 24</a>) keeps 10 values on 9 features. Together they describe what the paper calls the <b>tidy, self-announcing blog post</b>: it states its thesis and announces its structure before the first section, presents its subject as the modern answer to a legacy way of working, explains in a confident institutional voice, and closes by summarising or restating the thesis. The human-leaning values describe posts without those signposts: no thesis up front, no legacy-versus-modern contrast, more specific dates and periods, more short posts.</p>
+  <div class="widget" data-widget="t6Table"></div>
+  <div class="widget" data-widget="fig3List"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s examples of an AI post’s signposts: “In this post, we’ll cover why onboarding stalls, three fixes that work, and how to measure the difference.” “Paper checklists were built for a slower era.” “In short, structured onboarding saves time.” <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §6</a>. The nine core features carry 25.6% of total attribution, and a core-only classifier reaches 90.1 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §6</a>.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Model-specific features: 28 features whose importance concentrates on one source in the six-source model (human 17, Gemini 4, GPT 3, DeepSeek 2, Kimi 2, Claude 0; the original found 75). Core plus these (30 distinct features) tests at 93.7 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §6</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App F</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which value has the largest human–AI gap in Table 6?", "o": ["Conclusion Behavior: restated thesis or reframe (AI, 0.650)", "Article Length Class: short (human, 0.274)", "Freshness Signaling: modern framing (AI, 0.360)"], "a": 0, "e": "How a post ends separates the classes most.", "h": "How does a tidy post end?"},
+    {"q": "Which core values lean human?", "o": ["No legacy-versus-modern contrast, no thesis before the first unit, historical dates, short length", "Restated thesis and summary stages", "Confident institutional explanation"], "a": 0, "e": "Table 6: four values lean human, six lean AI.", "h": "The absence of signposts."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-rarity" data-title="AI posts are alike" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">AI posts are alike</h2>
+    <p class="lede">Rarity, Table 7 and Figure 1b.</p>
+  </header>
+  <p>The second big finding is about sameness. Measured by distance to the 25 nearest neighbours (<a href="#ch-rarity">Chapter 25</a>), human posts sit in the rare regions of structural space and AI posts crowd the common ones.</p>
+  <div class="widget" data-widget="t7Table"></div>
+  <div class="widget" data-widget="fig1bBars"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Human mean rarity percentile 0.835 against 0.436 for AI (Cohen’s d = 1.80; original 0.71 vs 0.49, d = 0.83). Rarity alone separates the classes at AUC 0.898. The human post is the rarest of its six-post prompt in 85.6% of prompts (chance 16.7%). Among the posts above the reference 99th percentile, 146 are human and 2 AI (the original: 42 vs 41) <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §6</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 7</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App F</a>.</p></div>
+  <div class="widget" data-widget="f2Tails"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Geometry tells the same story: the average distance from a human post to its ten nearest neighbours is 1.42 times that of an AI post, the human class is 1.41 times more dispersed than the average AI class, and the two classes’ centres sit 11.3 z-scored units apart <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App F</a>. The models differ too: DeepSeek’s posts are the least typical (0.543), GPT-5.4’s the most (0.330), and the ordering survives matching on length.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does Cohen’s d = 1.80 mean here?", "o": ["The mean rarity of human and AI posts differ by 1.8 times their typical spread", "1.8% of posts are rare", "Human posts are 1.8 times longer"], "a": 0, "e": "d divides the difference of means by the root-mean-square of the two standard deviations; 1.8 is a very large effect.", "h": "Units of spread."},
+    {"q": "Which AI model writes the most typical (least rare) posts?", "o": ["GPT-5.4 (0.330)", "DeepSeek V3.2 (0.543)", "Claude Sonnet 4.6 (0.489)"], "a": 0, "e": "§6: deepseek 0.543 > claude 0.489 > gemini 0.456 > kimi 0.363 > gpt 0.330.", "h": "The lowest percentile."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-robust" data-title="Nine robustness checks" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Nine robustness checks</h2>
+    <p class="lede">Length, year, discovery, dedup, memorisation, verticals, data, format.</p>
+  </header>
+  <p>A result this clean invites suspicion: perhaps the classifier is really reading length, or publication year, or the formatting, or memorised text. The paper runs nine checks, each with the final models retrained on train + val.</p>
+  <div class="widget" data-widget="g1List"></div>
+  <div class="widget" data-widget="learnCurve"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Two checks target the design’s built-in confounds. Length: on a length-matched subsample of 1,545 posts, 96.9 (97.0 unmatched); the rarity gap survives (d = 1.83). Year: predicting a human post’s publication period from its structure gives macro-F1 49.1 where always guessing the larger class gives 47.3 (187 vs 1,622 posts), and removing the most year-associated features leaves 96.7–97.0 <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §7</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App G</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The publication-year check is the most important one. All human posts are from before November 2022 and all AI posts from August 2026, so “human vs AI” and “old vs new” are the same split. If structure had simply changed with fashion, a classifier could detect “2026-style” posts. The check shows structure cannot tell 2008–2019 human posts from 2020–2022 ones, which makes that explanation unlikely, though, as the paper says, a same-period comparison remains open.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is the publication-year check needed?", "o": ["All human posts are old and all AI posts new, so age and authorship are confounded", "Old posts are shorter", "The archive changes old posts"], "a": 0, "e": "§9 calls the confound “inherent”; the check shows structure does not predict the period of human posts.", "h": "What else differs between the two groups?"},
+    {"q": "What does the learning curve (95.4 / 96.4 / 96.4 / 97.0) suggest?", "o": ["More training data helps a little; the result does not depend on a lucky large training set", "The model is overfitted", "25% of the data is enough to reach 97.0"], "a": 0, "e": "Even a quarter of the training data gives 95.4.", "h": "The curve is nearly flat."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-gold" data-title="Do people agree? (Table 9)" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Do people agree? (Table 9)</h2>
+    <p class="lede">κ 0.939 and 0.951.</p>
+  </header>
+  <p>The instrument is only as good as its reader. Two checks (described in <a href="#ch-agreement">Chapter 26</a> and <a href="#ch-reliability">Chapter 14</a>) measure it: repeatability across five scoring runs and agreement with two human annotators.</p>
+  <div class="widget" data-widget="t9Table"></div>
+  <div class="widget" data-widget="kappaBack"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Repeatability: Krippendorff’s α = 0.889 (bar 0.8, original 0.90), mean pairwise κ = 0.888 (original 0.89), exact agreement 0.891. Gold: human–human 94.20% / κ 0.939, A vs model 95.09% / 0.9482, B vs model 95.54% / 0.9529; mean human–model 0.951 (original 0.839). A separate style-boundary audit: A 90.0% (κ 0.765), B 97.5% (0.936), against a 0.75 bar <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §7</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper Table 9</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App H</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Read the gold numbers with their limits. The sample is small (12 posts, 19 features, 228 items each), both annotators are affiliated with the author’s company, and the annotators’ agreement (0.939) is far higher than the original study’s (0.739). The paper discloses all of this <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §7</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §9</a>. The repeatability result does not depend on people and is the steadier evidence.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The model agrees with annotator A on 95.09% of items with κ = 0.9482. What chance agreement does that imply?", "o": ["About 5%", "About 50%", "About 95%"], "a": 0, "e": "p_e = (p_o − κ)/(1 − κ) = (0.9509 − 0.9482)/(1 − 0.9482) ≈ 0.052. With many options per question, random answers rarely match.", "h": "Solve κ = (p_o − p_e)/(1 − p_e) for p_e."},
+    {"q": "Why does the book call repeatability the steadier evidence?", "o": ["It uses no human judgement and many more items, while the gold sample is 12 posts read by company-affiliated annotators", "Because α is always larger than κ", "Because the gold result failed"], "a": 0, "e": "Both checks passed; one is simply less exposed to small samples and affiliation.", "h": "Sample size and independence."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-r-dev" data-title="What was changed, and what was fixed" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">What was changed, and what was fixed</h2>
+    <p class="lede">Deviations D1–D16 and defects B1–B5.</p>
+  </header>
+  <p>A good replication says exactly where it departs from the original. SlopShape keeps a register of 16 deviations, each with its defence, and a list of five defects it found in the original’s released code.</p>
+  <div class="widget" data-widget="e1Table"></div>
+  <div class="widget" data-widget="i1Table"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper groups the most consequential deviations in its Table 2 and gives all 16 in Table E1. Three change how results compare with the original: the domain-disjoint split (D6, stricter), the commercial schema (D11), and the smaller corpus (D10: 2,250 prompts against 10,272; a discovery set of 4.4% against about 1%) <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §4.9</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper App E</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which deviation makes the test stricter than the original’s?", "o": ["D6, splitting by company domain instead of at random", "D12, a smaller max_tokens", "D5, three style-audit runs"], "a": 0, "e": "A company-disjoint split prevents a company’s habits from helping on the test set.", "h": "Splits."},
+    {"q": "Why does App I matter for anyone reusing StoryScope’s code?", "o": ["The released pipeline had defects (crashing runners, dropped human rows) that the replication had to patch", "It lists the paper’s typos", "It gives the licence of the code"], "a": 0, "e": "A 391-line patch over 7 files; without B2’s fix, human posts would silently vanish at one stage.", "h": "B1–B5."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="Limits, and the competing interest" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">Limits, and the competing interest</h2>
+    <p class="lede">What the result does not say.</p>
+  </header>
+  <p>The paper lists its limits in §9, and they are worth reading as carefully as the results.</p>
+  <ul><li><b>Single-pass generation.</b> Every AI post is a model’s first answer to a brief, at most reworded by the same model. Posts edited by people, written together with people, or run through other humaniser tools are not tested.</li><li><b>Brief lossiness.</b> The human author wrote with the full business context; the models had only a brief. Some differences may come from what the brief leaves out rather than from how models write. The toy makes this concrete: its briefs carry no structure at all.</li><li><b>Input format.</b> Human and AI posts reach the scorer in different formats. The format filter removes the features that move beyond noise; smaller effects cannot be ruled out.</li><li><b>Publication year.</b> Human posts are from 2008–2022 and mirrors from August 2026; the year check makes a fashion explanation unlikely but cannot replace a same-period comparison.</li><li><b>Magnitude.</b> Features were discovered to separate these six sources on this corpus, so the size of the effect is probably inflated. The paper claims that the effect replicates, not that business posts are more separable than fiction.</li><li><b>Scale.</b> 2,250 prompts against the original’s 10,272; per-class and top-tail statistics are underpowered.</li><li><b>Attack coverage.</b> Only self-rewording by the generating model was tested.</li></ul>
+  <div class="widget" data-widget="limitsCheck"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p><b>Competing interest.</b> The author operates Sitefire, a commercial GEO product, and both gold annotators are company-affiliated <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §9</a>. The paper’s answer is transparency: methods, instrument, prompts, code and aggregate artifacts are public, and per-post data is available to researchers on request. The book adds two observations of its own. The detection result is robust to most of what affiliation could bias (it uses held-out companies and pre-registered thresholds, and the repeatability check involves no people). The interpretations, for example what the shape means for search platforms, are where independent replication would add the most.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which kind of AI content does the study NOT test?", "o": ["Posts edited by people or run through other humaniser tools", "Posts written by GPT-5.4", "Posts reworded by the model that wrote them"], "a": 0, "e": "§9 “scope of the detection claim” and “attack coverage”.", "h": "Single-pass, self-reworded only."},
+    {"q": "Why might the effect size be inflated?", "o": ["The features were discovered to separate these very sources on this corpus", "The test set was used for training", "The classifier saw the labels at test time"], "a": 0, "e": "§9 “magnitude interpretation”: the paper claims replication of the effect, not a larger effect than in fiction.", "h": "Where did the features come from?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-place" data-title="Where SlopShape sits" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">Where SlopShape sits</h2>
+    <p class="lede">Detection, measurement, and what came before.</p>
+  </header>
+  <p>SlopShape joins three lines of work. <b>AI-text detection</b> (DetectGPT, Binoculars, fine-tuned encoders, stylometry) asks whether a text is machine-written, mostly from its words. <b>Measurement with LLMs as annotators</b> uses a model to code texts along a scheme, as social scientists code interviews; StoryScope did it for fiction, and the LAMP taxonomy of Chakrabarty et al. (2025) catalogued AI-writing artifacts from editors’ work. <b>Homogenisation</b> research asks whether AI makes writing more alike; SlopShape’s rarity result belongs here, and the paper cites Mathur et al. (2026) for a platform-scale observation of “unique variations of functionally identical material” <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §2</a>, <a class="cite" href="https://arxiv.org/abs/2609.15369v3">Paper §8</a>.</p>
+  <div class="widget" data-widget="lineage"></div>
+  <p>In this collection, <a href="../bert/">BERT (lesson 9)</a> is the ancestor of the ModernBERT baseline; <a href="../gpt3/">GPT-3 (lesson 10)</a> explains the language models whose writing is measured; <a href="../instructgpt/">InstructGPT (lesson 44)</a> and <a href="../dpo/">DPO (lesson 46)</a> describe the preference training that shapes how today’s models write, the mechanism the toy uses as a hypothesis for the shared tidy shape.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What kind of finding is the rarity result, beyond detection?", "o": ["A measurement of homogenisation: AI posts are more alike than human ones", "A new detection method", "A watermark"], "a": 0, "e": "§8 links it to the observation that mass-produced generative content is variations of functionally identical material.", "h": "Sameness."},
+    {"q": "How does SlopShape differ from word-level detectors such as DetectGPT or Binoculars?", "o": ["It measures what a post does and in what order, not which words it uses or how predictable they are", "It needs no training data", "It works only on fiction"], "a": 0, "e": "§2: word-level detectors score tokens; SlopShape scores moves, evidence, voice and page form.", "h": "Words against structure."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-summary" data-title="One-page summary" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">One-page summary</h2>
+    <p class="lede">The whole paper on one screen.</p>
+  </header>
+  <div class="widget" data-widget="summaryCard"></div>
+  <p><b>Question.</b> Does AI-generated commercial web content have a structural shape, independent of its words?</p>
+  <p><b>Data.</b> 2,250 pre-ChatGPT human B2B blog posts from 268 companies; for each, a brief and five mirrors from GPT-5.4, Claude Sonnet 4.6, Gemini 3 Flash, DeepSeek V3.2 and Kimi K2.5 (13,500 posts).</p>
+  <p><b>Instrument.</b> An 11-dimension schema; 457 discovered questions, gated, deduplicated and filtered for reliability and format to 203 (176 structural, 27 style); scored by an LLM, one dimension per call (148,500 calls); encoded into 840 columns.</p>
+  <p><b>Detection.</b> Boosted trees on company-disjoint splits: structural 97.0 macro-F1 (CI 95.5–98.2), style 88.1, all 98.0; word-level baselines 99.3–100. Reworded: 96.1. Six-way: 68.6% (chance 16.7%).</p>
+  <p><b>Shape.</b> A core of 10 values on 9 features (90.1 alone): the tidy, self-announcing blog post. Rarity: human 0.835 vs AI 0.436 percentile, d = 1.80; rarest 1%: 146 human, 2 AI.</p>
+  <p><b>Validity.</b> α = 0.889 across five runs; κ 0.939 human–human, 0.951 human–model; nine robustness checks pass.</p>
+  <p><b>Limits.</b> Single-pass generation, lossy briefs, a year confound, effect sizes likely inflated by discovery, one attack class, and a declared competing interest.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In one sentence, what does SlopShape show?", "o": ["AI business posts share a structural shape that detects them, survives rewording, and makes them more alike than human posts", "Word-level detectors no longer work", "AI posts are always longer than human posts"], "a": 0, "e": "Detection 97.0, reworded 96.1, rarity d = 1.80.", "h": "Three findings."},
+    {"q": "Which number best supports the claim that the shape survives rewording?", "o": ["Structural macro-F1 96.1 on reworded posts, against 97.0 before", "Six-way accuracy 68.6%", "κ 0.939 between annotators"], "a": 0, "e": "Table 4.", "h": "Before and after."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The paper’s formulas, rules and settings, and the toy’s, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ Metrics</div>
+    <p><b>F1</b> per class \(= 2PR/(P+R)\); <b>macro-F1</b> = mean over classes. <b>AUPRC</b> (average precision) \(= \sum_n (R_n - R_{n-1}) P_n\) over thresholds. <b>Cohen’s κ</b> \(= (p_o - p_e)/(1 - p_e)\), \(p_e = \sum_c p_{A}(c)\,p_{B}(c)\). <b>Krippendorff’s α</b> (nominal) \(= 1 - D_o/D_e\): \(D_o\) disagreement among answers to the same post, \(D_e\) among all answers. <b>TVD</b> \(= \tfrac12 \sum_c |P(c) - Q(c)|\). <b>Cohen’s d</b> \(= (\bar x_h - \bar x_a)/\sqrt{(s_h^2 + s_a^2)/2}\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Models</div>
+    <p><b>Boosted trees</b>: \(F_t = F_{t-1} + \eta f_t\); for each leaf, gradient sum \(G\) and hessian sum \(H\); leaf value \(-G/(H + \lambda)\); split gain \(\tfrac12\big[G_L^2/(H_L+\lambda) + G_R^2/(H_R+\lambda) - G^2/(H+\lambda)\big] - \gamma\). Logistic loss: \(g = p - y\), \(h = p(1-p)\). <b>SHAP</b>: \(f(x) = \phi_0 + \sum_j \phi_j\), \(\phi_j\) = average added value of feature \(j\) over all orders. <b>Rarity</b>: z-score each column, mean Euclidean distance to the 25 nearest reference posts, percentile against the reference (train + val).</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 The paper’s rules and settings</div>
+    <p>Dedup: single linkage at cosine 0.85. Reliability: exclude if one answer ≥ 98% (degenerate), off-menu answers &gt; 2%, or α &lt; 0.6 (unstable). Format: exclude if TVD &gt; 2·noise95 + 0.05 in any format arm. Splits: 70/15/15 by company domain. Grids: 108 binary, 27 six-way configurations, chosen on validation, refit on train + val. CIs: 2,000 bootstrap resamples of companies (or prompts). Core: top quartile of mean |SHAP|, in the top quartile in at least 55% of 50 prompt-resampled refits and in the top 25 in at least 60%, above a 95th-percentile null from label shuffles, gap ≥ 0.20 and AI spread ≤ 0.35. Gold bar κ ≥ 0.60; style-audit bar κ ≥ 0.75; repeatability bar α ≥ 0.8.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 Headline numbers</div>
+    <p>Structural 97.0 macro-F1 (CI 95.5–98.2), style 88.1, all 98.0; ModernBERT 100.0, stylometry 99.3; reworded 96.1. Six-way 68.6% (macro-F1 68.2). Core: 10 values on 9 features, 90.1 alone. Rarity human 0.835 vs AI 0.436, d = 1.80, AUC 0.898. α = 0.889; κ 0.939 (human–human), 0.951 (human–model).</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ The toy’s settings</div>
+    <p>80 companies × 6 human posts, each with five toy mirrors (2880 posts); 20 prompts held out for discovery; split 1920 / 414 / 426 posts (56 / 12 / 12 companies). 24 questions, five scoring runs, the paper’s filter rules; 17 kept. Grid of 16 configurations; 2,000 company-bootstrap resamples; core from 20 refits and 5 shuffles. All toy results are produced by exp.js with seed 19.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Classifier; Dataset; Feature; Hyperparameter; Overfitting; Precision; Recall; Training; Validation set; Test set">
+    <dt>AI slop</dt><dd>Low-effort, mass-produced AI-generated content.</dd>
+    <dt>AUPRC (average precision)</dt><dd>The area under the precision–recall curve: how well a score ranks AI posts above human posts across all thresholds.</dd>
+    <dt>Bootstrap (cluster)</dt><dd>Resampling whole groups (here companies or prompts) with replacement to estimate how much a result would vary.</dd>
+    <dt>Brief</dt><dd>A reverse-engineered description of a human post’s topic and purpose, from which each AI model writes its mirror.</dd>
+    <dt>Cohen’s d</dt><dd>The difference of two means in units of their pooled standard deviation.</dd>
+    <dt>Cohen’s κ (kappa)</dt><dd>Agreement between two raters corrected for the agreement expected by chance.</dd>
+    <dt>Company-disjoint (domain-disjoint) split</dt><dd>A split where every company’s posts fall into only one of training, validation or test.</dd>
+    <dt>Core values</dt><dd>The feature values that pass all of the paper’s importance, stability, null and gap tests.</dd>
+    <dt>Feature (instrument question)</dt><dd>One question the scorer answers about a post, such as “Is the thesis stated before the first unit?”</dd>
+    <dt>Format sensitivity</dt><dd>A feature whose answers change when only the formatting of a post changes.</dd>
+    <dt>GEO (generative engine optimisation)</dt><dd>Making web content more likely to be cited by AI search engines.</dd>
+    <dt>Gradient-boosted trees (XGBoost)</dt><dd>A sum of small decision trees, each fitted to correct the errors of the trees before it.</dd>
+    <dt>Krippendorff’s α</dt><dd>Agreement among several codings of the same items, corrected for chance; here across five scoring runs.</dd>
+    <dt>Macro-F1</dt><dd>The mean of the F1 scores of all classes, so that each class counts equally.</dd>
+    <dt>Mirror</dt><dd>An AI-written post on the same brief as a human post.</dd>
+    <dt>Multi-hot / one-hot encoding</dt><dd>Turning an answer into 0/1 columns, one per option; one-hot has exactly one 1, multi-hot can have several.</dd>
+    <dt>Prompt (in this paper)</dt><dd>One human post with its brief and five mirrors: six posts.</dd>
+    <dt>Rarity percentile</dt><dd>How far a post is from its 25 nearest neighbours in feature space, as a percentile of the reference posts.</dd>
+    <dt>Rewording attack</dt><dd>Rewriting a text to change its wording while keeping its content, to evade a detector.</dd>
+    <dt>SHAP value</dt><dd>A feature’s share of a prediction, computed as its average contribution over all orders in which features could be added.</dd>
+    <dt>Single linkage</dt><dd>Clustering where two groups merge if any pair of their members is close enough.</dd>
+    <dt>Structural feature</dt><dd>A feature about what a post does and in what order: its moves, evidence, voice and page form, not its words.</dd>
+    <dt>Stylometry</dt><dd>Identifying authors from measurable properties of their wording, such as word frequencies.</dd>
+    <dt>TF-IDF</dt><dd>Word counts weighted down for words that occur in many documents.</dd>
+    <dt>Total variation distance (TVD)</dt><dd>Half the summed absolute difference between two distributions: the largest possible difference in probability for any event.</dd>
+    <dt>TreeSHAP</dt><dd>An exact, fast algorithm for SHAP values of tree models.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-sources" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources and licences</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Jochen Madler, “SlopShape: Identifying AI-Generated Commercial Web Content”, <a href="https://arxiv.org/abs/2609.15369v3">arXiv:2609.15369v3</a>, distributed under arXiv’s non-exclusive licence. Section, table, figure and appendix numbers follow this version.</li>
+    <li><b>The code:</b> <a href="https://github.com/pulse-energy-eu/slopshape/tree/fae4c38de897fab203a4b63d86866592afec4725">pulse-energy-eu/slopshape</a> at commit fae4c38. The <code>study_b/</code> and <code>code/</code> directories are under the PolyForm Noncommercial License 1.0.0; <code>instrument/</code>, <code>prompts/</code>, <code>artifacts/</code> and the fetch lists are all rights reserved and published for verification. The book links to files and lines and copies none of them.</li>
+    <li><b>Competing interest:</b> the author operates Sitefire, a commercial GEO product, as the paper declares in §9 and its Statements.</li>
+    <li><b>In this book:</b> <a href="slopworld.js">slopworld.js</a> (the toy world and reader), <a href="ml.js">ml.js</a> (boosted trees, TreeSHAP and statistics, written from Chen and Guestrin 2016 and Lundberg et al. 2020, and checked against xgboost 3.2.0, shap, scikit-learn 1.9.1 and krippendorff), <a href="exp.js">exp.js</a> (the toy study), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-results.js">toy-results.js</a> (the stored toy run).</li>
+    <li><b>Cited by the paper and named in the book:</b> Russell et al. (2026), StoryScope; Chen and Guestrin (2016), XGBoost; Lundberg and Lee (2017), SHAP; Cohen (1960); Krippendorff (2004); Warner et al. (2024), ModernBERT; Hans et al. (2024), Binoculars; Mitchell et al. (2023), DetectGPT; Krishna et al. (2023) and Sadasivan et al. (2023) on paraphrase attacks; Chakrabarty et al. (2025), the LAMP taxonomy and editing protocol; Hamilton et al. (2025), NarraBench; Mathur et al. (2026); Google (2024), spam policies. Lundberg et al. (2020), the TreeSHAP paper, is the book’s addition.</li>
+    <li><b>In this collection:</b> <a href="../bert/">BERT (9)</a>, <a href="../gpt3/">GPT-3 (10)</a>; later, <a href="../instructgpt/">InstructGPT (44)</a> and <a href="../dpo/">DPO (46)</a>.</li>
+  </ul>
+  <p class="small">Figures: no figure of the paper is reproduced; Figures 1b, 2 and 3 and all tables are redrawn as interactive charts and tables from their printed numbers. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">SlopShape Interactive Web Book, lesson 19 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Madler (2026), not an official publication of the author; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, toy world, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="slopworld.js"></script>
+<script src="ml.js"></script>
+<script src="exp.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
