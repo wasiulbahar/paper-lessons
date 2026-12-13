@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toolformer · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “Toolformer: Language Models Can Teach Themselves to Use Tools” (Schick et al., 2023) from absolute zero: what a language model knows and cannot know, tools as text, how a model annotates its own training data with API calls, the weighted loss that keeps only the calls that help, finetuning and decoding with tools, every experiment of the paper with its exact numbers, and tiny language models that learn to call a calculator, a lookup and a calendar in the page.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #b0601e; --accent-soft: #fbeee2; --accent-ink: #6e3a10; }
+  :root[data-theme="dark"] { --accent: #f0b27a; --accent-soft: #33241a; --accent-ink: #fde9d6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #f0b27a; --accent-soft: #33241a; --accent-ink: #fde9d6; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .traj { font:12.5px/1.75 var(--font-mono); white-space:pre-wrap; overflow-wrap:anywhere; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:6px 0; max-height:420px; overflow:auto; }
+  .traj .ok { color: #2f855a; font-weight:600; } .traj .bad { color: #c0392b; } .traj .dim { color: var(--muted); }
+  .traj .tT { color: var(--accent-ink); } .traj .tA { color: #2b6cb0; font-weight:600; } .traj .tO { color: var(--muted); } .traj .tQ { font-weight:700; } .traj .tE { background: var(--accent-soft); }
+  .widget .ok { color: #2f855a; font-weight:600; } .widget .bad { color: #c0392b; }
+  :root[data-theme="dark"] .widget .ok, :root[data-theme="dark"] .traj .ok { color:#6fcf97; } :root[data-theme="dark"] .widget .bad, :root[data-theme="dark"] .traj .bad { color:#f08a7e; }
+  :root[data-theme="dark"] .traj .tA { color:#8ab8f0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .traj .tA { color:#8ab8f0; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body data-store="ai49:toolformer:" data-lesson="toolformer" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">Tf</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 18</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Toolformer,<br><em>from zero.</em></h1>
+  <p class="sub">A large language model can write a fluent essay and still get 400 ÷ 1400 wrong, invent a fact it has seen only once, and have no idea what day it is. A calculator, a search engine and a calendar fix those in an instant, if the model knows when to ask. In 2023 a team at Meta AI let a language model teach itself that: it wrote possible tool calls into ordinary text, ran them, and kept only the calls whose answers made the following words easier to predict. Trained on its own filtered calls, a 6.7-billion-parameter model learned when to reach for which tool, and beat the 175-billion-parameter GPT-3 on arithmetic word problems and fact completion. This book starts from “what does a language model predict?”, builds the calls, the sampling, the weighted loss and the filter piece by piece, walks through every experiment with its exact numbers, and trains tiny language models that learn, in front of you, to call a calculator, a lookup and a calendar.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2302.04761v1">Timo Schick, Jane Dwivedi-Yu, Roberto Dessì, Roberta Raileanu, Maria Lomeli, Luke Zettlemoyer, Nicola Cancedda and Thomas Scialom, “Toolformer: Language Models Can Teach Themselves to Use Tools” (arXiv:2302.04761v1, 2023; NeurIPS 2023)</a>. The paper is under arXiv’s non-exclusive licence, so every diagram here is redrawn; its numbers are quoted. The authors released no code; the book cites the open reimplementation <a href="https://github.com/lucidrains/toolformer-pytorch/tree/27e633217f11bb56a277436b584f2347442869c9">lucidrains/toolformer-pytorch</a> (MIT) and says where it differs from the paper. This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2302.04761v1">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">42 short chapters, 5 parts, and 47 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 18 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own. <a href="../gpt3/">GPT-3 (lesson 10)</a> explains language models, prompting and in-context learning in depth, and <a href="../react/">ReAct (lesson 15)</a> is the agent that calls tools because a prompt shows it how, the approach Toolformer replaces with self-supervision.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–7. What a language model predicts, how a loss measures it, what models cannot know, tools as text, how others taught models to use tools, and prompts that make a model write data.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 8–18. Writing a call as text, sampling where and what to call, running the tools, the weighted loss and the filter, why the call goes in front, building the new dataset, decoding with tools, and the open reimplementation.</span></div>
+    <div class="card"><b>Part III · The toy</b><span>Chapters 19–29. Tiny language models that annotate their own texts, keep the calls that help, learn from them, and then call a calculator, a lookup and a calendar by themselves: every table of the paper, repeated on the toy, and a model you can talk to.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 30–39. Every result with its exact numbers: the dataset, facts, arithmetic, questions, other languages, dates, perplexity, model size, the decoding trick and the quality of the kept calls.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 40–42. Limits, related work and what came next, and a one-page summary.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained. The paper’s notation (§2: \(M\), \(x\), \(c = (a_c, i_c)\), \(e(c, r)\), \(p_i\), \(\tau_s\), \(\tau_f\), \(L_i\), \(L_i^+\), \(L_i^-\), \(C^*\)) is used as written; other formulas are standard definitions or the book’s own, and say so.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a> link to it; numbering follows arXiv v1.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The authors did not release code. These boxes cite <a href="https://github.com/lucidrains/toolformer-pytorch/tree/27e633217f11bb56a277436b584f2347442869c9">lucidrains/toolformer-pytorch</a> at commit 27e6332, an open reimplementation marked work in progress, by file and line, and say where it does something different from the paper. The book’s own files are <a href="gpt.js">gpt.js</a> (the toy model), <a href="toolworld.js">toolworld.js</a> (the toy’s texts and tools) and <a href="common.js">common.js</a> (the paper’s pipeline on a stored toy).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy models</div><p>What is <b>exact</b>: every number about the paper’s models, from the paper, and the reimplementation’s prompts. What is a <b>toy</b>: small GPT-style models (lesson 10’s gpt.js), trained offline by a numpy copy on made-up texts with 872 word tokens (53,376 and 155,904 weights), which then run the paper’s pipeline on themselves. The toys show <em>mechanisms</em> the paper describes, not its numbers; every toy number is marked “toy”.</p></div>
+</section>
+<section class="chapter" id="ch-idea" data-title="Ask instead of guessing" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · The idea</div>
+    <h2 class="title">Ask instead of guessing</h2>
+    <p class="lede">A language model that does not know something has two options: guess, or ask someone who knows. Toolformer teaches a model to ask, and to work out by itself when asking pays.</p>
+  </header>
+  <p>Read this sentence and fill the gap: “Out of 1400 participants, 400 (or ___) passed the test.” You could guess “about 30%”. Or you could take out a calculator, type 400 / 1400, read 0.29, and write “29%”. The second way is slower to start but certain. The paper’s first figure shows a model doing exactly that: in the middle of the sentence it writes <code>[Calculator(400 / 1400) → 0.29]</code>, a program runs the calculation, and the model continues with “29%” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Fig 1</a>.</p>
+  <p>That is the whole idea of Toolformer in one line: let a language model write little requests to outside programs (a calculator, a question-answering system, a search engine, a translator, a calendar) into its own text, have the programs answer, and let the model use the answers for what it writes next. The hard part, and the paper’s contribution, is how the model learns <em>when</em> to write such a request, <em>which</em> program to ask and <em>what</em> to ask, without anyone labelling thousands of examples by hand.</p>
+  <div class="widget" data-widget="askDemo"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The model in the widget is tiny and made up for this book (Part III builds it). The model on the left has only ever read text. The one on the right has also learned, by the method of this paper, to call three tools. It writes a call when it judges it useful, the tool answers, and the model continues. Nobody told it which sentences need which tool.</p></div>
+  <p>The paper’s Figure 1 shows four such calls by the real Toolformer, a 6.7-billion-parameter model <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Fig 1</a>: a question to a question-answering system (“Who is the publisher of The New England Journal of Medicine?” → Massachusetts Medical Society), the calculation above, a translation of the Spanish “tortuga” → turtle, and a Wikipedia search for “Brown Act”. In each case the call comes just before the words it helps to write.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction. This is done in a self-supervised way, requiring nothing more than a handful of demonstrations for each API.” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Abstract</a></p></div>
+  <p>The results are striking for the model’s size. Toolformer is built on GPT-J, 6.7 billion parameters, and on arithmetic word problems it reaches 40.4%, 29.4% and 44.0% on three benchmarks, where GPT-3, 25 times larger, reaches 14.0%, 10.0% and 19.8% <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 4</a>. This book builds every piece needed to see why.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does Toolformer add to a language model?", "o": ["A larger vocabulary of facts stored in its weights", "The ability to write calls to outside tools into its text, run them, and use the answers", "A second model that checks every sentence it writes"], "a": 1, "e": "The model writes a request such as [Calculator(400 / 1400)], a program answers 0.29, and the model continues using that answer.", "h": "Look at Figure 1 of the paper."},
+    {"q": "What is the hard part the paper solves?", "o": ["Building a calculator", "Teaching the model when, which and what to call, without human labels", "Making the model larger"], "a": 1, "e": "Tools are easy to run; the question is how a model learns to use them well, and the paper’s answer is self-supervision.", "h": "Read the abstract’s “self-supervised way”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lm" data-title="What a language model predicts" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Language models</div>
+    <h2 class="title">What a language model predicts</h2>
+    <p class="lede">A language model does one thing: given some text, it gives a probability to every possible next word. Everything in this paper is built from those probabilities.</p>
+  </header>
+  <p>A <b>language model</b> (LM) reads a sequence of <b>tokens</b> (words or pieces of words; in this book’s toy, whole words) and outputs, for every token in its vocabulary, the probability that it comes next. The paper writes this as</p>
+  \[ p_M(z_{n+1} \mid z_1, \dots, z_n), \]
+  <p>“the probability that model \(M\) assigns to token \(z_{n+1}\) as a continuation of \(z_1, \dots, z_n\)” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>. The bar \(\mid\) reads “given”. The probabilities over the whole vocabulary add up to 1.</p>
+  <p>To write text, a model repeats this: compute the probabilities, pick a word (the most likely one, or a random one weighted by probability), append it, and go again. Picking the most likely word each time is called <b>greedy decoding</b>; the paper uses it for all its evaluations <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2</a>.</p>
+  <div class="widget" data-widget="nextWord"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The toy above knows its little world well where words follow fixed patterns (after “the capital of”, a country follows), and badly where the next word depends on knowledge it does not have (which capital? which sum?). Look at how spread out the probabilities are in those places: that spread is what a tool can remove.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The probability of a whole text \(x_1, \dots, x_n\), written \(x_{1:n}\) for short, is the product of its next-word probabilities (the chain rule of probability):</p>
+  \[ p_M(x_{1:n}) = \prod_{j=1}^{n} p_M(x_j \mid x_{1:j-1}). \]
+  <p>The paper uses the same shorthand: \(x_{1:j-1}\) is \(x_1, \dots, x_{j-1}\). Every quantity Toolformer computes is built from such conditional probabilities: the chance of starting a call at a position, and how well the model predicts the words after it.</p>
+  </div>
+  <p><a href="../gpt3/">Lesson 10 (GPT-3)</a> builds a language model from scratch; this book uses its model code, <a href="gpt.js">gpt.js</a>, unchanged.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a language model output?", "o": ["The next word only", "A probability for every word in its vocabulary to come next", "A probability for the whole text being true"], "a": 1, "e": "It outputs a probability distribution over the vocabulary, given the text so far.", "h": "p_M(z_{n+1} | z_1..z_n)."},
+    {"q": "What is greedy decoding?", "o": ["Always picking the most likely next word", "Picking a random word", "Picking the shortest word"], "a": 0, "e": "Greedy decoding appends the word with the highest probability at each step; the paper uses it, with one change for tools (§4.2).", "h": "Greedy means taking the best option now."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-loss" data-title="Measuring surprise: the loss" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Loss</div>
+    <h2 class="title">Measuring surprise: the loss</h2>
+    <p class="lede">How good is a model at predicting a text? Take the probability it gave to each word that actually came, and add up minus their logarithms. Toolformer uses exactly this to judge whether a tool call helped.</p>
+  </header>
+  <p>If the model gave the actual next word probability 1, it was certain and right; if it gave 0.01, it was badly surprised. The standard measure of that surprise is the <b>negative log-probability</b>, \(-\log p\). It is 0 when \(p = 1\), grows as \(p\) shrinks, and becomes very large as \(p\) approaches 0. Added over the words of a text it is called the <b>cross-entropy loss</b>; lower is better. Logarithms here are natural logarithms (base \(e\)); the unit is called a <i>nat</i>.</p>
+  <div class="widget" data-widget="lossDemo"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For a text \(x_1, \dots, x_n\) the cross-entropy loss is</p>
+  \[ L = -\sum_{j=1}^{n} \log p_M(x_j \mid x_{1:j-1}). \]
+  <p>Why the logarithm? Because the log of a product is the sum of the logs, so this is \(-\log\) of the probability of the whole text (Chapter on language models above): a loss you can add word by word. A word with probability \(\tfrac12\) costs \(\log 2 \approx 0.69\) nats; one with probability \(\tfrac1{100}\) costs \(\log 100 \approx 4.6\) nats.</p>
+  <p><b>Perplexity</b> is \(\exp(L/n)\), the loss per word turned back into “how many equally likely choices was the model torn between”. The paper reports perplexities in <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 8</a>.</p>
+  </div>
+  <div class="widget" data-widget="pplCalc"></div>
+  <p>Toolformer’s central trick is to compare two such losses: the loss of the next few words <em>with</em> a tool’s answer available, and <em>without</em> it. If the answer makes the following words much less surprising, the call was useful. Part II builds that comparison exactly as the paper defines it.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The model gave the actual next word probability 0.5. What does that word add to the loss?", "o": ["About 0.69 nats (minus the log of 0.5)", "0.5 nats", "2 nats"], "a": 0, "e": "−log 0.5 = log 2 ≈ 0.693.", "h": "Take minus the natural logarithm of the probability."},
+    {"q": "If a tool’s answer raises the probability of the next word from 0.01 to 0.9, what happens to its loss?", "o": ["It rises from 0.1 to 4.6", "It falls from about 4.6 to about 0.1 nats", "It stays the same"], "a": 1, "e": "−log 0.01 ≈ 4.61 and −log 0.9 ≈ 0.105: the answer removed about 4.5 nats of surprise.", "h": "Lower probability, higher loss."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-weak" data-title="What a language model cannot know" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Limits</div>
+    <h2 class="title">What a language model cannot know</h2>
+    <p class="lede">Some things cannot be read off the text so far: an exact sum, a rarely mentioned fact, today’s date. Bigger models do better, but the paper argues that scaling only partly fixes them.</p>
+  </header>
+  <p>The paper lists the weak spots of large language models: no access to up-to-date information, a tendency to “hallucinate” facts (state false things fluently), difficulty with low-resource languages, a lack of mathematical skill for precise calculation, and an unawareness of the progression of time <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §1</a>. It also notes the paradox: these are exactly the things “where much simpler and smaller specialized models excel” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Abstract</a>. A pocket calculator does not get 400 / 1400 wrong.</p>
+  <p>The toy in this book has the same three kinds of gap, built in on purpose:</p>
+  <ul><li><b>Facts it rarely saw.</b> The toy world has 300 invented countries, each with a capital. Some appear thousands of times in its training text, many only a handful of times (a Zipf law, like real word frequencies).</li>
+  <li><b>Exact arithmetic.</b> Its texts contain sums, differences and products of numbers up to 99; it has to recall them, not compute them.</li>
+  <li><b>Today’s weekday.</b> Some texts begin “it is ___ today”: the weekday is not in the text at all. No amount of reading helps.</li></ul>
+  <div class="widget" data-widget="knowDemo"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The toy is a near-perfect example of the paper’s claim: its frequent facts it knows, its rare ones it guesses, its sums it gets right only sometimes, and the weekday it can only guess with about one chance in seven. Scaling the toy up (Part III) shrinks the first gap, not the third.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can no language model, however large, fill in “it is ___ today” correctly from the text alone?", "o": ["It has not read enough", "The answer is not in the text or in any training data; it depends on when the text is read", "Weekdays are rare words"], "a": 1, "e": "The current date is information from outside the text. A calendar tool provides it.", "h": "When was the text written?"},
+    {"q": "Which of these does the paper list as a limitation of large language models?", "o": ["Lack of mathematical skill for precise calculations", "Inability to write fluent text", "Inability to follow instructions"], "a": 0, "e": "§1 lists up-to-date information, hallucinated facts, low-resource languages, precise calculation and awareness of time.", "h": "§1, second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-tools" data-title="A tool is text in, text out" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Tools</div>
+    <h2 class="title">A tool is text in, text out</h2>
+    <p class="lede">To a language model, a tool is anything that takes a short piece of text and returns another. That is the only thing the paper asks of a tool.</p>
+  </header>
+  <p>The paper imposes two constraints on its tools: their inputs and outputs can be represented as text, and a few demonstrations of their intended use can be written down <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §3</a>. A calculator takes “27 + 4 * 2” and returns “35”. A question-answering system takes “Where was the Knights of Columbus founded?” and returns “New Haven, Connecticut” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 1</a>. Calling a tool through such a fixed interface is calling an <b>API</b> (application programming interface).</p>
+  <p>The paper uses five tools <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §3</a>, <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App A</a>:</p>
+  <ul><li><b>Question answering</b>: Atlas, itself a retrieval-augmented language model finetuned on Natural Questions (Atlas-large while building the training data, Atlas-xxl at test time).</li>
+  <li><b>Calculator</b>: a Python script for + − × ÷, results rounded to two decimal places, no result for invalid input.</li>
+  <li><b>Wikipedia search</b>: a BM25 retriever (a classic keyword-matching search) over the KILT Wikipedia dump, returning short snippets.</li>
+  <li><b>Machine translation</b>: NLLB, 600 million parameters, from any of 200 languages into English, with the source language detected by fastText.</li>
+  <li><b>Calendar</b>: no input; returns the current date.</li></ul>
+  <div class="widget" data-widget="toolBench"></div>
+  <p>The toy has three tools of the same kinds: <code>Calc</code> (exact +, −, × on numbers up to 99, nothing if the answer leaves that range, like the paper’s calculator giving nothing for invalid input), <code>QA</code> (country → capital, the toy’s question answering) and <code>Cal</code> (no input → today’s weekday, the toy’s calendar).</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The reimplementation’s tools are in <a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/tools.py#L106">tools.py</a>: <code>Calendar()</code> returns a string like the paper’s Table 1 example, and <code>Calculator</code> rounds to two decimals <a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/tools.py#L118">L118</a>, as the paper says. Its search tool uses ColBERTv2, not BM25, and it adds Wolfram Alpha and web-search tools the paper does not use.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the paper require of a tool?", "o": ["Text input and text output, and a few demonstrations of its use", "That it is a neural network", "That it is always correct"], "a": 0, "e": "§3 states exactly two constraints: inputs and outputs representable as text, and a few demonstrations.", "h": "§3, first paragraph."},
+    {"q": "Which tool takes no input at all?", "o": ["The calculator", "Wikipedia search", "The calendar"], "a": 2, "e": "The calendar returns the current date when called; Table 1 shows its input as ε, the empty sequence.", "h": "Table 1, fourth row."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-prior" data-title="How models learned tools before" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Background</div>
+    <h2 class="title">How models learned tools before</h2>
+    <p class="lede">Before Toolformer, a model learned a tool either from many human-written examples, or from a prompt written for one task. The paper wanted neither.</p>
+  </header>
+  <p>Two families of earlier work taught language models to use tools <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §6</a>:</p>
+  <ul><li><b>Large amounts of human supervision.</b> Dialogue systems such as LaMDA and BlenderBot, and WebGPT, which browses the web, were trained on many examples where people showed or rated tool use. That is expensive, and, the paper adds, “what humans find useful may be different from what a model finds useful” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §1</a>.</li>
+  <li><b>Few-shot prompts for one task.</b> Methods such as PAL (writing Python to solve math problems) and ReAct (<a href="../react/">lesson 15</a>, interleaving thoughts and search actions) show the model a handful of worked examples of the tool on the very task at hand. The model then imitates them, but only on that task, and only because the prompt says which tool to use.</li></ul>
+  <p>The paper sets itself two goals instead: tool use learned <b>self-supervised</b>, without large amounts of human annotation, and a model that keeps its generality and <b>decides for itself</b> when and how to use which tool <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §1</a>. Its closest predecessor is TALM (Parisi et al., 2022), which uses a similar self-supervised objective but only when the model is finetuned for a specific downstream task <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §6</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Either they rely on large amounts of human supervision […] or they work by prompting the language model in a few-shot setup tailored towards a specific task where it is known a priori which tools needs to be used.” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §6</a></p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is wrong with teaching tool use through a few-shot prompt for one task, according to the paper?", "o": ["It needs too many GPUs", "The tool use is tied to that task: the prompt says in advance which tool to use and how", "It cannot use calculators"], "a": 1, "e": "The model only uses the tool because the prompt shows it how for this task; Toolformer wants the model to decide for itself on any text.", "h": "Read §6, “Tool Use”."},
+    {"q": "Which earlier method is closest to Toolformer?", "o": ["TALM, which uses a similar self-supervised objective but only for task-specific finetuning", "WebGPT", "Chain of thought"], "a": 0, "e": "§6 names TALM (Parisi et al., 2022) as the most closely related work.", "h": "The last sentences of the “Tool Use” paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-incontext" data-title="A model that writes its own training data" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · Background</div>
+    <h2 class="title">A model that writes its own training data</h2>
+    <p class="lede">Large language models can follow a pattern shown in a few examples. Toolformer uses that to have the model itself mark up ordinary text with tool calls.</p>
+  </header>
+  <p><b>In-context learning</b> is the ability of a large model to do a task after seeing a few examples of it in its prompt, without any change to its weights (<a href="../gpt3/">lesson 10</a>). Several 2021–2022 papers used it to <b>generate whole datasets</b>: prompt a big model to write examples, then train on them (Schick and Schütze 2021; Honovich et al. 2022; Wang et al. 2022, self-instruct) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §1</a>.</p>
+  <p>Toolformer applies the same idea to tool calls. For each tool the authors wrote a prompt \(P(x)\): an instruction, two to five examples of text with calls inserted, and then the text \(x\) to annotate <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>, <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App A</a>. Fed this prompt, GPT-J continues by copying \(x\) with calls inserted where it thinks they belong. Most of its suggestions are poor; the next part of the method throws those away.</p>
+  <div class="widget" data-widget="promptBrowser"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy cannot do this. A model with a hundred thousand weights cannot read a five-example prompt and imitate it; that ability appears only in large models. So the toy learns its annotation habit differently: a quarter of the texts with a slot in its training data are written in an “annotation” format, <code>| ann : …</code>, with calls inserted by an imperfect annotator (right place 60% of the time, right input 70%), written without results as in the paper’s prompts. After that, everything (sampling positions, sampling calls, running them, filtering, finetuning) is the paper’s procedure, run by the toy on itself.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the prompt P(x) ask the model to do?", "o": ["Answer a question about x", "Rewrite x with tool calls inserted where they would help", "Translate x into English"], "a": 1, "e": "P(x) shows examples of texts with [QA(…)] or [Calculator(…)] calls inserted, then gives x and asks for the output.", "h": "Figure 3 of the paper."},
+    {"q": "Why does the toy learn annotation from examples in its training data instead of from a prompt?", "o": ["Prompts are against the paper’s rules", "Tiny models cannot learn a task from a handful of examples in their prompt", "The toy has no tools"], "a": 1, "e": "In-context learning appears only at scale; the toy needs to be trained on the annotation format.", "h": "Lesson 10 shows when in-context learning appears."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-format" data-title="Writing a tool call as text" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Notation</div>
+    <h2 class="title">Writing a tool call as text</h2>
+    <p class="lede">Before a model can learn to call tools, a call has to be a piece of text it can read and write. The paper gives a call a name, an input, and a fixed shape.</p>
+  </header>
+  <p>The paper represents an API call as a pair \(c = (a_c, i_c)\): \(a_c\) is the name of the API (say, <code>Calculator</code>) and \(i_c\) is its input (say, <code>400 / 1400</code>) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>. With the call’s result \(r\), it writes the call as text in two ways:</p>
+  \[ e(c) = \texttt{&lt;API&gt;}\ a_c(i_c)\ \texttt{&lt;/API&gt;}, \]
+  \[ e(c, r) = \texttt{&lt;API&gt;}\ a_c(i_c) \rightarrow r\ \texttt{&lt;/API&gt;}. \]
+  <p>\(e\) stands for “embed as text” (the paper calls them linearized sequences). <code>&lt;API&gt;</code> opens a call, <code>&lt;/API&gt;</code> closes it, and \(\rightarrow\) separates the question from the answer. \(e(c)\) is the call alone; \(e(c, r)\) is the call with its answer filled in.</p>
+  <p>In practice the paper does not add new symbols to the model’s vocabulary: it writes “ [”, “]” and “->”, which GPT-J already knows <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper footnote 1</a>. So the Figure 1 call is literally the text <code>[Calculator(400 / 1400) -> 0.29]</code>. The toy does the same with its words: <code>[ Calc ( 23 + 18 ) -> 41 ]</code>.</p>
+  <div class="widget" data-widget="callFormat"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Three variants of a call matter in the method, with \(\varepsilon\) (epsilon) standing for the empty sequence, “nothing”:</p>
+  <ul><li>\(e(c, r)\): the call and its result, e.g. <code>[ QA ( kel ) -> osu ]</code>;</li>
+  <li>\(e(c, \varepsilon)\): the call with an empty result, <code>[ QA ( kel ) -> ]</code>: the model sees what was asked but not the answer;</li>
+  <li>\(\varepsilon\) itself: no call at all.</li></ul>
+  <p>Comparing what the model predicts after each of the three is how the paper decides whether a call is worth keeping (the filter chapter, below).</p>
+  </div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In c = (a_c, i_c), what is i_c?", "o": ["The result of the call", "The input given to the API", "The position of the call in the text"], "a": 1, "e": "a_c is the API’s name and i_c its input, e.g. a_c = Calculator, i_c = 400 / 1400.", "h": "§2, first paragraph."},
+    {"q": "Why does the paper write “[”, “]” and “->” instead of new special tokens?", "o": ["So the method works without changing the model’s vocabulary", "Because GPT-J cannot read special tokens", "To save memory"], "a": 0, "e": "Footnote 1: the existing tokens “ [”, “]” and “->” stand for <API>, <\/API> and →.", "h": "Footnote 1."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-sample" data-title="Where could a call go?" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Step 1</div>
+    <h2 class="title">Where could a call go?</h2>
+    <p class="lede">The model reads the annotation prompt and the text, and at every position the paper asks it one question: how likely are you to open a call here?</p>
+  </header>
+  <p>Take a text \(x = x_1, \dots, x_n\). Step one of the method samples positions where a call might help <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>. For each position \(i\) the paper computes</p>
+  \[ p_i = p_M(\texttt{&lt;API&gt;} \mid P(x),\ x_{1:i-1}), \]
+  <p>the probability that \(M\), having read the prompt \(P(x)\) and the first \(i-1\) words of \(x\), writes <code>&lt;API&gt;</code> next: that is, opens a call just before \(x_i\). Two rules then pick the positions:</p>
+  <ul><li>keep every position with \(p_i > \tau_s\), a <b>sampling threshold</b> (\(\tau\) is the Greek letter tau; the paper uses \(\tau_s = 0.05\));</li>
+  <li>if more than \(k\) positions pass, keep the \(k\) most likely (\(k = 5\)) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App A</a>.</li></ul>
+  <p>The set of kept positions is \(I = \{\, i \mid p_i > \tau_s \,\}\), trimmed to the top \(k\).</p>
+  <div class="widget" data-widget="positionProbs"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>One pass of the model over the prompt and the text gives all the \(p_i\) at once: at each word it already predicts the next word, and \(p_i\) is just the probability it gives to “[” there. That is why the paper can afford to do this on millions of texts.</p></div>
+  <p>For the calculator and the translator the paper loosens the rules, because their texts are rare after the heuristic filters (described in the dataset chapter of Part IV): \(\tau_s = 0\), \(k = 20\), and \(m = 10\) calls per position <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App A</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is p_i?", "o": ["The probability that the call at position i is correct", "The probability that the model opens a call just before word x_i, given the prompt and the words before it", "The probability of word x_i"], "a": 1, "e": "p_i = p_M(<API> | P(x), x_1:i−1).", "h": "The conditioning is on P(x) and the first i−1 words."},
+    {"q": "With τs = 0.05 and k = 5, a text has 8 positions with p_i above 0.05. How many are kept?", "o": ["8", "5, the most likely ones", "0"], "a": 1, "e": "If more than k positions pass the threshold, only the top k are kept.", "h": "App. A gives k = 5."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-calls" data-title="What to call: sampling candidates" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Step 1</div>
+    <h2 class="title">What to call: sampling candidates</h2>
+    <p class="lede">At each chosen position the model is asked to write the call itself, several times, with some randomness, so that different tools and inputs come up.</p>
+  </header>
+  <p>For each position \(i \in I\) the paper samples up to \(m\) calls \(c_i^1, \dots, c_i^m\) from \(M\), giving it the prompt, the text up to \(i\), and an opening <code>&lt;API&gt;</code>, and lets it write until it closes the call with <code>&lt;/API&gt;</code> <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>:</p>
+  \[ [\,P(x),\ x_{1:i-1},\ \texttt{&lt;API&gt;}\,] \;\rightarrow\; \text{until } \texttt{&lt;/API&gt;}. \]
+  <p>Sampling means drawing each next word at random in proportion to its probability, not always the most likely one, so the \(m\) samples differ. Calls that never close with <code>&lt;/API&gt;</code> are discarded <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper footnote 2</a>. The paper uses \(m = 5\) (\(m = 10\) for the calculator and translator) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App A</a>.</p>
+  <div class="widget" data-widget="sampleCalls"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The samples are a mixed bag: the right tool with the right input, the right tool with a wrong input, sometimes the wrong tool. That is fine. The method does not need the model to propose good calls, only to propose good calls <em>sometimes</em>; the filter after the next step keeps those and drops the rest.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The reimplementation samples differently: it has the model rewrite the whole text at temperature 0.9, keeps texts that contain a call, and keeps only the first call of each (<a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L680">generate_data_with_api_calls</a>, <a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L719">filter_and_keep_only_first_api_call</a>). It does not compute \(p_i\) or keep the top \(k\) positions. The toy follows the paper.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why sample m calls per position instead of taking the single most likely call?", "o": ["To make the dataset larger", "To get a variety of candidate calls, of which the filter can keep the useful ones", "Because greedy decoding cannot write calls"], "a": 1, "e": "Different samples give different tools and inputs; the filter later decides which help.", "h": "The filter does the selecting."},
+    {"q": "What happens to a sampled call that never writes <\/API>?", "o": ["It is discarded", "It is closed automatically", "It is kept without a result"], "a": 0, "e": "Footnote 2: all examples where M does not generate <\/API> are discarded.", "h": "Footnote 2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-execute" data-title="Running the calls" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Step 2</div>
+    <h2 class="title">Running the calls</h2>
+    <p class="lede">Every surviving candidate is sent to its tool. How the tool works does not matter to the method, only that it answers with text.</p>
+  </header>
+  <p>Step two executes every sampled call <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>. Depending on the tool this means running another neural network (the QA system, the translator), a Python script (the calculator), or a search over a large corpus (Wikipedia search). The only requirement: each call \(c_i\) yields a single text sequence \(r_i\). A call can also yield nothing: the calculator returns no result for a syntactically invalid expression <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App A</a>.</p>
+  <div class="widget" data-widget="executeCalls"></div>
+  <p>The toy’s tools are three lines of code each (<a href="toolworld.js">toolworld.js</a>, <code>TW.execute</code>). Its calculator returns nothing when the expression is malformed or the answer leaves 0–99; its QA returns nothing for a word that is not a country. A call without a result cannot be scored by the filter and is dropped.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What must a tool return for the method to work?", "o": ["A probability", "A single text sequence r_i", "A number"], "a": 1, "e": "§2: “The response for each API call c_i needs to be a single text sequence r_i.”", "h": "§2, Executing API Calls."},
+    {"q": "What does the paper’s calculator return for an invalid expression?", "o": ["Zero", "An error message", "No result at all"], "a": 2, "e": "App. A.1: it does not return any result for syntactically invalid equations.", "h": "App. A.1, Calculator."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-weights" data-title="Which words should a call help?" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Step 3</div>
+    <h2 class="title">Which words should a call help?</h2>
+    <p class="lede">A call should help the words right after it, not a sentence far away. The paper weights the next few words, most strongly the first.</p>
+  </header>
+  <p>To judge a call at position \(i\), the paper looks at how well the model predicts the words that follow: \(x_i, x_{i+1}, \dots\). Not all of them count equally. It uses weights \(w_t\), where \(t = 0\) is the first word after the call, \(t = 1\) the second, and so on <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.1</a>:</p>
+  \[ \tilde w_t = \max(0,\ 1 - 0.2\,t), \qquad w_t = \frac{\tilde w_t}{\sum_{s \in \mathbb{N}} \tilde w_s}. \]
+  <div class="widget" data-widget="weightsDemo"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Unpacking it: \(\tilde w_t\) (“w tilde”) falls in a straight line: \(1, 0.8, 0.6, 0.4, 0.2\) for \(t = 0, \dots, 4\), and 0 from \(t = 5\) on, because \(\max(0, \cdot)\) cuts it off at zero. The sum in the denominator runs over all natural numbers \(s\), but only five terms are nonzero:</p>
+  \[ \textstyle\sum_s \tilde w_s = 1 + 0.8 + 0.6 + 0.4 + 0.2 = 3. \]
+  <p>So \(w_t = \tilde w_t / 3\): \(w = (0.333, 0.267, 0.2, 0.133, 0.067)\), adding up to 1. Only the first five words after a call count at all, the first a third of the total.</p>
+  </div>
+  <div class="widget" data-widget="weightedSum"></div>
+  <p>The paper’s reason: “to make sure that API calls happen close to where the information provided by the API is actually helpful for the model” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.1</a>. A call placed far before the words it helps would get little credit.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The reimplementation’s <a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L393">default_weight_fn</a> returns \(\max(0, 1 - 0.2t)\) without dividing by the sum, and its comment says “not sure what w_s is in the denominator”. Its losses are therefore three times the paper’s, and its default threshold of 1 corresponds to a paper threshold of \(1/3\) (the code chapter below).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many words after a call can affect whether it is kept?", "o": ["All words to the end of the text", "Five", "One"], "a": 1, "e": "w~_t = max(0, 1 − 0.2t) is zero from t = 5 on, so only t = 0..4 count.", "h": "Solve 1 − 0.2t = 0."},
+    {"q": "What is w_0, the weight of the first word after a call?", "o": ["1", "1/3", "0.2"], "a": 1, "e": "w~_0 = 1 and the five nonzero w~ add up to 3, so w_0 = 1/3.", "h": "Divide by 1 + 0.8 + 0.6 + 0.4 + 0.2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-filter" data-title="Keep the call only if it helps" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Step 3</div>
+    <h2 class="title">Keep the call only if it helps</h2>
+    <p class="lede">The heart of Toolformer: a call is kept only if giving the model the call and its answer makes the next words clearly easier to predict than giving it nothing, or the call without the answer.</p>
+  </header>
+  <p>With the weights in hand, the paper defines a weighted loss over the words from position \(i\) on, when the model is given some extra text \(z\) first <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>:</p>
+  \[ L_i(z) = -\sum_{j=i}^{n} w_{j-i} \cdot \log p_M(x_j \mid z,\ x_{1:j-1}). \]
+  <p>Then it compares two numbers:</p>
+  \[ L_i^+ = L_i\big(e(c_i, r_i)\big), \]
+  \[ L_i^- = \min\big(L_i(\varepsilon),\ L_i(e(c_i, \varepsilon))\big), \]
+  <p>and keeps the call only if</p>
+  \[ L_i^- - L_i^+ \ \ge\ \tau_f. \]
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Symbol by symbol:</p>
+  <ul><li>\(L_i(z)\) is the loss of the cross-entropy chapter, but only over \(x_i, \dots, x_n\), each word weighted by \(w_{j-i}\) (so in practice only \(x_i, \dots, x_{i+4}\)), and with \(z\) given to the model before the text.</li>
+  <li>\(L_i^+\): the loss when the model is given the call <em>and its result</em>.</li>
+  <li>\(L_i^-\): the better (smaller) of two losses: no call at all (\(z = \varepsilon\)), or the call with an empty result (\(z = e(c_i, \varepsilon)\)).</li>
+  <li>\(L_i^- - L_i^+\) is how much the result reduces the loss compared with the best way of doing without it. \(\tau_f\) is the <b>filtering threshold</b>; the paper uses \(\tau_f = 1\) by default and \(0.5\) for the calculator and translator <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App A</a>.</li></ul>
+  </div>
+  <p>Why compare with the call <em>without</em> its result? Because sometimes just writing the question helps: “[QA(What is the capital of kel?)]” already hints that a capital is coming. The paper wants credit only for the <em>answer</em>: “an API call is helpful to M if providing it with both the input and the output of this call makes it easier for the model to predict future tokens, compared to not receiving the API call at all, or receiving only its input” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>.</p>
+  <div class="widget" data-widget="filterDemo"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Notice what the filter does not need: a human judging the call, or a task with a known right answer. It only needs the model’s own predictions of ordinary text. That is what makes the method self-supervised: the text itself says whether the call helped.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A call gives L+ = 1.2, no call gives L(ε) = 2.0, and the call without result gives L(e(c, ε)) = 1.6. Is it kept with τf = 1?", "o": ["Yes: 2.0 − 1.2 = 0.8", "No: L− = min(2.0, 1.6) = 1.6, and 1.6 − 1.2 = 0.4 < 1", "Yes: 1.6 > 1.2"], "a": 1, "e": "L− takes the smaller of the two losses without the result, and the difference must reach τf.", "h": "L− is a minimum."},
+    {"q": "Why include L_i(e(c_i, ε)) in L−?", "o": ["To punish calls that return nothing", "So the call gets credit only for its result, not for a question that already hints at what comes next", "To make the threshold easier to reach"], "a": 1, "e": "If the question alone already lowers the loss, that part is not due to the tool; taking the minimum removes it.", "h": "Compare “receiving only its input”."},
+    {"q": "Which words does L_i(z) score?", "o": ["All words of the text", "Only the word right after the call", "The words from position i on, weighted by w (so in practice the next five)"], "a": 2, "e": "The sum runs from j = i to n with weights w_{j−i}, which vanish after five words.", "h": "Look at the weights."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-prefix" data-title="Why the call goes in front" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Step 3</div>
+    <h2 class="title">Why the call goes in front</h2>
+    <p class="lede">When the filter scores a call, the paper does not put it where it would go in the text. It puts it at the very start. The toy shows why.</p>
+  </header>
+  <p>There is one detail in how \(L_i^+\) is computed: the call and its result are given to the model as a <b>prefix</b>, before the whole text, not inserted at position \(i\) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper footnote 3</a>. The model being filtered has never seen a call in the middle of a text; it has only seen ordinary text. Inserting <code>[ … ]</code> mid-sentence “would interrupt the flow and not align with patterns in the pretraining corpus, thus hurting perplexity” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper footnote 3</a>.</p>
+  <div class="widget" data-widget="prefixInline"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>For the toy this is concrete: its base model has seen notes at the start of texts but never a call in the middle of one (Part III). Scored in place, right calls look worse than they are and many wrong ones look terrible; scored as a prefix, the model reads the note as it is used to and judges the answer fairly.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The reimplementation scores the call in place (<a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L440">filter_tokens_with_api_response</a> compares the text with the call inserted, with and without its response), so it departs from footnote 3.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Where is e(c_i, r_i) placed when L+ is computed?", "o": ["Before the whole text, as a prefix", "At position i", "At the end of the text"], "a": 0, "e": "Footnote 3: it is given as a prefix because M has not been finetuned on texts with calls inside them.", "h": "Footnote 3."},
+    {"q": "Why would inserting the call at position i hurt?", "o": ["It changes the result of the tool", "The model has never seen calls inside text, so the interruption itself makes the following words look surprising", "It makes the text too long"], "a": 1, "e": "An unfamiliar interruption raises the loss for reasons that have nothing to do with the result.", "h": "“Not align with patterns in the pretraining corpus”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cstar" data-title="The new dataset C* and finetuning" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Step 4</div>
+    <h2 class="title">The new dataset C* and finetuning</h2>
+    <p class="lede">The kept calls are written into the original texts, and the model is trained on them like on any text. That is all the training there is.</p>
+  </header>
+  <p>After filtering calls for all tools, the paper merges them: for a text \(x\) with a kept call and result \((c_i, r_i)\) at position \(i\), it builds</p>
+  \[ x^* = x_{1:i-1},\ e(c_i, r_i),\ x_{i:n}, \]
+  <p>the text with the call written in at its place, “and analogously for texts with multiple API calls” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>. Doing this “for all \(x \in C\)” gives the augmented dataset \(C^*\) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>; a text with no kept call stays in \(C^*\) as it is.</p>
+  <p>Then \(M\) is finetuned on \(C^*\) with the ordinary language-modelling loss: predict every next token, calls included. Two consequences, both stressed by the paper <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>:</p>
+  <ul><li>Apart from the calls, \(C^*\) contains exactly the texts of \(C\), so the model keeps learning the same content and should not lose its general abilities.</li>
+  <li>The calls sit exactly where, and with exactly the inputs, that helped the model predict the text, so the model learns when and how to call each tool “based purely on its own feedback”.</li></ul>
+  <div class="widget" data-widget="cstarDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Finetuning uses a batch size of 128 and a learning rate of \(1 \cdot 10^{-5}\) with linear warm-up over the first 10% of training <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.1</a>; up to 25,000 examples per API, sequences of at most 1,024 tokens, up to 2,000 steps on 8 NVIDIA A100 40GB GPUs in BF16, keeping the checkpoint with the best perplexity on 1,000 held-out CCNet texts, evaluated every 500 steps <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App B</a>. “Up to 25,000 examples per API” suggests that in practice the texts with calls were the bulk of the finetuning data; the paper does not say how many plain texts of \(C\) went with them. The toy follows §2 and finetunes on every text of its \(C\).</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The reimplementation’s <a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L837">finetune</a> trains on <code>filtered_tokens_without_api_response</code> (<a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L844">L844</a>): the text with the call but without its result. The paper trains on \(e(c_i, r_i)\), call and result.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is x*?", "o": ["The text x with every word replaced by a tool result", "The text x with the kept call and its result inserted at position i", "Only the kept calls"], "a": 1, "e": "x* = x_1:i−1, e(c_i, r_i), x_i:n.", "h": "§2, Model Finetuning."},
+    {"q": "Why should finetuning on C* not make the model worse at ordinary text?", "o": ["C* contains the same texts as C, only with calls added", "Because the learning rate is small", "Because the calls are removed before training"], "a": 0, "e": "Apart from the inserted calls C* is C, so the model sees the same content; §4.3 checks this with perplexity.", "h": "“Crucially, apart from inserted API calls…”"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-inference" data-title="Decoding with tools" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Using it</div>
+    <h2 class="title">Decoding with tools</h2>
+    <p class="lede">After finetuning, the model writes calls on its own. When it writes the arrow, decoding pauses, the tool runs, and its answer is pasted in.</p>
+  </header>
+  <p>At inference the paper decodes normally until the model writes “→”: the model is now waiting for an answer it cannot predict. Decoding is interrupted, the call is sent to its tool, and the response and <code>&lt;/API&gt;</code> are inserted; then decoding continues <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>. The model never has to guess the result: the tool supplies it, and the model reads it like any other text before writing on.</p>
+  <div class="widget" data-widget="decodeStep"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This is the only place where the outside world enters. Everything else is the model predicting words. In the toy you can watch the probabilities step by step: before the call, the answer word is a guess spread over many words; after the call’s result is pasted in, the same word is predicted with near certainty.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "When does decoding pause for a tool?", "o": ["At the end of every sentence", "When the model writes “→” inside a call", "When the model writes “[”"], "a": 1, "e": "“→” means the model now expects the response; the decoder calls the API and inserts its result and <\/API>.", "h": "§2, Inference."},
+    {"q": "Who writes the tool’s result into the text at inference?", "o": ["The model, by predicting it", "The decoding program, which runs the tool and inserts its response", "Nobody; results are only used during training"], "a": 1, "e": "The result comes from the tool, not from the model.", "h": "“call the appropriate API to get a response, and continue”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-topk" data-title="Nudging the model to call" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Using it</div>
+    <h2 class="title">Nudging the model to call</h2>
+    <p class="lede">Plain greedy decoding calls a tool only when “[” is the single most likely word. The paper lowers that bar: call whenever “[” is among the ten most likely, and at most once.</p>
+  </header>
+  <p>The paper evaluates every model with greedy decoding, with one change for Toolformer: the model starts a call not only when <code>&lt;API&gt;</code> is the most likely next token, but whenever it is among the \(k\) most likely tokens, with \(k = 10\) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2</a>. For \(k = 1\) this is plain greedy decoding. It also allows at most one call per input, “to make sure the model does not get stuck in a loop where it constantly calls APIs” without producing any output <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2</a>.</p>
+  <div class="widget" data-widget="topkDemo"></div>
+  <p>Part IV shows what \(k\) does on two benchmarks (Table 9): with \(k = 1\) the model calls a tool on 40.3% of T-REx examples, with \(k = 10\) on 98.1% <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 9</a>. The toy repeats that experiment in Part III.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The reimplementation has both switches: <code>auto_select_api_start_token_when_topk</code> with top-10 (<a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L318">L318</a>; its comment calls it “an important hack in the paper”) and <code>call_api_only_once</code> (<a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L298">L298</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With k = 1, when does Toolformer call a tool?", "o": ["Only when “[” is the single most likely next token: ordinary greedy decoding", "Never", "Always"], "a": 0, "e": "k = 1 means “[” must be the top token, which is just greedy decoding.", "h": "§4.2."},
+    {"q": "Why limit decoding to one call per input?", "o": ["Tools are expensive", "So the model cannot get stuck calling tools over and over", "Because C* has one call per text"], "a": 1, "e": "§4.2 gives this reason; the limit also prevents chaining tools, a limitation discussed in §7.", "h": "“stuck in a loop”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code" data-title="The open reimplementation and how it differs" data-part="Part II">
+  <header>
+    <div class="kicker">Method · Code</div>
+    <h2 class="title">The open reimplementation and how it differs</h2>
+    <p class="lede">Meta did not release Toolformer’s code. The best-known open version is a compact, work-in-progress PyTorch reimplementation. Reading it against the paper teaches the method twice.</p>
+  </header>
+  <p>Because the authors released no code, this book cites <a href="https://github.com/lucidrains/toolformer-pytorch/tree/27e633217f11bb56a277436b584f2347442869c9">lucidrains/toolformer-pytorch</a> at commit 27e6332 (MIT licence), a reimplementation whose README calls it “wip” (work in progress). Its core is one function, <a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L440">filter_tokens_with_api_response</a>, which computes the three losses and the filter exactly in the paper’s shape (<a class="cite" href="https://github.com/lucidrains/toolformer-pytorch/blob/27e633217f11bb56a277436b584f2347442869c9/toolformer_pytorch/toolformer_pytorch.py#L508">L508–510</a>):</p>
+  <div class="traj">loss_minus = torch.minimum(loss_without_api_response, loss)
+  <p>selected_mask = (loss_minus - loss_plus) >= filter_threshold</div></p>
+  <p>It differs from the paper in five places, each noted in its chapter:</p>
+  <ul><li><b>Weights</b> are not divided by their sum (L393–396), so its losses are 3× the paper’s.</li>
+  <li><b>Scoring in place</b>: the call is inserted at its position, not given as a prefix (footnote 3).</li>
+  <li><b>Sampling</b>: the model rewrites the whole text at temperature 0.9; no \(p_i\), no top-\(k\) positions, only the first call kept.</li>
+  <li><b>Finetuning data</b>: calls without their results (L844).</li>
+  <li><b>Tools</b>: ColBERTv2 instead of BM25, plus Wolfram Alpha and web search; no QA tool or prompt.</li></ul>
+  <div class="widget" data-widget="codeDiff"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The reimplementation keeps calls with an unnormalised loss reduction of at least 1. What threshold on the paper’s scale is that?", "o": ["1", "3", "1/3, because its losses are three times the paper’s"], "a": 2, "e": "Without dividing by Σ w~ = 3, every loss is three times larger, so a reduction of 1 there is 1/3 on the paper’s scale.", "h": "The weights sum to 3."},
+    {"q": "Why does the book cite a reimplementation at all?", "o": ["The authors released no code; the book cites a faithful open reimplementation, pinned to a commit, and says where it differs", "Because it is the official code", "Because the paper has no equations"], "a": 0, "e": "Without official code, a pinned reference implementation lets the reader see the method as running code.", "h": "No official release."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyworld" data-title="A world small enough to run the whole method" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · World</div>
+    <h2 class="title">A world small enough to run the whole method</h2>
+    <p class="lede">Part III runs every step of the paper on tiny models in a made-up world: pretraining, annotation, filtering, finetuning, decoding and every evaluation. Here is the world.</p>
+  </header>
+  <p>The paper’s experiment needs a language model that has read a lot of text, some tools, and texts where the tools would help. The toy has all three, at a size that runs in a browser:</p>
+  <ul><li>A vocabulary of 872 words: names, objects, numbers 0–99, weekdays, 300 invented countries with invented capitals, and 100 places mentioned only once, and a few dozen function words.</li>
+  <li>Five kinds of text. <b>Arithmetic</b> (“ana had 23 coins and got 18 more , so ana now has 41 coins .”), <b>capitals</b> (“ben visited kel . the capital of kel is osu .”), <b>weekdays</b> (“it is friday today , so the shop is open .”), <b>filler</b> with no gap (half of it names a country, any of the 300 equally often, without its capital), and <b>once-mentioned places</b> (“cai visited zub . the capital of zub is osu .”), where the place is new and its capital drawn afresh every time.</li>
+  <li>Three tools: <code>Calc</code>, <code>QA</code> and <code>Cal</code> (<a href="#ch-tools">Chapter 5</a>).</li></ul>
+  <p>Countries follow a Zipf law, like words in real text: the most frequent appears tens of thousands of times in the training texts, the rarest only two or three times. That gives the toy what GPT-J has: facts it knows well and facts it barely saw.</p>
+  <div class="widget" data-widget="toyWorld"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Why the once-mentioned places? The filter can only reward a QA call if the plain toy can use the answer when it is put in front of the text. GPT-J can: it has read billions of passages where a fact stated nearby is the key to the next words. A first version of the toy could not. Its only capital texts were about the 300 countries, which it mostly knows or learns, so reading a QA note in front of them rarely paid off and it never learned to; a QA call for a rare country then scored near 0 although the toy did not know the answer. In the once-mentioned texts nothing can be memorised (the place’s capital is drawn afresh every time), and each of them carries a QA note with the answer in front, so the toy learns to take a capital from a note. These texts contain no fact about the 300 countries, and QA returns nothing for these places. They are part of the toy’s pretraining only, its stand-in for GPT-J’s own training data; the texts the toy later annotates, its \(C\), are drawn from the other four kinds, as the paper’s \(C\) is a subset of CCNet. For the same reason, the filler texts name every country equally often: a country word seen only a handful of times is one the toy cannot copy into a call.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why do countries follow a Zipf law in the toy?", "o": ["So that the toy knows frequent facts and not rare ones, like a real model", "To make training faster", "Because there are 300 of them"], "a": 0, "e": "Zipf frequencies give a smooth range from well-known to barely-seen facts.", "h": "How often does the rarest country appear?"},
+    {"q": "Why can the toy not memorise the capital of a once-mentioned place?", "o": ["There are too many places", "Its capital is drawn afresh in every text, so the only way to predict it is the note in front", "The toy never sees these texts"], "a": 1, "e": "Nothing about these places repeats, so they teach how to read a note, not facts.", "h": "Look at the template."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toybase" data-title="The plain toy: the toy’s GPT-J" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · The model M</div>
+    <h2 class="title">The plain toy: the toy’s GPT-J</h2>
+    <p class="lede">The toy’s base model plays GPT-J’s role. It reads ordinary text, and it must bring two habits GPT-J got from the web: using text placed in front of a passage, and annotating text when asked.</p>
+  </header>
+  <p>The base models are small GPT-style transformers (lesson 10’s gpt.js), 2 layers wide 16, 32 or 64, trained from scratch on 300,000 texts (20,544, 53,376 and 155,904 weights). Unless a widget says otherwise, Part III shows the width-64 model, b64, and calls it “the plain toy”.</p>
+  <p>Two parts of the method rely on skills GPT-J has and a tiny model does not get for free:</p>
+  <ul><li><b>Using a prefix.</b> The filter puts \(e(c, r)\) in front of the text (<a href="#ch-prefix">Chapter 14</a>). GPT-J has read countless web pages where a title or a note in front tells what follows. The toy gets this from training texts with a note in front: 30% of its plain texts start with a call in the toy’s format, the right one three times out of four, otherwise a random one; every once-mentioned place starts with its QA answer.</li>
+  <li><b>Annotating.</b> The paper prompts GPT-J with \(P(x)\). The toy, which cannot follow a prompt (<a href="#ch-incontext">Chapter 7</a>), gets 25% of its texts with a gap written as an annotation line, “| ann :”, with calls inserted by a deliberately imperfect annotator: the right place 60% of the time, the right input 70%. As in the paper’s prompts, the calls are written without results, \(e(c)\). Annotation lines are also made from the once-mentioned places and from filler texts that name a country, so that the toy learns to copy any place or country into <code>QA ( … )</code>, not only the frequent ones.</li></ul>
+  <p>Crucially the toy never sees a call in the middle of ordinary text: that is what finetuning on \(C^*\) will teach it.</p>
+  <div class="widget" data-widget="toyBase"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The training curves show the toy learning its world: capitals of frequent countries quickly, arithmetic slowly and only in part, weekdays never (the line stays near one in seven, a guess). The width-64 toy ends up knowing the capital of 98% of all 300 countries, the rare ones included; the width-32 toy 55%; the width-16 toy 10%.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which skill of GPT-J do the notes in front of the toy’s texts stand in for?", "o": ["Using information placed in front of a passage, which the filter relies on", "Doing arithmetic", "Following instructions"], "a": 0, "e": "The filter gives e(c, r) as a prefix; the model must have learned to read such a prefix.", "h": "Footnote 3 and the prefix chapter."},
+    {"q": "Does the plain toy ever see a call inside ordinary text?", "o": ["Yes, in 30% of texts", "No; calls appear only as notes in front or in annotation lines", "Only for arithmetic"], "a": 1, "e": "Calls in the middle of text are what C* adds; the plain toy must not know them yet.", "h": "Think of GPT-J before finetuning."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyann" data-title="The toy annotates its own texts" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Annotation</div>
+    <h2 class="title">The toy annotates its own texts</h2>
+    <p class="lede">The plain toy runs steps 1 to 3 of the method on 6,000 of its own texts: positions, calls, execution, filter.</p>
+  </header>
+  <p>With the paper’s settings, \(\tau_s = 0.05\), \(k = 5\), \(m = 5\), the plain toy samples calls on 6,000 fresh texts (arithmetic, capitals, weekdays and filler), every call is run, and the three losses are computed with the call as a prefix. One thing must change: the threshold \(\tau_f\).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Why the paper’s \(\tau_f = 1\) is out of reach for the toy. The toy’s gaps are a single word. If the tool’s answer raises that word’s probability from \(p\) to nearly 1, the first term of \(L_i\) falls by at most \(w_0 \cdot (-\log p) = \tfrac13 \log \tfrac1p\). A weekday guessed with \(p = \tfrac17\) gives at most \(\tfrac13 \log 7 \approx 0.65\); later words add a little when they repeat the answer. GPT-J’s texts are different: the result of a call often helps several of the next five tokens (a number in digits and words, a name split into pieces). So the toy uses the grid \(\tau_f \in \{0.1, 0.2, 0.4\}\) and keeps calls at \(\tau_f = 0.2\). The weights, the losses and the comparison are exactly the paper’s.</p>
+  </div>
+  <div class="widget" data-widget="toyTable2"></div>
+  <p>The toy keeps one call per text, the best-scoring, where the paper merges all kept calls of a text. The toy’s texts have at most one gap, so this loses nothing.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A gap word the model guesses with p = 1/7 becomes certain with the tool. At most how much does the first weighted term drop?", "o": ["log 7 ≈ 1.95", "(1/3) log 7 ≈ 0.65", "1/7"], "a": 1, "e": "The first word has weight w_0 = 1/3, and −log(1/7) = log 7.", "h": "Multiply by w_0."},
+    {"q": "Why does the toy use a smaller τf than the paper?", "o": ["With one-word answers, even a perfect call cannot lower the weighted loss by 1", "Because the toy’s calls are better", "To keep more wrong calls"], "a": 0, "e": "The bound (1/3) log(1/p) is below 1 unless p < e^{−3} ≈ 0.05, and later words rarely add enough.", "h": "See the box above."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyscores" data-title="What the filter separates" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · The filter</div>
+    <h2 class="title">What the filter separates</h2>
+    <p class="lede">The real test of the method: do the calls the filter keeps tend to be the right ones? The toy can check, because it knows every right call.</p>
+  </header>
+  <p>In the paper, “useful” is judged by eye (<a href="#ch-quality">Chapter 39</a>). In the toy every text records its own right call, so the score \(L_i^- - L_i^+\) of every candidate can be compared with the truth. A candidate counts as <em>right</em> if it has the right tool and the right input and stands at the gap or up to three words before it, where its result still comes before the answer.</p>
+  <div class="widget" data-widget="toyScores"></div>
+  <div class="widget" data-widget="toyExamples"></div>
+  <p>The first widget also scores every candidate inline, the call written into the middle of the text, to test footnote 3’s reason for scoring with a prefix: the plain toy has never read a call in the middle of a sentence. Compare the two settings, and <a href="#ch-prefix">Chapter 14</a>’s live version.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How can the toy check the filter’s choices, which the paper could only judge by eye?", "o": ["Each toy text records its right call, so kept calls can be counted as right or not", "The toy uses a human judge", "The toy has no wrong calls"], "a": 0, "e": "The toy world is generated with its gaps known.", "h": "What does a toy text store?"},
+    {"q": "What does a high score mean for a call?", "o": ["The tool was slow", "Its result made the next words much easier to predict than no call or the call without result", "It was sampled often"], "a": 1, "e": "The score is L− − L+.", "h": "The filter chapter."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyfacts" data-title="Calls where knowledge runs out" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Facts</div>
+    <h2 class="title">Calls where knowledge runs out</h2>
+    <p class="lede">The filter would reward a QA call exactly where the model’s knowledge stops. Whether the model ever proposes that call is another question, and in the toy the answer is mostly no.</p>
+  </header>
+  <p>A call for a capital the toy already knows changes nothing: the toy predicts the capital anyway, so \(L_i^+ \approx L_i^-\) and the score is near 0. For a capital it barely saw, the call’s answer turns a guess into a near-certainty and the score is high. The widget puts the right QA call at the gap of three capital texts per country and scores it, for every country. With the width-32 toy, the scores rise from 0 for the frequent countries to well above \(\tau_f\) for the rare ones: the filter selects by what the model does <em>not</em> know, and nobody tells it what that is.</p>
+  <div class="widget" data-widget="toyFacts"></div>
+  <p>But the filter can only judge calls that step 1 proposed. To propose the right call, the toy must copy the country’s name into <code>QA ( … )</code>, and for a country it barely knows it almost never does: it writes some other country it has seen more often. So almost no right QA call for a rare country reaches \(C^*\), and the Toolformer toys gain nothing on capitals (next chapters). The width-64 toy has the opposite reason: it knows every capital, so no QA call can help it and the filter rightly keeps none.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This is the toy version of the paper’s central claim, that calls are inserted “in exactly those positions … that help M predict future tokens” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §2</a>: the model’s own uncertainty is the signal. The toy adds the catch: the same model must also write the call, and a weak model writes poor calls where it is weakest. The paper sees a milder form of this. Its QA calls on LAMA are mostly made, yet useless ones still occur (<a href="#ch-quality">Chapter 39</a>), and models below about 775M parameters learn little from their tools at all (<a href="#ch-scaling">Chapter 37</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does a QA call for a frequent country score near 0?", "o": ["The plain toy already predicts its capital, so the result changes nothing", "The QA tool fails on frequent countries", "Frequent countries are filtered out by τs"], "a": 0, "e": "L+ ≈ L− when the model already knows the answer.", "h": "What does the result add?"},
+    {"q": "What signal decides which facts get calls?", "o": ["A list of rare countries", "The model’s own uncertainty, measured through the loss", "The tool’s confidence"], "a": 1, "e": "Nothing tells the filter which facts are rare; the loss reveals it.", "h": "Self-supervised."},
+    {"q": "The right QA call for a rare country scores high. Why does it still almost never reach C*?", "o": ["τf is too high", "The toy rarely proposes it: it fails to copy a name it barely knows into the call", "The QA tool has no answer for it"], "a": 1, "e": "The filter only judges sampled calls; a call never sampled is never scored.", "h": "Step 1 comes before step 3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyft" data-title="Learning from its own calls" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Finetuning</div>
+    <h2 class="title">Learning from its own calls</h2>
+    <p class="lede">The plain toy is finetuned on C*, its own texts with its own kept calls. For comparison it is also finetuned on C, the same texts without calls.</p>
+  </header>
+  <p>Exactly as in the paper (<a href="#ch-cstar">Chapter 15</a>), finetuning uses the ordinary language-modelling loss, on texts where the kept call and its result are written in at their position. The baseline “+ CC” sees the same annotated texts \(C\) without any calls, for the same number of steps, so any difference comes from the calls. Both run 562 steps of 32 texts, three passes over the 6,000 texts; the paper’s finetuning is also short, at most 2,000 steps (<a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App B</a>). As §2 prescribes, \(C^*\) holds every text of \(C\), the ones without a kept call too. A first version of the toy finetuned only on the texts with a kept call, and the Toolformer toy forgot nearly every capital it knew, since none of those texts was about capitals.</p>
+  <div class="widget" data-widget="toyFinetune"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the toy’s “+ CC” baseline trained on?", "o": ["The same texts as C*, without the calls", "More pretraining texts", "C* with the results removed"], "a": 0, "e": "It isolates the effect of the inserted calls, like GPT-J + CC in the paper.", "h": "Compare with the paper’s baseline."},
+    {"q": "Why does the toy’s C* include the texts in which no call was kept?", "o": ["The paper’s C* contains “the exact same texts as C”, only with calls added; without them the toy forgot its capitals", "To make finetuning faster", "Because those texts have hidden calls"], "a": 0, "e": "§2: apart from inserted API calls, C* contains the same texts as C.", "h": "§2 on the augmented dataset."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyresults" data-title="The toy’s results" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Results</div>
+    <h2 class="title">The toy’s results</h2>
+    <p class="lede">On held-out arithmetic and weekday gaps the Toolformer toy calls its tools and fills them far better than the plain toy and the baselines. On capitals it gains nothing.</p>
+  </header>
+  <p>The test gaps: 300 capitals, one per country so rare countries count as much as frequent ones; 300 arithmetic gaps; 300 weekday gaps. Each model continues the text greedily; the Toolformer toy uses the top-\(k\) rule with \(k = 10\) and at most one call, and the page runs the tools.</p>
+  <div class="widget" data-widget="toyResults"></div>
+  <p>For the width-64 toy: capitals 98% plain, 38% with C, 37% Toolformer disabled and <b>37%</b> Toolformer; arithmetic 42%, 47%, 41% and <b>100%</b>; weekdays 13%, 16%, 16% and <b>100%</b>. Toy numbers.</p>
+  <p>Three things to read off:</p>
+  <ul><li><b>Arithmetic and weekdays</b> behave like the paper’s math and temporal results: the Toolformer toy calls its tool on nearly every gap (97% and 100%) and fills it, where neither the plain toy nor the toy finetuned on \(C\) can.</li>
+  <li><b>Calls disabled</b>, the Toolformer toy is close to the “+ CC” toy: equal on capitals and weekdays, a few points lower on arithmetic (41% against 47%), where it has learned to leave the sum to the calculator. In the paper Toolformer (disabled) is also close to GPT-J + CC: learning the calls costs little else.</li>
+  <li><b>Capitals</b> drop from 98% to about 38% with <em>both</em> finetunings. That is a toy effect: three passes over 6,000 texts at a high learning rate make a 156,000-weight model forget the capitals of the rarer countries, with or without calls. The plain toy knew every capital, so \(C^*\) holds no QA call and the Toolformer toy cannot get them back. Nothing like this happens in the paper, where GPT-J + CC and Toolformer (disabled) score slightly above GPT-J on LAMA, by 1 to 4 points (<a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 3</a>, <a href="#ch-lama">Chapter 31</a>).</li></ul>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the toy test one gap per country instead of sampling countries by frequency?", "o": ["So rare countries, where tools matter, count as much as frequent ones", "Because there are 300 test gaps", "To make the test easier"], "a": 0, "e": "Sampling by frequency would mostly test countries the toy already knows.", "h": "LAMA tests many facts, not only common ones."},
+    {"q": "Capitals fall after finetuning, with calls and without. What does that say about the calls?", "o": ["The calls made the toy forget", "Nothing: both finetunings lose the same capitals, so the loss comes from finetuning a tiny model, not from the calls", "QA calls are harmful"], "a": 1, "e": "Compare the “+ CC” and “disabled” columns: they agree.", "h": "Compare the two finetuned toys without calls."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyk" data-title="The toy and the k of top-k" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Decoding</div>
+    <h2 class="title">The toy and the k of top-k</h2>
+    <p class="lede">Repeating Table 9: how often the Toolformer toy calls at k = 1, 3 and 10, and how well.</p>
+  </header>
+  <div class="widget" data-widget="toyK"></div>
+  <p>The paper’s pattern again (<a href="#ch-decoding">Chapter 38</a>): on arithmetic gaps the width-64 Toolformer toy calls 67% of the time at \(k = 1\), 70% at \(k = 3\) and 97% at \(k = 10\). Here even \(k = 1\) already scores 100%, because where the toy does not call, it has learned the sum from the calls’ results in \(C^*\). The width-32 toy shows the paper’s effect more plainly: 38% calls and 70% right at \(k = 1\), 100% and 72% at \(k = 10\).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy’s Table 9, what does a higher k do to how often the model calls?", "o": ["It can only increase it, since “[” in the top k includes “[” in a smaller top k", "It decreases it", "Nothing"], "a": 0, "e": "The set of positions where “[” is among the top k grows with k.", "h": "Top 10 contains top 3."},
+    {"q": "Why does the width-64 toy score well on arithmetic even at k = 1, where it calls less?", "o": ["Where it does not call, it learned the sums from the results written into C*", "At k = 1 the calculator is called anyway", "Arithmetic gaps are easy to guess"], "a": 0, "e": "The results in C* are text too, and the model learns from them.", "h": "What else does C* contain besides the calls?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyppl" data-title="The toy’s perplexity check" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Perplexity</div>
+    <h2 class="title">The toy’s perplexity check</h2>
+    <p class="lede">Repeating Table 8: with calls disabled, is the Toolformer toy worse at plain text than the toy finetuned on the same texts without calls?</p>
+  </header>
+  <div class="widget" data-widget="toyPpl"></div>
+  <p>As in the paper’s Table 8, the Toolformer toy with calls disabled is a little worse at plain text than the toy finetuned on the same texts without calls (2.163 against 2.124 for width 64), and both are better than the plain toy (2.250), which never saw these 6,000 texts. Toy numbers.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is “[” given probability 0 and the rest renormalised for the disabled toy?", "o": ["So the model cannot call and its probabilities still add up to 1, as for the paper’s Toolformer (disabled)", "To make the perplexity lower", "Because “[” is not in the vocabulary"], "a": 0, "e": "Footnote 5 sets the probability of <API> to 0; renormalising keeps a proper distribution.", "h": "A probability distribution must sum to 1."},
+    {"q": "Which toy is best at plain text, by perplexity?", "o": ["The plain toy, which never saw calls", "The toy finetuned on C, closely followed by the Toolformer toy with calls disabled", "The Toolformer toy with calls disabled, clearly"], "a": 1, "e": "As in Table 8, the calls cost a little perplexity, and both finetuned toys beat the plain one on these texts.", "h": "Look at the three numbers in the chapter."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyscale" data-title="Does size matter for the toy?" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Model size</div>
+    <h2 class="title">Does size matter for the toy?</h2>
+    <p class="lede">Repeating Figure 4 with toy sizes: the method run from scratch on three base models of different widths.</p>
+  </header>
+  <div class="widget" data-widget="toyScale"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy sizes are far below GPT-2’s smallest model (124M parameters), so this is a different question from the paper’s, asked at toy scale: does the method need some capability in the base model to work? At this scale the answer is yes. The width-16 toy barely does arithmetic (11%), proposes almost no usable Calc call, and its Toolformer gains only the Calendar. The width-32 toy reaches 72% on arithmetic with calls, the width-64 toy 100%. A tool helps only a model able to write a sensible call, as in the paper, where the gains appear from about 775M parameters (<a href="#ch-scaling">Chapter 37</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the toy’s Figure 4 vary?", "o": ["The width of the base model, with the whole method rerun for each", "The number of tools", "τf"], "a": 0, "e": "Each base model annotates, filters, finetunes and is evaluated on its own.", "h": "Three base models."},
+    {"q": "What stops the width-16 toy from gaining on arithmetic?", "o": ["The calculator is disabled for it", "It proposes almost no usable Calc call, so C* has almost none to learn from", "τf is higher for it"], "a": 1, "e": "The method can only keep calls the model itself writes.", "h": "Step 1 needs a capable model."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toylive" data-title="Talk to the toys" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · Live</div>
+    <h2 class="title">Talk to the toys</h2>
+    <p class="lede">Every stored toy, decoding live in your browser, with the tools wired in.</p>
+  </header>
+  <div class="widget" data-widget="toyLive"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Things to try: a country of rank 1 (the toy knows it, so a call adds nothing) against one of rank 250; the plain toy against the Toolformer toy; k = 1 against k = 10; “it is” at the start of a sentence; a sum whose answer is over 99 (the calculator returns nothing, as the paper’s does for invalid input).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the width-64 Toolformer toy rarely call QA on a capital?", "o": ["QA is disabled for it", "Its C* contains no QA call: the plain toy knew every capital, so no QA call scored above τf", "QA calls are too long"], "a": 1, "e": "The model only learns the calls the filter kept, and the filter keeps calls that help.", "h": "The facts chapter."},
+    {"q": "The calculator returns nothing for a sum above 99. What does the toy do then?", "o": ["It closes the call with an empty result and goes on writing the text on its own", "It retries the call", "It stops writing"], "a": 0, "e": "An invalid call gives no result; decoding goes on.", "h": "Try it in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-data" data-title="The dataset and the models compared" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Setup</div>
+    <h2 class="title">The dataset and the models compared</h2>
+    <p class="lede">Toolformer is GPT-J finetuned on CCNet text that annotated itself. Five other models are compared with it, two of them built to isolate the effect of the calls.</p>
+  </header>
+  <p>The language model \(M\) is <b>GPT-J</b>, 6.7 billion parameters; the text \(C\) is a subset of <b>CCNet</b>, a cleaned crawl of the web <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.1</a>. Annotating all of it with every tool would be wasteful: most texts never need a calculator. So for each tool the paper first picks texts with a simple heuristic <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App A</a>: for the calculator, texts with at least three numbers within 100 tokens where one is the sum, difference, product or quotient of two others, or with words like “equals” or “average of”; for the calendar, texts whose URL contains a date (about 18% of documents); for translation, English paragraphs containing a 10-token chunk in another language, detected by fastText.</p>
+  <div class="widget" data-widget="dataTable2"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Table 2 counts the texts left with at least one call. Most kept calls are to Wikipedia search (60,974 at τf = 1) and the fewest to the calculator (994) and the translator (1,034) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 2</a>. For training, at most 25,000 examples per API are used <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App B</a>.</p></div>
+  <p>The models compared, all decoded greedily <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.1</a>:</p>
+  <ul><li><b>GPT-J</b>, unchanged.</li>
+  <li><b>GPT-J + CC</b>: GPT-J finetuned on \(C\), the same texts without calls. Any gain of Toolformer over this model is due to the calls, not to more training on CCNet.</li>
+  <li><b>Toolformer</b>: GPT-J finetuned on \(C^*\).</li>
+  <li><b>Toolformer (disabled)</b>: the same model, with the probability of <code>&lt;API&gt;</code> set to 0, so it cannot call <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper footnote 5</a>.</li>
+  <li><b>OPT</b> (66B) and <b>GPT-3</b> (davinci, 175B, not instruction-tuned <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper footnote 6</a>), much larger models for reference.</li></ul>
+  <p>All evaluations are <b>zero-shot</b>: the model gets no examples of the task, only a short instruction (App. C), because the point is to see whether Toolformer decides by itself which tool helps <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does comparing Toolformer with GPT-J + CC isolate?", "o": ["The effect of the inserted API calls, since both were finetuned on the same texts", "The effect of model size", "The effect of greedy decoding"], "a": 0, "e": "GPT-J + CC saw C, Toolformer saw C*: the only difference is the calls.", "h": "C* contains the same texts as C."},
+    {"q": "How is Toolformer (disabled) produced?", "o": ["By training a separate model without tools", "By setting the probability of <API> to 0 during decoding", "By removing the calls from C*"], "a": 1, "e": "Footnote 5: the probability of the <API> token is manually set to 0.", "h": "Footnote 5."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lama" data-title="Completing facts" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Facts</div>
+    <h2 class="title">Completing facts</h2>
+    <p class="lede">On sentences with one missing word about a fact, Toolformer beats the GPT-J models by 5 to 19 points and the 25-times-larger GPT-3, because it asks its question-answering tool almost every time.</p>
+  </header>
+  <p>LAMA is a set of sentences with one fact word missing, such as a birthplace or a founder <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.1</a>. The paper uses three subsets, SQuAD, Google-RE and T-REx, keeping only examples whose missing word comes at the end, and counts an answer correct if the right word is among the first five words written. Wikipedia search is switched off for this test, since LAMA is built from Wikipedia.</p>
+  <div class="widget" data-widget="lamaTable"></div>
+  <p>Toolformer improves on the GPT-J models by 11.7, 5.2 and 18.6 points, and beats OPT and GPT-3 on all three <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.1</a>. Table 3 shows it chose the QA tool on 98.1% of examples; another tool 0.7%, none 1.2% <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 3</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On T-REx, how much does Toolformer gain over the best GPT-J baseline?", "o": ["5.2 points", "18.6 points (53.5 against 34.9)", "33.8 points"], "a": 1, "e": "Toolformer (disabled) is the best baseline at 34.9; Toolformer scores 53.5.", "h": "Compare the T-REx column."},
+    {"q": "Why is Wikipedia search switched off for LAMA?", "o": ["LAMA is built from Wikipedia, so searching it could look up the very sentence", "Because it is too slow", "Because the model never uses it"], "a": 0, "e": "§4.2.1 disables it to avoid an unfair advantage.", "h": "Where does LAMA come from?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-math" data-title="Arithmetic word problems" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Arithmetic</div>
+    <h2 class="title">Arithmetic word problems</h2>
+    <p class="lede">Here the calculator turns a model that rarely gets the number right into one that beats GPT-3 by 20 points or more.</p>
+  </header>
+  <p>The math benchmarks ASDiv, SVAMP and MAWPS are short word problems; the first number the model writes counts as its answer <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.2</a>. The paper notes that even with calls disabled, Toolformer does better than GPT-J: finetuning on calculator texts taught it some arithmetic.</p>
+  <div class="widget" data-widget="mathTable"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“This is because the model decides to ask the calculator tool for help in 97.9% of all examples.” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.2</a></p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On ASDiv, how many times higher is Toolformer’s accuracy than GPT-3’s?", "o": ["About 1.2 times", "About 2.9 times (40.4 against 14.0)", "About 10 times"], "a": 1, "e": "40.4 / 14.0 ≈ 2.9.", "h": "Divide."},
+    {"q": "Why is Toolformer (disabled) better than GPT-J on math?", "o": ["Finetuning on C* exposed it to many calculator calls with their results, which taught it some arithmetic", "It secretly calls the calculator", "It is larger"], "a": 0, "e": "§4.2.2 attributes the gain to the additional training on API calls and their results.", "h": "The disabled model has seen e(c, r) during finetuning."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-qa" data-title="Open questions: where it falls short" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Questions</div>
+    <h2 class="title">Open questions: where it falls short</h2>
+    <p class="lede">On real questions Toolformer searches Wikipedia and clearly improves on GPT-J, but GPT-3 stays far ahead. The paper names the reasons.</p>
+  </header>
+  <p>WebQuestions, Natural Questions and TriviaQA are open questions; an answer counts if the right words appear in the first 20 words written <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.3</a>. The QA tool is disabled here, since it was itself trained on Natural Questions; Toolformer can use Wikipedia search, and does so on 99.3% of examples.</p>
+  <div class="widget" data-widget="qaTable"></div>
+  <p>The paper explains the gap to GPT-3 with the quality of the search engine, which often returns irrelevant results, and with the model’s inability to interact with it: it cannot reformulate a query or browse several results <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.3</a>. Both reappear among the limitations (<a href="#ch-limits">Chapter 40</a>).</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is the QA tool disabled for these benchmarks?", "o": ["It is too slow", "It was trained on Natural Questions, which would make the comparison unfair", "It does not accept questions"], "a": 1, "e": "Atlas was finetuned on Natural Questions (§3), one of the three benchmarks.", "h": "What was Atlas trained on?"},
+    {"q": "Which model is best on all three QA benchmarks?", "o": ["Toolformer", "GPT-3", "OPT"], "a": 1, "e": "GPT-3 scores 29.0, 22.6 and 65.9 against Toolformer’s 26.3, 17.7 and 48.8.", "h": "Table 5, last row."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mlqa" data-title="Questions in other languages" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Languages</div>
+    <h2 class="title">Questions in other languages</h2>
+    <p class="lede">With a translator Toolformer improves on its own disabled version in every language, but finetuning on CCNet had already hurt some languages, and GPT-J without tools is sometimes better.</p>
+  </header>
+  <p>MLQA gives a paragraph in English and a question in another language; the answer must be in English <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.4</a>. The translator converts the question.</p>
+  <div class="widget" data-widget="mlqaTable"></div>
+  <p>The results are mixed and the paper says so. Toolformer beats Toolformer (disabled) in all six languages and uses the translator on 63.8% to 94.9% of examples (Hindi 7.3%). But on some languages plain GPT-J is better, which the paper attributes to finetuning on CCNet degrading those languages, possibly because of the distribution shift <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.4</a>. OPT and GPT-3 do poorly because they often answer in the question’s language rather than English.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Against which model does Toolformer improve in all six languages?", "o": ["Toolformer (disabled)", "GPT-J", "GPT-J (All En)"], "a": 0, "e": "Table 6: Toolformer beats its disabled version everywhere, but not always GPT-J.", "h": "Compare rows 3 and 4."},
+    {"q": "Why do OPT and GPT-3 score so low on MLQA?", "o": ["They cannot read English", "They often answer in the language of the question, not in English", "They refuse to answer"], "a": 1, "e": "§4.2.4 gives this as the reason.", "h": "The answer must be in English."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-temporal" data-title="Dates and the calendar" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Time</div>
+    <h2 class="title">Dates and the calendar</h2>
+    <p class="lede">A model cannot know today’s date. On questions about it, the calendar lifts Toolformer from 5.9% to 27.3%.</p>
+  </header>
+  <p>Two benchmarks test time <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.5</a>. <b>TEMPLAMA</b> asks facts that change over time (“X plays for ___”). <b>DATESET</b> was built for the paper from templates about dates relative to today, such as “What day of the week was it 30 days ago?” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper App D</a>.</p>
+  <div class="widget" data-widget="tempTable"></div>
+  <div class="widget" data-widget="dateset"></div>
+  <p>On DATESET the calendar is called on 54.8% of examples and accuracy jumps. On TEMPLAMA the calendar is barely used (0.2%); the gain there comes from the QA tool and Wikipedia search, and the paper notes that answering would need two calls in a row (first the date, then a question with it), which the model cannot do (<a href="#ch-limits">Chapter 40</a>) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.2.5</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How often did Toolformer call the calendar on TEMPLAMA?", "o": ["0.2% of examples", "54.8%", "98.1%"], "a": 0, "e": "Table 7: 0.2% on TEMPLAMA, 54.8% on DATESET.", "h": "§4.2.5."},
+    {"q": "How many DATESET questions are there in all?", "o": ["4,000", "9,400", "500"], "a": 1, "e": "400 + 800 + 800 + 400 + 4,000 + 1,800 + 1,200 = 9,400 (Table 11).", "h": "Add the template counts."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ppl" data-title="No cost to ordinary language modelling" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Language modelling</div>
+    <h2 class="title">No cost to ordinary language modelling</h2>
+    <p class="lede">Finetuning on texts full of calls might make the model worse at plain text. The paper checks, and finds no cost.</p>
+  </header>
+  <p>Perplexity measures how well a model predicts ordinary text (the cross-entropy chapter, <a href="#ch-loss">Chapter 3</a>). The paper evaluates it with calls disabled, on WikiText and on 10,000 held-out CCNet texts <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.3</a>. Calls cannot simply be allowed: the probability of a word would then require summing over every call the model might have made before it, which is intractable <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper footnote 8</a>.</p>
+  <div class="widget" data-widget="pplTable"></div>
+  <p>The decisive comparison is GPT-J + CC against Toolformer (disabled): both 10.3 on WikiText and 10.5 on CCNet <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 8</a>. Learning to call tools did not cost the model anything at plain language modelling.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is Toolformer’s perplexity reported with calls disabled?", "o": ["Calls make perplexity lower", "With calls allowed, the probability of a word would need a sum over all possible calls, which is intractable", "Perplexity cannot be computed for large models"], "a": 1, "e": "Footnote 8 gives this reason.", "h": "Footnote 8."},
+    {"q": "Which two rows of Table 8 should be compared to see the cost of the calls?", "o": ["GPT-J + CC and Toolformer (disabled)", "GPT-J and Toolformer (disabled)", "GPT-J and GPT-J + CC"], "a": 0, "e": "Both were finetuned on the same texts, with and without calls; their perplexities are identical.", "h": "Isolate the calls."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-scaling" data-title="Model size: tools need a capable model" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Model size</div>
+    <h2 class="title">Model size: tools need a capable model</h2>
+    <p class="lede">Applied to smaller models, the method works only from about 775 million parameters on. The figure that shows it is redrawn here from the numbers the paper prints.</p>
+  </header>
+  <p>The paper repeats the method on four GPT-2 models (124M, 355M, 775M and 1.6B parameters), with three tools: QA, calculator and Wikipedia search <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.4</a>. Its Figure 4 plots average scores with and without calls against model size.</p>
+  <div class="widget" data-widget="scalingFig"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The ability to use the tools “only emerges at around 775M parameters: smaller models achieve similar performance both with and without tools”. Wikipedia search is the exception, presumably because it is comparably easy to use <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.4</a>.</p></div>
+  <p>The paper prints no table for the GPT-2 points, so this book does not reproduce them. Part III repeats the experiment with three toy sizes (<a href="#ch-toyscale">Chapter 28</a>): the same question, at a scale where every number can be computed in the page.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "From about what size do models benefit from tools, according to §4.4?", "o": ["124M parameters", "775M parameters", "6.7B parameters"], "a": 1, "e": "Smaller models score about the same with and without tools.", "h": "§4.4, second paragraph."},
+    {"q": "Why does the book not plot the GPT-2 points of Figure 4?", "o": ["Their numbers are not printed in the paper, only drawn", "They are wrong", "GPT-2 was not tested"], "a": 0, "e": "Only the GPT-J points can be computed from Tables 3–5; reading values off a plot would be guessing.", "h": "Paper numbers come only from the paper."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-decoding" data-title="Decoding: how much to nudge" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Analysis</div>
+    <h2 class="title">Decoding: how much to nudge</h2>
+    <p class="lede">Changing k in the top-k rule trades how often the model calls against how well it chooses when to call.</p>
+  </header>
+  <p><a href="#ch-topk">Chapter 17</a> introduced the rule: start a call whenever <code>&lt;API&gt;</code> is among the \(k\) most likely tokens. Table 9 varies \(k\) on T-REx and WebQS <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §5</a>.</p>
+  <div class="widget" data-widget="table9"></div>
+  <p>The numbers tell three stories. More \(k\), more calls: from 40.3% and 8.5% at \(k = 1\) to 98.1% and 100% at \(k = 10\). On T-REx plain greedy decoding already helps (47.8 vs 34.9); on WebQS calls only start at slightly larger \(k\). And at \(k = 1\) the model is <b>calibrated</b>: it calls on the examples it would otherwise get wrong, a property lost at larger \(k\) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §5</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "At k = 1 on T-REx, the model calls on 40.3% of examples with accuracy 53.0 and scores 44.3 on the rest. What is the overall accuracy?", "o": ["About 47.8 (0.403 × 53.0 + 0.597 × 44.3)", "53.0", "48.65, the average of the two"], "a": 0, "e": "A weighted average by the share of examples: 21.4 + 26.4 ≈ 47.8, the All column.", "h": "Weight by 40.3% and 59.7%."},
+    {"q": "What does “calibrated” mean here?", "o": ["The model always calls", "The model calls on the examples it would perform worst on without a call", "The probabilities add up to 1"], "a": 1, "e": "Without calls, the examples it chooses not to call on score above the no-call average (44.3 vs 34.9).", "h": "§5, Decoding Strategy."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-quality" data-title="The quality of the kept calls" data-part="Part IV">
+  <header>
+    <div class="kicker">Results · Analysis</div>
+    <h2 class="title">The quality of the kept calls</h2>
+    <p class="lede">High scores usually mean useful calls, low scores useless ones, with instructive exceptions.</p>
+  </header>
+  <p>Table 10 lists ten CCNet texts with their calls and scores \(L_i^- - L_i^+\) <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §5</a>.</p>
+  <div class="widget" data-widget="table10"></div>
+  <p>The pattern: high values typically correspond to useful calls, low values to calls that provide no useful information <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §5</a>. The paper points out an exception: a Wikipedia search for “Fast train success” scores 0.92 although it gives no relevant information, because its result still reduces perplexity. The table holds the opposite case too: a calendar call the authors mark useful (“Enjoy these pictures from the … Easter Egg Hunt”) scores only 0.33; on this book’s reading, the words right after it name the event, not a date. The paper argues that some unfiltered noise can even help, “as it forces the model finetuned on C* to not always blindly follow the results of each call it makes” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §5</a>.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A call scores 0.92 but is useless. With τf = 1, what happens to it?", "o": ["It is dropped, because 0.92 < 1", "It is kept", "It is checked by a human"], "a": 0, "e": "The filter only compares the score with τf; at 1 this example is dropped, at 0.5 it would be kept.", "h": "Compare with τf."},
+    {"q": "On this book’s reading, why can a useful calendar call score low?", "o": ["Calendars are wrong", "The words right after it are not about the date, so the result does not make them easier to predict", "Calendar calls are always dropped"], "a": 1, "e": "The filter scores only the next few words; if they do not need the date, the call gets no credit.", "h": "The weights cover five words."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="What Toolformer cannot do" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · Limits</div>
+    <h2 class="title">What Toolformer cannot do</h2>
+    <p class="lede">The paper lists five limitations. Each follows directly from how the training data is made, and the toy shows two of them.</p>
+  </header>
+  <ul><li><b>No chaining.</b> Toolformer cannot use the output of one tool as the input of another. The calls for each tool are sampled independently, so the finetuning data contains no chained calls <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §7</a>. TEMPLAMA showed the cost: “ask the calendar, then ask QA with the date” is out of reach (<a href="#ch-temporal">Chapter 35</a>).</li>
+  <li><b>No interaction.</b> A search engine can return hundreds of results; the model cannot browse them or refine its query <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §7</a>, which is part of why GPT-3 stays ahead on open questions (<a href="#ch-qa">Chapter 33</a>).</li>
+  <li><b>Sensitivity to wording.</b> Whether the model calls a tool often depends on the exact wording of its input, as language models are sensitive to their prompts in general <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §7</a>.</li>
+  <li><b>Sample inefficiency.</b> “Processing more than a million documents results in only a few thousand examples of useful calls to the calculator API” <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §7</a>. The paper suggests applying the method iteratively, as bootstrapping methods do.</li>
+  <li><b>No cost awareness.</b> Calling a tool costs time and computation, and that cost differs by tool; the model ignores it when deciding <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §7</a>.</li></ul>
+  <div class="widget" data-widget="wordingDemo"></div>
+  <div class="widget" data-widget="yieldDemo"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can Toolformer not chain tools?", "o": ["Calls for each tool were sampled independently, so its training data has no chained calls", "Its decoder forbids two tools", "Tools cannot read each other’s output"], "a": 0, "e": "§7: no examples of chained tool use in the finetuning dataset. The one-call limit at decoding (§4.2) adds to it.", "h": "Where did the model learn its calls?"},
+    {"q": "What remedy does the paper suggest for sample inefficiency?", "o": ["Larger models", "Applying the approach iteratively, as bootstrapping methods do", "Writing more prompts"], "a": 1, "e": "§7 suggests iterating, similar to related bootstrapping approaches.", "h": "§7, sample inefficiency."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-place" data-title="Where Toolformer sits" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · Context</div>
+    <h2 class="title">Where Toolformer sits</h2>
+    <p class="lede">Toolformer joined two lines of work: models that learn from text they generate themselves, and models that call tools. It made tool use a learned habit rather than a prompted instruction.</p>
+  </header>
+  <p>The paper places itself among three kinds of related work <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §6</a>:</p>
+  <ul><li><b>Language-model pretraining with extra text</b>: metadata, HTML tags, Wikipedia markup or retrieved passages inserted during training. Toolformer differs in that the model itself decides when to get such information.</li>
+  <li><b>Tool use</b>: models trained with much human supervision (LaMDA, BlenderBot, WebGPT) or prompted for one task (PAL, ReAct and others); TALM is the closest, self-supervised but task-specific.</li>
+  <li><b>Bootstrapping</b>: training a model on its own filtered predictions, from Yarowsky’s word-sense method (1995) to STaR (2022), which trains on reasoning chains that led to right answers. Toolformer filters by perplexity instead of correctness.</li></ul>
+  <p>Two pieces of the method generalise beyond tools. First, <b>self-annotation</b>: a model writes candidate training data, and a cheap automatic criterion keeps the good part. Second, <b>loss reduction as a usefulness signal</b>: information is worth having if it makes the following text easier to predict. That second idea needs no labels for any task.</p>
+  <p>What came after is outside the paper. In practice, tool use in deployed language models came to rely on finetuning with many examples of structured calls, often with a list of available tools given in the prompt, so that a model can call tools it has never seen. In this collection, <a href="../rag/">RAG (lesson 22)</a> takes the opposite design choice for one tool, retrieval: the model is given retrieved passages for every input, instead of deciding when to ask.</p>
+  <div class="widget" data-widget="lineage"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does Toolformer’s filter differ from STaR’s?", "o": ["STaR uses no filter", "Toolformer keeps calls that reduce loss on the following text; STaR keeps reasoning that led to a correct answer", "They are the same"], "a": 1, "e": "§6 places both among bootstrapping methods; the criteria differ: perplexity against correctness.", "h": "What does each check?"},
+    {"q": "Which piece of Toolformer needs no labelled task data?", "o": ["The usefulness signal L− − L+, computed from ordinary text", "The evaluation benchmarks", "The tool implementations"], "a": 0, "e": "The filter uses only the model’s own predictions of the text, so any text corpus will do.", "h": "The filter chapter."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-summary" data-title="Toolformer on one page" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · Summary</div>
+    <h2 class="title">Toolformer on one page</h2>
+    <p class="lede">Four steps, one inequality, one decoding trick.</p>
+  </header>
+  <ol><li><b>Sample positions</b>: with a few-shot prompt \(P(x)\), compute \(p_i = p_M(\texttt{&lt;API&gt;} \mid P(x), x_{1:i-1})\) and keep the top \(k\) above \(\tau_s\).</li>
+  <li><b>Sample calls</b>: \(m\) calls at each position, ended by <code>&lt;/API&gt;</code>.</li>
+  <li><b>Execute</b> them to get text results \(r_i\).</li>
+  <li><b>Filter</b>: keep a call if \(L_i^- - L_i^+ \ge \tau_f\), where \(L_i^+\) is the weighted loss of the next words with the call and result in front, and \(L_i^-\) the better of no call and the call without result. Merge kept calls into the texts to get \(C^*\) and finetune \(M\) on it.</li></ol>
+  <p>At inference, decode greedily, but open a call whenever <code>&lt;API&gt;</code> is among the top \(k = 10\) tokens; at “→” run the tool and paste its answer; at most one call per input.</p>
+  <p>With this, GPT-J (6.7B) gained 5–19 points on the LAMA subsets and 23–29 points on arithmetic word problems over its best GPT-J baseline, and beat GPT-3 (175B) on both, without losing perplexity <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 3</a>, <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 4</a>, <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper Table 8</a>. The ability needs a capable model: it appeared only from about 775M parameters <a class="cite" href="https://arxiv.org/abs/2302.04761v1">Paper §4.4</a>.</p>
+  <div class="widget" data-widget="recap"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In one sentence, what decides whether a sampled call enters the training data?", "o": ["Whether the call with its result lowers the weighted loss of the next few words by at least τf compared with no call or the call without result", "Whether a human judges it useful", "Whether the tool returned any result"], "a": 0, "e": "That is the filter L− − L+ ≥ τf.", "h": "The heart of the method."},
+    {"q": "What does the model need to learn at all, according to §4.4?", "o": ["Nothing; tools always help", "Enough size: around 775M parameters before tool use helps", "A special vocabulary"], "a": 1, "e": "Smaller GPT-2 models scored about the same with and without tools.", "h": "Figure 4."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The paper’s formulas and settings, and the toy’s, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ The method (§2, §4.1)</div>
+    <p><b>Call</b> \(c = (a_c, i_c)\); \(e(c) = \texttt{&lt;API&gt;} a_c(i_c) \texttt{&lt;/API&gt;}\), \(e(c, r) = \texttt{&lt;API&gt;} a_c(i_c) \rightarrow r \texttt{&lt;/API&gt;}\), written “ [”, “->”, “]”. <b>Positions</b> \(p_i = p_M(\texttt{&lt;API&gt;} \mid P(x), x_{1:i-1})\), keep \(p_i > \tau_s\), top \(k\). <b>Calls</b>: \(m\) samples per position until <code>&lt;/API&gt;</code>. <b>Loss</b> \(L_i(z) = -\sum_{j \ge i} w_{j-i} \log p_M(x_j \mid z, x_{1:j-1})\), \(w_t = \tilde w_t / \sum_s \tilde w_s\), \(\tilde w_t = \max(0, 1 - 0.2t)\), so \(w = (1, .8, .6, .4, .2)/3\). <b>Filter</b> \(L_i^+ = L_i(e(c_i, r_i))\), \(L_i^- = \min(L_i(\varepsilon), L_i(e(c_i, \varepsilon)))\), keep if \(L_i^- - L_i^+ \ge \tau_f\); \(e(c_i, r_i)\) given as a prefix. <b>Data</b> \(x^* = x_{1:i-1}, e(c_i, r_i), x_{i:n}\); finetune on \(C^*\). <b>Decoding</b>: greedy, <code>&lt;API&gt;</code> if in the top \(k = 10\), at most one call; at “→” run the tool.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Settings (App. A, App. B)</div>
+    <p>\(\tau_s = 0.05\), \(\tau_f = 1\), \(k = 5\), \(m = 5\); calculator and translator \(\tau_s = 0\), \(\tau_f = 0.5\), \(k = 20\), \(m = 10\). GPT-J 6.7B on CCNet; batch 128, learning rate \(10^{-5}\), 10% warm-up, ≤ 25,000 examples per API, ≤ 1,024 tokens, ≤ 2,000 steps, 8 × A100 40GB.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ The toy’s settings</div>
+    <p>872 words; base models with 16, 32 and 64-wide layers (20,544, 53,376, 155,904 weights) trained on 300,000 texts; the paper’s \(\tau_s\), \(k\), \(m\), weights and prefix scoring; \(\tau_f = 0.2\) (the paper’s 1 is out of reach for one-word answers, Chapter on the toy’s scores); one call kept per text; 6,000 texts annotated; 562 finetuning steps.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 Headline numbers</div>
+    <p>LAMA (SQuAD, Google-RE, T-REx) 33.8, 11.5, 53.5 vs GPT-J 17.8, 4.9, 31.9 and GPT-3 26.8, 7.0, 39.8. Math (ASDiv, SVAMP, MAWPS) 40.4, 29.4, 44.0 vs GPT-3 14.0, 10.0, 19.8. QA below GPT-3. DATESET 27.3 vs 5.9 disabled. Perplexity unchanged (10.3/10.5). Tool use from ≈ 775M parameters.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Corpus; Dataset; Hyperparameter; Learning rate; Logit; Loss; Parameter; Probability distribution; Softmax; Token; Training; Vocabulary; Weight">
+    <dt>API (application programming interface)</dt><dd>A fixed way for one program to ask another for something: here, a tool that takes text and returns text.</dd>
+    <dt>API call \(c = (a_c, i_c)\)</dt><dd>The name of a tool and its input, written into the text.</dd>
+    <dt>Annotation</dt><dd>Marking up a text with extra information; here, inserting tool calls.</dd>
+    <dt>Bootstrapping</dt><dd>Training a model on its own filtered predictions.</dd>
+    <dt>\(C\), \(C^*\)</dt><dd>The original text dataset, and the same texts with kept calls inserted.</dd>
+    <dt>Calibration</dt><dd>Here: calling a tool on the examples the model would otherwise get wrong.</dd>
+    <dt>CCNet</dt><dd>A cleaned subset of Common Crawl web text; the paper’s \(C\).</dd>
+    <dt>Cross-entropy</dt><dd>The sum of −log of the probabilities given to the actual words; lower is better.</dd>
+    <dt>Few-shot prompt</dt><dd>A prompt with a handful of worked examples of a task.</dd>
+    <dt>Finetuning</dt><dd>Training an already trained model further, on new data.</dd>
+    <dt>GPT-J</dt><dd>An open 6.7-billion-parameter language model; the paper’s \(M\).</dd>
+    <dt>Greedy decoding</dt><dd>Always writing the most likely next token.</dd>
+    <dt>In-context learning</dt><dd>Doing a task from examples in the prompt, without changing weights.</dd>
+    <dt>LAMA</dt><dd>Sentences with one missing fact word, used to probe what a model knows.</dd>
+    <dt>Perplexity</dt><dd>exp of the average loss per token: how many equally likely choices the model is torn between.</dd>
+    <dt>Prefix</dt><dd>Text placed before another text; the filter gives the call as a prefix.</dd>
+    <dt>Sampling (from a model)</dt><dd>Drawing the next word at random according to its probability.</dd>
+    <dt>Self-supervised</dt><dd>Learning from signals in the data itself, without human labels.</dd>
+    <dt>\(\tau_s\), \(\tau_f\)</dt><dd>The sampling threshold on \(p_i\), and the filtering threshold on the loss reduction.</dd>
+    <dt>Top-\(k\)</dt><dd>The \(k\) most likely next tokens.</dd>
+    <dt>Zero-shot</dt><dd>Evaluated without any example of the task.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-refs" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Timo Schick, Jane Dwivedi-Yu, Roberto Dessì, Roberta Raileanu, Maria Lomeli, Luke Zettlemoyer, Nicola Cancedda, Thomas Scialom. <a href="https://arxiv.org/abs/2302.04761v1">Toolformer: Language Models Can Teach Themselves to Use Tools</a>. arXiv:2302.04761v1 (February 2023), distributed under arXiv’s non-exclusive licence. Section, table, figure, footnote and appendix numbers follow this version. The NeurIPS 2023 version (which adds Eric Hambro as an author) merges some tables, moves the analysis to appendices and adds an appendix on LLaMA; the book does not use it.</li>
+    <li><b>The code:</b> the authors released none. The book cites <a href="https://github.com/lucidrains/toolformer-pytorch/tree/27e633217f11bb56a277436b584f2347442869c9">lucidrains/toolformer-pytorch</a> at commit 27e6332, MIT licence (copyright Phil Wang), an open reimplementation marked work in progress, by file and line; its departures from the paper are listed in the reimplementation chapter. <a href="realprompts.js">realprompts.js</a> holds its four prompts.</li>
+    <li><b>In this book:</b> <a href="gpt.js">gpt.js</a> (the toy GPT, from lesson 10), <a href="toolworld.js">toolworld.js</a> and <a href="toyvocab.js">toyvocab.js</a> (the toy’s texts, words and tools), <a href="common.js">common.js</a> (decoding and the paper’s pipeline), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-results.js">toy-results.js</a> and <a href="toy-weights.js">toy-weights.js</a> (the offline toy experiments and the stored toys).</li>
+    <li><b>Cited by the paper and named in the book:</b> Wang and Komatsuzaki (2021), GPT-J; Wenzek et al. (2020), CCNet; Izacard et al. (2022), Atlas; Robertson et al. (1995), BM25, and Petroni et al. (2021) KILT; Costa-jussà et al. (2022), NLLB; Petroni et al. (2019), LAMA; Radford et al. (2019), GPT-2; Brown et al. (2020), GPT-3; Zhang et al. (2022), OPT; Parisi et al. (2022), TALM; Gao et al. (2022), PAL; Yao et al. (2022), ReAct; Nakano et al. (2021), WebGPT; Thoppilan et al. (2022), LaMDA; Zelikman et al. (2022), STaR; Yarowsky (1995).</li>
+    <li><b>In this collection:</b> earlier, <a href="../gpt3/">GPT-3 (10)</a>, <a href="../chain_of_thought/">Chain-of-Thought (12)</a>, <a href="../react/">ReAct (15)</a>, <a href="../reflexion/">Reflexion (17)</a>; later, <a href="../rag/">RAG (22)</a>, <a href="../instructgpt/">InstructGPT (44)</a>.</li>
+  </ul>
+  <p class="small">Figures: no figure of the paper is reproduced; all diagrams are drawn for this book, and the paper’s tables are redrawn as interactive tables and charts from their printed numbers. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">Toolformer Interactive Web Book, lesson 18 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Schick et al. (2023), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model, toy world, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/lib/nn.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="gpt.js"></script>
+<script src="toyvocab.js"></script>
+<script src="toolworld.js"></script>
+<script src="realprompts.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="common.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
