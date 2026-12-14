@@ -1,0 +1,1065 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentence-BERT · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks” (Reimers and Gurevych, 2019) from absolute zero: vectors and cosine similarity, semantic similarity benchmarks and Spearman’s rank correlation, why BERT’s cross-encoder is too slow for search and why its raw outputs make poor embeddings, siamese networks, pooling, the classification, regression and triplet objectives, every result of the paper with its exact numbers, and a toy SBERT you can train in your browser.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #4553b8; --accent-soft: #e8eafa; --accent-ink: #232c73; }
+  :root[data-theme="dark"] { --accent: #9ba8f5; --accent-soft: #1d2140; --accent-ink: #e1e5fd; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #9ba8f5; --accent-soft: #1d2140; --accent-ink: #e1e5fd; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .widget .ok { color: #2f855a; font-weight:600; } .widget .bad { color: #c0392b; }
+  .cols2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; } @media (max-width: 700px) { .cols2 { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { .katex-display > .katex { font-size: .86em; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+
+<body data-store="ai49:sentence_bert:" data-lesson="sentence_bert" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">SB</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 20</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Sentence-BERT,<br><em>from zero.</em></h1>
+  <p class="sub">BERT is excellent at judging whether two sentences mean the same, but only when it reads them together. Finding the most similar pair among 10,000 sentences that way takes about 50 million passes through the network, some 65 hours on a 2019 graphics card. And BERT’s outputs for a single sentence, averaged or taken at the [CLS] token, make poor sentence vectors: on similarity benchmarks they lose to plain averaged word vectors. Sentence-BERT fine-tunes BERT as a siamese network, two copies with one set of weights, on a million sentence pairs labelled entailment, contradiction or neutral. Afterwards each sentence gets one vector, and the cosine between two vectors tracks human similarity judgements better than any earlier sentence embedding. The 65 hours become about 5 seconds. This book starts from “what is a vector?”, unpacks every formula, walks through every result of the paper with its exact numbers, and lets you train a small Sentence-BERT in your browser.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/1908.10084">Nils Reimers and Iryna Gurevych, “Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks”, EMNLP-IJCNLP 2019, pp. 3982–3992 (arXiv:1908.10084)</a>. The paper is under arXiv’s non-exclusive licence, so its figures are redrawn and its numbers quoted. The authors released their code as <a href="https://github.com/UKPLab/sentence-transformers/tree/5cacadb058234af54d701f072c17559abb6918ac">UKPLab/sentence-transformers</a> under the Apache-2.0 licence; this book cites v0.2.3 (commit 5cacadb), the release current when the paper appeared. This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/1908.10084">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">49 short chapters, 5 parts, and 54 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 20 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own, though <a href="../bert/">BERT (lesson 9)</a> is its direct ancestor and <a href="../word2vec/">Word2Vec (lesson 1)</a> introduced embeddings. The toy SBERT in this book is built on lesson 9’s toy BERT.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–11. Sentences as vectors, cosine similarity, similarity benchmarks and Spearman’s rank correlation, BERT and the cross-encoder, the 65-hour problem, the obvious shortcuts and why they fail, earlier sentence embeddings, and natural language inference.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 12–24. Siamese networks, pooling and masks, the classification objective and why it uses |u − v|, gradients through both towers, the regression and triplet objectives, the training set-up and optimiser, inference, smart batching, and the released code.</span></div>
+    <div class="card"><b>Part III · The toy</b><span>Chapters 25–37. A tiny world of sentences written from known meanings, toy similarity scores and toy NLI, lesson 9’s pre-trained toy BERT, baselines, a toy SBERT trained live in your browser, and the paper’s experiments rerun on the toy: STS, the cross-encoder, the ablation, triplets, a SentEval-style probe and search.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 38–45. Every table with its exact numbers: unsupervised STS, why BERT fails with cosine, the STS benchmark, argument similarity, Wikipedia sections, SentEval, the ablation and speed.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 46–48. Limits, what came after, and the paper on one page.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §3</a> link to it; numbering follows the EMNLP version.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>These boxes cite <a href="https://github.com/UKPLab/sentence-transformers/tree/5cacadb058234af54d701f072c17559abb6918ac">UKPLab/sentence-transformers</a> at v0.2.3 by file and line. The book’s own files are <a href="sbert.js">sbert.js</a> (pooling, the siamese network, the three objectives, training, the cross-encoder, Spearman, toy GloVe and the probe), <a href="world.js">world.js</a> (the toy sentences, similarity scores and NLI pairs) and, from lesson 9, <a href="bert.js">bert.js</a> (the toy BERT) and <a href="toy.js">toy.js</a> (its vocabulary).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy</div><p>What is <b>exact</b>: every number about the paper’s data, models and results, from the paper. What is a <b>toy</b>: a 2-layer, 32-dimensional BERT (from lesson 9) instead of BERT-base, a world of 97 tokens, short sentences written from known meanings, toy similarity scores from fixed rules instead of human judgements, and 64,000 toy NLI pairs instead of a million. The toy runs the paper’s <em>procedure</em> and shows its mechanisms, not its numbers; every toy number is marked “toy”. Where the toy disagrees with the paper, the toy chapters say so.</p></div>
+</section>
+
+<section class="chapter" id="ch-idea" data-title="The idea in one page" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">The idea in one page</h2>
+    <p class="lede">Give every sentence its own vector, then compare vectors.</p>
+  </header>
+  <p>You have 10,000 sentences and want the two that mean most nearly the same thing. BERT, the model of lesson 9, is very good at judging whether two sentences mean the same. But it judges them <em>together</em>: you feed it both sentences at once and it gives you a score. To find the best pair among 10,000 sentences you must feed it every pair, about 50 million of them. On a strong 2019 graphics card that takes about 65 hours.</p>
+  <p>Sentence-BERT (SBERT) changes one thing. It feeds each sentence through BERT <em>on its own</em> and turns the output into a single list of numbers, a <b>sentence embedding</b>. Two sentences that mean similar things get embeddings that point in similar directions. Now the 10,000 sentences need only 10,000 passes through BERT (about 5 seconds), and comparing all pairs of embeddings is simple arithmetic (about 0.01 seconds).</p>
+  <div class="widget" data-widget="ideaSearch"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The trick is in the training. BERT’s own outputs, averaged, make poor sentence embeddings: on the paper’s benchmarks they do worse than averaging plain word vectors. SBERT fine-tunes BERT so that its outputs become good embeddings. It runs two copies of the same network side by side (a <b>siamese</b> network), one per sentence, and trains them on sentence pairs labelled “entailment”, “contradiction” or “neutral”. After about 20 minutes of training, cosine similarity between SBERT embeddings tracks human similarity judgements better than any earlier sentence embedding.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The abstract gives the headline: finding the most similar pair in 10,000 sentences drops “from 65 hours with BERT / RoBERTa to about 5 seconds with SBERT, while maintaining the accuracy from BERT” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Abstract</a>. On seven similarity benchmarks, SBERT beats InferSent by 11.7 points and the Universal Sentence Encoder by 5.5 <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §1</a>.</p></div>
+  <p>This book builds all of it from zero. Part I covers the background: vectors, cosine similarity, what similarity benchmarks measure, BERT, and why BERT is slow for this job. Part II goes through SBERT’s method: the siamese network, pooling, the three training objectives and the training set-up, with the released code. Part III trains a small SBERT in your browser, on a toy world of short sentences. Part IV gives every result of the paper with its exact numbers, and Part V covers the limits.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does SBERT produce for each sentence?", "o": ["A score between the sentence and every other sentence", "One fixed-size vector, its sentence embedding", "A label: entailment, contradiction or neutral", "One vector per word"], "a": 1, "e": "SBERT turns each sentence into one vector. Similarity between two sentences is then the cosine of their two vectors, computed without running the network again.", "h": "What can be stored and reused?"},
+    {"q": "Why does BERT need about 50 million passes to find the most similar pair among 10,000 sentences?", "o": ["Because it reads each sentence 5,000 times during training", "Because it scores pairs, and 10,000 sentences make about 50 million pairs", "Because each sentence is split into 5,000 tokens"], "a": 1, "e": "BERT compares two sentences by reading them together, so every pair needs its own pass: \\(10{,}000 \\cdot 9{,}999 / 2 = 49{,}995{,}000\\) <a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §1<\/a>.", "h": "Count pairs, not sentences."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-vectors" data-title="Sentences as points" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Sentences as points</h2>
+    <p class="lede">A list of numbers can stand for a meaning.</p>
+  </header>
+  <p>A <b>vector</b> is a list of numbers, such as \((0.2, -1.3, 0.7)\). With two numbers you can draw it as an arrow from the origin to a point on a page; with three, as an arrow in a room. Language models use vectors with hundreds of numbers (BERT-base: 768). Nobody can picture 768 directions, but the arithmetic is the same as on a page.</p>
+  <p>An <b>embedding</b> is a vector that stands for something: a word, an image, a sentence. Lesson 1 (<a href="../word2vec/">Word2Vec</a>) gave every <em>word</em> a vector, so that words used in similar ways got nearby vectors. A <b>sentence embedding</b> does the same for whole sentences. If it works, “the dog barks .” and “the dog does bark .” land close together, and “the film was great .” lands far away.</p>
+  <div class="widget" data-widget="pointsPlot"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget shows real embeddings: sentences of this book’s toy world, embedded by the toy SBERT trained in Part III (32 numbers each), then flattened to two dimensions so they fit the page. Flattening keeps the two directions in which the points spread most (principal component analysis), so some distances are distorted, but the groups are real: sentences about the same animal or the same day sit together.</p></div>
+  <p>Why one vector per sentence? Because vectors can be stored, indexed and compared quickly. Once each sentence has a vector, “which stored sentence is closest to this new one?” becomes a geometry question, and there are fast tools for geometry questions. That is what makes search over millions of sentences, clustering, and later retrieval systems (<a href="../dpr/">Dense Passage Retrieval, lesson 21</a>; <a href="../rag/">RAG, lesson 22</a>) possible.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a sentence embedding?", "o": ["A fixed-size vector that stands for the meaning of a whole sentence", "The list of token IDs of a sentence", "A table of attention weights"], "a": 0, "e": "One vector per sentence, of the same length for every sentence, so that any two can be compared.", "h": "Fixed size, one per sentence."},
+    {"q": "The widget flattens 32-number vectors to two numbers. What does that cost?", "o": ["Nothing: two numbers hold all the information", "Some distances on the page are distorted, because most of the variation is dropped", "The groups in the picture are invented by the flattening"], "a": 1, "e": "Principal component analysis keeps the two directions with the most spread and drops the rest, so points that look close may be far apart in the other 30 directions. The groups themselves are in the data.", "h": "What happens to the other 30 numbers?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cosine" data-title="Cosine similarity, unpacked" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Cosine similarity, unpacked</h2>
+    <p class="lede">How alike are two directions?</p>
+  </header>
+  <p>To compare two sentence embeddings, SBERT uses <b>cosine similarity</b>: the cosine of the angle between the two arrows. Arrows pointing the same way give 1, perpendicular arrows give 0, opposite arrows give −1. The lengths of the arrows do not matter, only their directions.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For two vectors \(u = (u_1, \dots, u_n)\) and \(v = (v_1, \dots, v_n)\):</p>
+  \[ \cos(u, v) = \frac{u \cdot v}{\lVert u \rVert\,\lVert v \rVert} = \frac{\sum_{i=1}^{n} u_i v_i}{\sqrt{\sum_i u_i^2}\,\sqrt{\sum_i v_i^2}} \]
+  <p>The top, \(u \cdot v\), is the <b>dot product</b>: multiply matching entries and add. The bottom divides by the two lengths \(\lVert u \rVert\) and \(\lVert v \rVert\) (Pythagoras in \(n\) dimensions). Dividing by the lengths is what makes the result depend only on the angle \(\theta\) between the arrows: \(u \cdot v = \lVert u \rVert \lVert v \rVert \cos\theta\).</p>
+  <p>Two examples. For \(u = (1, 0)\) and \(v = (1, 1)\): \(u \cdot v = 1\), \(\lVert u \rVert = 1\), \(\lVert v \rVert = \sqrt{2}\), so \(\cos = 1/\sqrt{2} \approx 0.707\), the cosine of 45°. Doubling \(v\) to \((2, 2)\) changes nothing: the top and the bottom both double.</p>
+  </div>
+  <div class="widget" data-widget="cosineToy"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Cosine treats every one of the \(n\) entries the same way: each contributes \(u_i v_i\) to the top. That is fine if every entry carries meaning. It is a problem if a few entries are large for every sentence (they dominate the sum and make all cosines high), or if some entries matter more than others. <a href="#ch-whyfail">Chapter 39</a> shows this is exactly why plain BERT outputs fail under cosine.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In the code, the evaluator computes the cosine as one minus scikit-learn’s cosine distance <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/evaluation/EmbeddingSimilarityEvaluator.py#L82">EmbeddingSimilarityEvaluator.py L82</a>, and the regression objective uses <code>torch.cosine_similarity</code> <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/losses/CosineSimilarityLoss.py#L16-L17">CosineSimilarityLoss.py L16–17</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the cosine similarity of \\(u = (3, 4)\\) and \\(v = (6, 8)\\)?", "o": ["0.5", "1", "0", "50"], "a": 1, "e": "\\(v = 2u\\): same direction. The dot product is 50 and the lengths are 5 and 10, so \\(50/50 = 1\\).", "h": "Is one a multiple of the other?"},
+    {"q": "Which change leaves \\(\\cos(u, v)\\) unchanged?", "o": ["Multiplying \\(u\\) by 10", "Adding 10 to every entry of \\(u\\)", "Swapping the first two entries of \\(u\\) only"], "a": 0, "e": "Scaling an arrow keeps its direction. Adding a constant to every entry moves the arrow towards the diagonal \\((1, 1, \\dots, 1)\\), which changes its direction.", "h": "Length does not matter; direction does."},
+    {"q": "Two embeddings have cosine \\(-1\\). What does that mean geometrically?", "o": ["They are perpendicular", "They point in exactly opposite directions", "One of them is the zero vector"], "a": 1, "e": "\\(\\cos 180° = -1\\). Perpendicular arrows give 0; a zero vector has no direction (the code clamps its length to avoid dividing by zero).", "h": "The angle is 180°."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-sts" data-title="What “similar meaning” means" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">What “similar meaning” means</h2>
+    <p class="lede">Semantic textual similarity, scored 0 to 5.</p>
+  </header>
+  <p>How do we know whether a sentence embedding is good? The main test in the paper is <b>semantic textual similarity</b> (STS). People were shown pairs of sentences and asked how similar their meanings are, on a scale from 0 (unrelated) to 5 (the same meaning). A good model should give high similarity to pairs that people scored high, and low similarity to pairs people scored low.</p>
+  <div class="widget" data-widget="stsScale"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper uses the STS tasks of 2012 to 2016 (STS12 to STS16, from the yearly SemEval shared tasks), the STS benchmark (STSb, Cer et al. 2017) and SICK-Relatedness. “These datasets provide labels between 0 and 5 on the semantic relatedness of sentence pairs” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.1</a>. STSb has 8,628 sentence pairs from captions, news and forums, split into train (5,749), dev (1,500) and test (1,379) <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.2</a>.</p></div>
+  <p>Notice what the scale asks about: <em>meaning</em>, not shared words. “A man is playing a guitar.” and “A woman is playing a guitar.” share almost every word but are not the same; two sentences can share no content word at all and still mean the same thing. A model that only counts shared words will get some pairs badly wrong.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget uses this book’s toy world, where each sentence is written from a known meaning and the toy’s similarity rules give every pair a score from 0 to 5 (<a href="#ch-toygold">Chapter 26</a>). The real STS scores come from people, averaged over several annotators.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In STS data, what does a score of 5 mean?", "o": ["The two sentences mean the same thing", "The two sentences share five words", "The two sentences are five words long"], "a": 0, "e": "The scale runs from 0 (unrelated meaning) to 5 (equivalent meaning).", "h": "It is about meaning."},
+    {"q": "Which pair would a word-counting method probably over-score?", "o": ["“The dog barks.” / “The dog does bark.”", "“Tom fed the dog.” / “Tom does not feed the dog.”", "“The film was great.” / “The cow eats grass.”"], "a": 1, "e": "The second pair shares almost all its words but flips the meaning. A word-overlap method sees near-identical sentences.", "h": "Look for many shared words but a different meaning."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-spearman" data-title="Measuring a similarity model" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Measuring a similarity model</h2>
+    <p class="lede">Spearman’s rank correlation, unpacked.</p>
+  </header>
+  <p>A model gives each pair a cosine, people give it a score from 0 to 5. The two are on different scales, so we cannot simply subtract them. What we want to know is whether the model puts the pairs <em>in the same order</em> as people do. That is what <b>Spearman’s rank correlation</b> \(\rho\) (rho) measures.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Replace every model score by its <b>rank</b> among the model scores (smallest = 1), and every human score by its rank among the human scores; tied values share the average of their ranks. Then compute the ordinary (Pearson) correlation of the two lists of ranks:</p>
+  \[ \rho = \frac{\sum_i (r_i - \bar r)(s_i - \bar s)}{\sqrt{\sum_i (r_i - \bar r)^2}\,\sqrt{\sum_i (s_i - \bar s)^2}} \]
+  <p>Here \(r_i\) is the rank of pair \(i\) by the model, \(s_i\) its rank by people, and \(\bar r, \bar s\) the mean ranks. \(\rho = 1\) means the same order, \(\rho = 0\) no relation, \(\rho = -1\) the reverse order. The paper reports \(\rho \times 100\), so 77.03 means \(\rho = 0.7703\).</p>
+  </div>
+  <div class="widget" data-widget="spearmanToy"></div>
+  <div class="widget" data-widget="tiesRank"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper explains its choice: earlier work often reported Pearson correlation, the correlation of the raw scores, but Reimers et al. (2016) showed that Pearson is badly suited to STS. The paper instead computes the cosine between the two sentence embeddings and reports Spearman’s rank correlation between the cosines and the gold labels <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.1</a>. Ranks ignore the scale of the cosines: if a model gives every pair a cosine between 0.9 and 1.0 but in the right order, Spearman is still perfect.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The evaluator computes Pearson and Spearman with SciPy for four scores: cosine, negative Manhattan distance, negative Euclidean distance and dot product <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/evaluation/EmbeddingSimilarityEvaluator.py#L82-L103">EmbeddingSimilarityEvaluator.py L82–103</a>. The paper ran its experiments with negative Manhattan and Euclidean distances too, and “the results for all approaches remained roughly the same” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A model gives every pair a cosine between 0.95 and 0.99, in exactly the order people would. What is its Spearman \\(\\rho\\)?", "o": ["About 0.04", "1", "It cannot be computed"], "a": 1, "e": "Spearman uses only the order. The scores are squeezed together but correctly ordered, so the ranks agree perfectly.", "h": "Ranks forget the scale."},
+    {"q": "The paper reports “77.03” for SBERT-NLI-base on STSb. What is \\(\\rho\\)?", "o": ["77.03", "0.7703", "7.703"], "a": 1, "e": "Tables report \\(\\rho \\times 100\\).", "h": "Divide by 100."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-bert" data-title="BERT in one chapter" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">BERT in one chapter</h2>
+    <p class="lede">One vector per token, and a special [CLS].</p>
+  </header>
+  <p>BERT (lesson 9, <a href="../bert/">BERT</a>) is a <b>transformer encoder</b>. It splits a text into <b>tokens</b> (words and pieces of words), adds two special tokens, <code>[CLS]</code> at the start and <code>[SEP]</code> at the end, and turns each token into a vector. Then a stack of layers (12 in BERT-base, 24 in BERT-large) lets every token’s vector take in information from every other token through <b>attention</b>. What comes out is one vector per token, each now shaped by the whole sentence.</p>
+  <div class="widget" data-widget="bertTokens"></div>
+  <p>BERT was pre-trained on two tasks: guessing hidden words (the <b>masked language model</b>) and guessing whether a second sentence really followed the first (next-sentence prediction). For next-sentence prediction it used the output at <code>[CLS]</code>, passed through a small extra layer, the <b>pooler</b>. That is why people expected the <code>[CLS]</code> output to summarise the input.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget runs this book’s toy BERT: the 2-layer, 32-dimensional model pre-trained in lesson 9 on a tiny world of 97 tokens. Its outputs are real: change the sentence and every row changes, because attention mixes information between tokens. SBERT starts from exactly this kind of pre-trained network; the paper uses BERT-base (12 layers, 768 numbers per token) and BERT-large (24 layers, 1024).</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In the release, the BERT module returns all token outputs of the last layer and, separately, the <code>[CLS]</code> output as <code>output_tokens[:, 0, :]</code>: the raw first row, <em>not</em> BERT’s pooler <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/BERT.py#L30-L35">models/BERT.py L30–35</a>. Inputs are cut to 128 tokens by default <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/BERT.py#L15-L23">L15–23</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does BERT output for a sentence of 7 tokens (including [CLS] and [SEP])?", "o": ["One vector", "Seven vectors, one per token", "Seven numbers"], "a": 1, "e": "An encoder gives one output vector per input token. Turning those into one sentence vector is the job of pooling (<a href=\"#ch-pooling\">Chapter 13<\/a>).", "h": "One per input position."},
+    {"q": "Why might [CLS] be expected to summarise a sentence?", "o": ["Because BERT’s pre-training used its output to predict whether two sentences follow each other", "Because it is always the longest token", "Because it is never affected by attention"], "a": 0, "e": "Next-sentence prediction was read off the [CLS] output (through the pooler), so that position was trained to carry information about the whole input.", "h": "Which pre-training task used it?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cross" data-title="The cross-encoder" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">The cross-encoder</h2>
+    <p class="lede">How BERT compares two sentences.</p>
+  </header>
+  <p>To score a pair of sentences, BERT reads them <em>together</em>: <code>[CLS] sentence A [SEP] sentence B [SEP]</code>, with a segment marker telling which token belongs to which sentence. Attention then lets every word of A look at every word of B. A small layer on top of the <code>[CLS]</code> output turns it into a score. This set-up is called a <b>cross-encoder</b>, because the two sentences are encoded across each other.</p>
+  <div class="widget" data-widget="crossDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“The input for BERT for sentence-pair regression consists of the two sentences, separated by a special [SEP] token. Multi-head attention over 12 (base-model) or 24 layers (large-model) is applied and the output is passed to a simple regression function to derive the final label” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §2</a>. With this set-up BERT set a new state of the art on the STS benchmark.</p></div>
+  <p>Reading the two sentences together is a strength: the model can line up “dog” with “dog” and notice the “not” in only one of them. It is also the weakness this paper attacks. The score belongs to the <em>pair</em>. Nothing reusable is left for sentence A alone, so comparing A with a new sentence C means running the whole network again.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget’s cross-encoder is the lesson 9 toy BERT fine-tuned in this book to predict the toy similarity score from the pair (Part III). Its numbers are toy numbers.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a cross-encoder?", "o": ["Two networks that each encode one sentence", "One network that reads both sentences at once and scores the pair", "A network that translates one sentence into another"], "a": 1, "e": "The two sentences go in together, separated by [SEP], and attention runs across both.", "h": "“Cross”: the sentences attend to each other."},
+    {"q": "Why can a cross-encoder not reuse work when a new sentence arrives?", "o": ["Its output belongs to a pair; there is no stored representation of each sentence alone", "It forgets its weights after each pair", "It can only read sentences of equal length"], "a": 0, "e": "Every new pair needs a full pass through the network.", "h": "What would you store?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cost" data-title="The 65-hour problem" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">The 65-hour problem</h2>
+    <p class="lede">Pairs grow with the square of the number of sentences.</p>
+  </header>
+  <p>With \(n\) sentences there are \(n(n-1)/2\) pairs: each of the \(n\) sentences pairs with the \(n-1\) others, and each pair is counted twice. For 10 sentences that is 45 pairs; for 10,000 it is 49,995,000. Doubling the number of sentences roughly quadruples the work.</p>
+  <div class="widget" data-widget="costCalc"></div>
+  <div class="widget" data-widget="pairGrid"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Finding in a collection of \(n = 10\,000\) sentences the pair with the highest similarity requires with BERT \(n \cdot (n-1)/2 = 49\,995\,000\) inference computations. On a modern V100 GPU, this requires about 65 hours” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §1</a>. For a site like Quora, with over 40 million existing questions, finding the most similar question to one new question “would require over 50 hours” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §1</a>.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Why \(n(n-1)/2\)? Write the sentences as the rows and columns of an \(n \times n\) table. Each cell is a pair. The diagonal pairs a sentence with itself (\(n\) cells, useless), and the cells above the diagonal repeat those below it (similarity is symmetric). What remains is</p>
+  \[ \frac{n^2 - n}{2} = \frac{n(n-1)}{2}. \]
+  <p>For \(n = 10\,000\): \(n^2 = 10^8\), minus \(10^4\), halved: \(49\,995\,000\). The cost grows like \(n^2\), which computer scientists write \(O(n^2)\).</p>
+  </div>
+  <p>With sentence embeddings the expensive part grows only like \(n\): one pass through the network per sentence. The remaining \(O(n^2)\) step is computing cosines, which is a few multiplications per pair instead of a pass through a 110-million-parameter network. The paper’s numbers: about 5 seconds to embed 10,000 sentences and about 0.01 seconds for the cosines <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §1</a>.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget also measures it on the toy models in your browser: one toy cross-encoder pass per pair against one toy SBERT pass per sentence plus cosines. The toy is far smaller than BERT, but the ratio grows the same way.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many pairs do 1,000 sentences make?", "o": ["1,000,000", "499,500", "999"], "a": 1, "e": "\\(1000 \\cdot 999 / 2 = 499{,}500\\).", "h": "\\(n(n-1)/2\\)."},
+    {"q": "You go from 10,000 to 20,000 sentences. Roughly how much longer does the cross-encoder search take?", "o": ["Twice as long", "About four times as long", "The same"], "a": 1, "e": "Pairs grow like \\(n^2\\): \\(2^2 = 4\\).", "h": "Square the factor."},
+    {"q": "Which part of SBERT’s search still grows like \\(n^2\\)?", "o": ["Running BERT", "Computing the cosines between all pairs of embeddings", "Tokenising the sentences"], "a": 1, "e": "Embedding is one pass per sentence. Comparing all pairs is still quadratic, but each comparison is a cheap dot product (and indexes can avoid most comparisons).", "h": "What is done per pair?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-naive" data-title="The obvious shortcuts" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">The obvious shortcuts</h2>
+    <p class="lede">Averaging BERT’s outputs, or taking [CLS].</p>
+  </header>
+  <p>If BERT is slow for pairs, why not run each sentence through BERT alone and squeeze its token outputs into one vector? Researchers did exactly that, in two ways: <b>average</b> all the output vectors, or take the output at <b>[CLS]</b>. A popular tool of the time, bert-as-service, offered both. The paper notes that, to the authors’ knowledge, nobody had checked whether these give useful sentence embeddings <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §2</a>.</p>
+  <div class="widget" data-widget="naiveFail"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>They do not, at least not under cosine. Averaged BERT outputs score a Spearman of 54.81 on the seven STS tasks, and the [CLS] vector scores 29.19, against 61.32 for simply averaging GloVe word vectors <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 1</a>. “The results show that directly using the output of BERT leads to rather poor performances … Using the CLS-token output only achieves an average correlation of 29.19. Both are worse than computing average GloVe embeddings” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.1</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget shows the toy version. The toy BERT’s averaged outputs give high cosines (mostly 0.7 to 1.0) to almost every pair of sentences built the same way, related or not; only sentences of different kinds score low. Bunched scores are not automatically bad for Spearman, which only uses order, but here the order inside the bunch is also poor: it follows shared words rather than meaning. <a href="#ch-whyfail">Chapter 39</a> digs into why.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which two shortcuts did people use to get sentence vectors from BERT before SBERT?", "o": ["Averaging the output vectors, and taking the [CLS] output", "Training a new BERT per sentence, and translating sentences", "Counting tokens, and averaging attention weights"], "a": 0, "e": "Both run a single sentence through BERT and squeeze the token outputs into one vector <a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §2<\/a>.", "h": "Average or first token."},
+    {"q": "On the paper’s seven STS tasks, how does the [CLS] vector compare with averaged GloVe word vectors?", "o": ["Better: 61.32 against 29.19", "Much worse: 29.19 against 61.32", "About the same"], "a": 1, "e": "Table 1: BERT CLS 29.19, average GloVe 61.32, average BERT 54.81.", "h": "The paper calls both BERT shortcuts “rather poor”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-before" data-title="Sentence embeddings before SBERT" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Sentence embeddings before SBERT</h2>
+    <p class="lede">GloVe averages, Skip-Thought, InferSent, USE.</p>
+  </header>
+  <p>Sentence embeddings were well studied before 2019 (“dozens of proposed methods” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §2</a>). Four of them matter for this paper.</p>
+  <p><b>Averaged word vectors.</b> Take a word vector (GloVe, Pennington et al. 2014; or fastText) for every word and average them. It is fast and surprisingly strong, but it ignores word order: “tom fed the dog” and “the dog fed tom” get the same vector.</p>
+  <div class="widget" data-widget="gloveAvg"></div>
+  <p><b>Skip-Thought</b> (Kiros et al. 2015) trains an encoder–decoder to predict the sentences around a sentence, an idea borrowed from word2vec. <b>InferSent</b> (Conneau et al. 2017) trains a <em>siamese</em> BiLSTM with max-pooling on natural language inference data (SNLI and MultiNLI) and beat unsupervised methods like Skip-Thought. The <b>Universal Sentence Encoder</b> (USE, Cer et al. 2018) trains a transformer on unsupervised data plus SNLI.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper draws two lessons from this history. First, “the task on which sentence embeddings are trained significantly impacts their quality” (Hill et al. 2016), and earlier work found NLI data suitable for training them. Second, all these methods start from random weights. SBERT instead starts from pre-trained BERT or RoBERTa and only fine-tunes it, which is why “SBERT can be tuned in less than 20 minutes” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §2</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>SBERT is InferSent’s recipe (siamese network, NLI data, a classifier on top of \(u\), \(v\) and \(|u - v|\)) with InferSent’s BiLSTM swapped for pre-trained BERT. The paper’s own design choices, which pooling and which features, are tested in its ablation (<a href="#ch-t6">Chapter 44</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does averaging word vectors throw away?", "o": ["Word order", "The meaning of individual words", "The number of dimensions"], "a": 0, "e": "An average is the same whatever order you add things in, so “tom fed the dog” and “the dog fed tom” get identical vectors.", "h": "Does an average care about order?"},
+    {"q": "What did InferSent use that SBERT also uses?", "o": ["A BiLSTM encoder", "A siamese network trained on NLI data", "Random initialisation"], "a": 1, "e": "SBERT keeps InferSent’s siamese NLI training but uses pre-trained BERT instead of a BiLSTM trained from scratch.", "h": "Same data, same siamese idea."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-nli" data-title="Natural language inference" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Natural language inference</h2>
+    <p class="lede">Entailment, contradiction, neutral.</p>
+  </header>
+  <p><b>Natural language inference</b> (NLI) asks: given a <b>premise</b> and a <b>hypothesis</b>, does the premise make the hypothesis true (<b>entailment</b>), make it false (<b>contradiction</b>), or neither (<b>neutral</b>)? “A man is playing a guitar on stage” entails “A man is playing an instrument”, contradicts “Nobody is playing music”, and is neutral about “The man is famous”.</p>
+  <div class="widget" data-widget="nliExamples"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>SBERT is trained on two NLI collections: SNLI (Bowman et al. 2015), 570,000 sentence pairs, and Multi-Genre NLI (Williams et al. 2018), 430,000 pairs that “covers a range of genres of spoken and written text” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §3.1</a>. Together about a million labelled pairs.</p></div>
+  <p>Why should NLI teach similarity? To tell the three labels apart, a model must notice exactly the things that matter for meaning: a negation, a swapped participant, a different object. Two sentences that entail each other mean nearly the same; a contradiction usually shares a topic but differs in a key fact. A network that has to solve NLI from two separate sentence vectors must put that information into the vectors.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The toy NLI of this book (<a href="#ch-toynli">Chapter 27</a>) makes its pairs by changing a known meaning in a controlled way: restate it (entailment), negate it or swap an attribute (contradiction), or change the topic (neutral). The widget samples them.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The release reads NLI files with labels mapped to numbers: contradiction 0, entailment 1, neutral 2 <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/readers/NLIDataReader.py#L40-L41">NLIDataReader.py L40–41</a>. This book’s toy uses the same order.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Premise: “The cat can not jump.” Hypothesis: “The cat can jump.” Label?", "o": ["Entailment", "Contradiction", "Neutral"], "a": 1, "e": "If the premise is true the hypothesis is false.", "h": "Can both be true?"},
+    {"q": "Premise: “Tom was happy because the film was great.” Hypothesis: “The film was good.” Label?", "o": ["Entailment", "Contradiction", "Neutral"], "a": 0, "e": "A great film is a good film, so the premise makes the hypothesis true.", "h": "Does the premise guarantee it?"},
+    {"q": "How many labelled pairs do SNLI and MultiNLI give together?", "o": ["About 57,000", "About a million (570,000 + 430,000)", "About 40 million"], "a": 1, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §3.1<\/a>: SNLI 570,000 pairs, MultiNLI 430,000.", "h": "Add the two."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-siamese" data-title="Siamese networks" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Siamese networks</h2>
+    <p class="lede">One network, used twice, with the same weights.</p>
+  </header>
+  <p>A <b>siamese network</b> runs two inputs through the <em>same</em> network, with the same weights, and compares the outputs. The name comes from conjoined twins: two bodies, one set of weights. SBERT puts sentence A through BERT and gets an embedding \(u\); it puts sentence B through the same BERT and gets \(v\). Training then looks at \(u\) and \(v\) together, through one of three objectives (<a href="#ch-softmaxobj">Chapter 15</a> to <a href="#ch-triplet">Chapter 19</a>).</p>
+  <div class="widget" data-widget="siameseDiagram"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s Figure 1 shows this for training on NLI data: “The two BERT networks have tied weights (siamese network structure)” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Fig 1</a>. Its Figure 2 shows the same pair of towers at inference time, where only the cosine of \(u\) and \(v\) is computed <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Fig 2</a>. Both figures are redrawn here.</p></div>
+  <p>Why share the weights? Because the goal is one function that maps <em>any</em> sentence to its embedding. If the two towers had different weights, \(u\) and \(v\) would live in different spaces and their cosine would mean nothing. Sharing also makes the set-up symmetric: swapping A and B swaps \(u\) and \(v\), nothing else.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In the code there are not two networks at all. The loss calls the one model once per sentence: <code>reps = [self.model(sentence_feature)['sentence_embedding'] for sentence_feature in sentence_features]</code> <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/losses/SoftmaxLoss.py#L33-L34">SoftmaxLoss.py L33–34</a>. The gradients from both calls flow into the same weights (<a href="#ch-xent">Chapter 17</a>).</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The cross-encoder of <a href="#ch-cross">Chapter 7</a> lets A and B attend to each other inside BERT. The siamese network does not: A never sees B until the two finished vectors meet. That is the price of speed, and the paper measures it (<a href="#ch-t2">Chapter 40</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What do the two towers of a siamese network share?", "o": ["All their weights", "Their inputs", "Nothing; they are trained separately"], "a": 0, "e": "It is one network applied twice. In the code it is literally one model called twice.", "h": "“Tied weights”."},
+    {"q": "Why must the two towers share weights?", "o": ["To halve the training time", "So that both sentences are mapped into the same space by the same function", "Because BERT can only be loaded once"], "a": 1, "e": "The cosine of \\(u\\) and \\(v\\) only makes sense if both were produced by the same function. At inference, any sentence must be embedded the same way.", "h": "What would cosine compare otherwise?"},
+    {"q": "In a siamese network, when does sentence A first “see” sentence B?", "o": ["In the first attention layer", "Only when the two finished embeddings are combined by the objective", "Never, not even in the objective"], "a": 1, "e": "Each sentence is encoded alone. They meet only in the classifier, cosine or distance on top.", "h": "Each tower reads one sentence."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-pooling" data-title="Pooling: MEAN, MAX, CLS" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Pooling: MEAN, MAX, CLS</h2>
+    <p class="lede">From one vector per token to one vector per sentence.</p>
+  </header>
+  <p>BERT gives one output vector per token, but a sentence embedding must have a fixed size whatever the sentence length. <b>Pooling</b> squeezes the token vectors into one. SBERT tries three ways.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Let the token outputs be \(h_1, \dots, h_T \in \mathbb{R}^n\) for a sentence of \(T\) tokens (including <code>[CLS]</code> = \(h_1\) and <code>[SEP]</code> = \(h_T\)), each with \(n\) entries.</p>
+  <p><b>MEAN</b>: the average of all token vectors, entry by entry:</p>
+  \[ u_j = \frac{1}{T} \sum_{t=1}^{T} h_{t,j} \]
+  <p><b>MAX</b> (“max-over-time”): for each entry \(j\), the largest value any token has there:</p>
+  \[ u_j = \max_{t} h_{t,j} \]
+  <p><b>CLS</b>: just the first vector, \(u = h_1\).</p>
+  </div>
+  <div class="widget" data-widget="poolingLab"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“SBERT adds a pooling operation to the output of BERT / RoBERTa to derive a fixed sized sentence embedding. We experiment with three pooling strategies: Using the output of the CLS-token, computing the mean of all output vectors (MEAN-strategy), and computing a max-over-time of the output vectors (MAX-strategy). The default configuration is MEAN” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §3</a>.</p></div>
+  <p>The three behave differently. MEAN lets every token contribute equally. MAX keeps, for each entry, only the one token that is most extreme there, so a single word can dominate that entry. CLS relies on attention to have gathered the whole sentence into the first position. Which works best is an empirical question; the ablation (<a href="#ch-t6">Chapter 44</a>) finds MEAN best, MAX clearly worse with the regression objective.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The pooling module implements all three and a fourth, mean divided by \(\sqrt{T}\); MEAN is on by default <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/Pooling.py#L15-L21">Pooling.py L15–21</a>. The forward pass is <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/Pooling.py#L35-L68">L35–68</a>. Note that the mean includes the <code>[CLS]</code> and <code>[SEP]</code> outputs, because the input mask is 1 for them <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/BERT.py#L59-L65">BERT.py L59–65</a>. This book’s toy does the same.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Token outputs \\((1, 4)\\), \\((3, 0)\\), \\((2, 2)\\). What is MEAN pooling?", "o": ["\\((2, 2)\\)", "\\((3, 4)\\)", "\\((1, 4)\\)"], "a": 0, "e": "Average each entry: \\((1+3+2)/3 = 2\\) and \\((4+0+2)/3 = 2\\).", "h": "Entry by entry."},
+    {"q": "Same tokens. What is MAX pooling?", "o": ["\\((2, 2)\\)", "\\((3, 4)\\)", "\\((3, 0)\\)"], "a": 1, "e": "The largest first entry is 3 (second token), the largest second entry is 4 (first token). MAX can combine values from different tokens.", "h": "Per entry, not per token."},
+    {"q": "Does SBERT’s MEAN pooling include the [CLS] and [SEP] outputs?", "o": ["Yes, the mask is 1 for them", "No, they are removed first", "Only [CLS]"], "a": 0, "e": "The input mask is 1 for every real token including [CLS] and [SEP]; only padding is masked out.", "h": "Look at what the mask covers."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mask" data-title="Padding and the mask" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Padding and the mask</h2>
+    <p class="lede">Batches need equal lengths; pooling must ignore the filler.</p>
+  </header>
+  <p>Networks process sentences in <b>batches</b>, and a batch is a rectangle: every sentence must have the same number of tokens. Shorter sentences are filled up with a <code>[PAD]</code> token. Those filler positions still produce output vectors, which must not leak into the sentence embedding. An <b>attention mask</b>, 1 for real tokens and 0 for padding, keeps them out.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With mask \(m_t \in \{0, 1\}\) for each of the \(L\) positions of the padded sentence, MEAN pooling becomes</p>
+  \[ u_j = \frac{\sum_{t=1}^{L} m_t\, h_{t,j}}{\max\!\big(\sum_{t=1}^{L} m_t,\; 10^{-9}\big)}, \]
+  <p>the sum over real tokens divided by the number of real tokens. The tiny \(10^{-9}\) only prevents a division by zero for an empty input. For MAX pooling the padded positions are set to \(-10^{9}\) first, so they can never be the maximum.</p>
+  </div>
+  <div class="widget" data-widget="maskDemo"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Exactly these two tricks are in the release: padded rows are set to <code>-1e9</code> before the max <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/Pooling.py#L44-L48">Pooling.py L44–48</a>, and the mean multiplies by the mask, sums and divides by the clamped mask sum <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/Pooling.py#L49-L62">L49–62</a>. Inside BERT the same mask stops real tokens from attending to padding <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/BERT.py#L32">BERT.py L32</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget shows what goes wrong without the mask: the same sentence gets a different embedding depending on how long the other sentences in its batch were. With the mask, the embedding is identical whatever the padding.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are sentences padded?", "o": ["To make them more similar", "So that a batch forms a rectangle of equal-length rows", "Because BERT needs at least 128 tokens"], "a": 1, "e": "Tensors in a batch must have equal lengths; padding fills shorter sentences up to the longest.", "h": "Think of the shape of a batch."},
+    {"q": "Why does MAX pooling set padded positions to \\(-10^9\\) instead of 0?", "o": ["A padded 0 could still be the largest value if every real token is negative there", "Because 0 would cause a division by zero", "It makes no difference"], "a": 0, "e": "If all real tokens have a negative entry \\(j\\), a padded 0 would win the max. \\(-10^9\\) can never win.", "h": "Can 0 be a maximum?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-softmaxobj" data-title="The classification objective" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The classification objective</h2>
+    <p class="lede">A three-way classifier on \(u\), \(v\) and \(|u - v|\).</p>
+  </header>
+  <p>For NLI data, each pair has one of three labels. SBERT builds one long vector from the two embeddings and feeds it to a small linear classifier with a softmax.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With \(u, v \in \mathbb{R}^n\), form the vector of length \(3n\)</p>
+  \[ x = (u,\; v,\; |u - v|), \]
+  <p>where \(|u - v|\) is the entry-wise absolute difference \((|u_1 - v_1|, \dots, |u_n - v_n|)\). Multiply by a trainable weight matrix and turn the \(k\) results (one per label) into probabilities:</p>
+  \[ o = \mathrm{softmax}(W_t\, x), \qquad \mathrm{softmax}(z)_c = \frac{e^{z_c}}{\sum_{c'} e^{z_{c'}}}. \]
+  <p>For NLI, \(k = 3\). The loss is the <b>cross-entropy</b> \(-\log o_y\), where \(y\) is the correct label: small when the model gives the correct label a high probability.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We concatenate the sentence embeddings \(u\) and \(v\) with the element-wise difference \(|u-v|\) and multiply it with the trainable weight \(W_t \in \mathbb{R}^{3n \times k}\): \(o = \mathrm{softmax}(W_t(u, v, |u - v|))\) where \(n\) is the dimension of the sentence embeddings and \(k\) the number of labels. We optimize cross-entropy loss” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §3</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>A detail of notation: with \(W_t \in \mathbb{R}^{3n \times k}\) and \(x\) of length \(3n\), the product that type-checks is \(x^\top W_t\) (or \(W_t^\top x\)). The code’s <code>nn.Linear(3n, k)</code> stores a \(k \times 3n\) matrix and also adds a bias vector of length \(k\), which the paper’s formula leaves out. Nothing else changes.</p></div>
+  <div class="widget" data-widget="softmaxObj"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The classifier is one linear layer from \(3n\) (more if \(u \ast v\) is added) to the number of labels <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/losses/SoftmaxLoss.py#L22-L30">SoftmaxLoss.py L22–30</a>; the forward pass concatenates, classifies and applies <code>CrossEntropyLoss</code>, which combines the softmax and \(-\log\) <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/losses/SoftmaxLoss.py#L36-L53">L36–53</a>. The flags for \((u, v)\), \(|u - v|\) and \(u \ast v\) default to on, on and off <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/losses/SoftmaxLoss.py#L12-L14">L12–14</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>After training the classifier is thrown away. Only BERT and the pooling are kept. The classifier is scaffolding: it forces the embeddings to carry the information NLI needs, and then it is no longer needed (<a href="#ch-inference">Chapter 22</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With \\(n = 768\\) (BERT-base) and three labels, how many weights does \\(W_t\\) have (ignoring the bias)?", "o": ["768 × 3", "2,304 × 3 = 6,912", "768 × 768"], "a": 1, "e": "The input to the classifier has length \\(3n = 2{,}304\\), and there are \\(k = 3\\) outputs.", "h": "\\(3n \\times k\\)."},
+    {"q": "The model gives the correct label probability 0.8. What is the cross-entropy?", "o": ["\\(-\\ln 0.8 \\approx 0.22\\)", "0.8", "0.2"], "a": 0, "e": "Cross-entropy for one example is \\(-\\log o_y\\); with the natural log, \\(-\\ln 0.8 \\approx 0.223\\).", "h": "Minus the log of the correct label’s probability."},
+    {"q": "What happens to the classifier \\(W_t\\) after training?", "o": ["It is used to compute similarity at inference", "It is discarded; only the encoder and pooling are kept", "It becomes the first layer of BERT"], "a": 1, "e": "At inference SBERT computes \\(\\cos(u, v)\\) directly (Figure 2). \\(W_t\\) only shaped the embeddings during training.", "h": "What does Figure 2 show?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-features" data-title="Why \(|u - v|\)?" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Why \(|u - v|\)?</h2>
+    <p class="lede">What each piece gives the classifier.</p>
+  </header>
+  <p>Why feed the classifier \(u\), \(v\) <em>and</em> \(|u - v|\)? A linear classifier can only add up its inputs with weights. From \(u\) and \(v\) alone it can compute \(u_j - v_j\) (weight +1 and −1), but not \(|u_j - v_j|\), which needs a bend at zero. Yet “how far apart are the two sentences, entry by entry” is exactly what decides between entailment and contradiction. Handing the classifier \(|u - v|\) directly gives it that distance.</p>
+  <div class="widget" data-widget="concatGeometry"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Look at one entry \(j\) and suppose the label depends on whether \(u_j\) and \(v_j\) are close. A linear score \(a\,u_j + b\,v_j\) is constant along lines of slope \(-a/b\) in the \((u_j, v_j)\) plane. The set “close” is a band around the diagonal \(u_j = v_j\), and no single line separates a band from the regions on both sides of it. With the extra input \(d_j = |u_j - v_j|\) the rule is simply \(d_j < \text{threshold}\): linear in \(d_j\).</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The ablation (<a href="#ch-t6">Chapter 44</a>) confirms it on NLI training: with only \((u, v)\) the STSb dev score is 66.04; with \((u, v, |u - v|)\) it is 80.78. “The most important component is the element-wise difference \(|u-v|\)” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §6</a>. Adding the product \(u \ast v\) does not help (80.44).</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>There is a second, subtler reason. The difference \(|u - v|\) measures distance in embedding space. Training the classifier to use it pushes entailed pairs to have small differences and contradicting pairs large ones in the entries that matter, which is close to what cosine will need at inference. The paper puts it this way: “The element-wise difference measures the distance between the dimensions of the two sentence embeddings, ensuring that similar pairs are closer and dissimilar pairs are further apart” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §6</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can a linear classifier on \\((u, v)\\) alone not compute \\(|u_j - v_j|\\)?", "o": ["Absolute value has a bend at zero, and a weighted sum of \\(u_j\\) and \\(v_j\\) has none", "Because \\(u\\) and \\(v\\) are too long", "It can, with weights +1 and −1"], "a": 0, "e": "Weights +1 and −1 give \\(u_j - v_j\\), which is negative half the time. The absolute value is not linear.", "h": "Is \\(|x|\\) a straight line?"},
+    {"q": "In the paper’s ablation, which single feature set scored highest with the classification objective?", "o": ["\\((u, v)\\)", "\\((u, v, |u - v|, u \\ast v)\\)", "\\((u, v, |u - v|)\\)"], "a": 2, "e": "80.78, against 80.44 with \\(u \\ast v\\) added and 66.04 for \\((u, v)\\) alone <a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper Table 6<\/a>.", "h": "The default."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-xent" data-title="Learning through both towers" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Learning through both towers</h2>
+    <p class="lede">One loss, two paths back into the same weights.</p>
+  </header>
+  <p>Training needs the <b>gradient</b> of the loss with respect to every weight of BERT: how much the loss would change if that weight moved a little. In the siamese set-up every BERT weight is used twice, once for A and once for B. The rule of calculus for a quantity used twice is to add the two contributions. So the gradient on a BERT weight is (its effect through \(u\)) + (its effect through \(v\)).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Write the encoder as \(f_\theta\), so \(u = f_\theta(A)\) and \(v = f_\theta(B)\), and the loss as \(\ell(u, v)\). By the chain rule,</p>
+  \[ \frac{\partial \ell}{\partial \theta} = \frac{\partial \ell}{\partial u}\,\frac{\partial u}{\partial \theta} + \frac{\partial \ell}{\partial v}\,\frac{\partial v}{\partial \theta}. \]
+  <p>For the classification objective, with \(z = W_t x\) and \(o = \mathrm{softmax}(z)\), the gradient of the cross-entropy with respect to the scores is \(\partial \ell / \partial z_c = o_c - [c = y]\): the predicted probability minus 1 for the correct label, minus 0 otherwise. It flows back to \(x = (u, v, |u - v|)\) through \(W_t\), and the \(|u - v|\) block sends \(+\operatorname{sign}(u_j - v_j)\) times its gradient to \(u_j\) and the opposite to \(v_j\).</p>
+  </div>
+  <div class="widget" data-widget="gradFlow"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In PyTorch this addition happens by itself: the model is called twice inside one loss, and <code>loss.backward()</code> accumulates both paths into the same parameter gradients. The book’s toy does the same with its small autograd tape (<a href="bert.js">bert.js</a>, extended in <a href="sbert.js">sbert.js</a>), and checks every new operation against finite differences (agreement to about \(10^{-5}\) or better; <a href="#ch-toytrain">Chapter 30</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A BERT weight is used for both sentences. How is its gradient formed?", "o": ["Only the path through \\(u\\) counts", "The gradients through \\(u\\) and through \\(v\\) are added", "The two are averaged and halved again"], "a": 1, "e": "The chain rule sums over every use of a variable.", "h": "Used twice, counted twice."},
+    {"q": "The model gives the correct label probability 0.7. What is \\(\\partial \\ell / \\partial z_y\\) for that label?", "o": ["\\(-0.3\\)", "\\(0.7\\)", "\\(-0.7\\)"], "a": 0, "e": "\\(o_y - 1 = 0.7 - 1 = -0.3\\). The negative gradient pushes \\(z_y\\) up.", "h": "Probability minus one."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-regression" data-title="The regression objective" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The regression objective</h2>
+    <p class="lede">Train the cosine itself to match a score.</p>
+  </header>
+  <p>When the training data has similarity <em>scores</em> instead of labels, as STSb does, SBERT trains the quantity it will use at inference: the cosine. It computes \(\cos(u, v)\) and pushes it towards the gold score with a squared error.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For a pair with gold score \(s \in [0, 5]\), first rescale to \(y = s / 5 \in [0, 1]\). The loss is the mean squared error over a batch of \(B\) pairs:</p>
+  \[ \mathcal{L} = \frac{1}{B} \sum_{i=1}^{B} \big(\cos(u_i, v_i) - y_i\big)^2. \]
+  <p>The gradient of the cosine with respect to \(u\) is</p>
+  \[ \frac{\partial \cos(u, v)}{\partial u} = \frac{v}{\lVert u\rVert \lVert v\rVert} - \cos(u, v)\,\frac{u}{\lVert u \rVert^2}, \]
+  <p>which is the part of \(v\)’s direction perpendicular to \(u\), scaled by \(1/\lVert u \rVert\): it turns \(u\) towards (or away from) \(v\) without changing its length.</p>
+  </div>
+  <div class="widget" data-widget="regressionObj"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“The cosine-similarity between the two sentence embeddings \(u\) and \(v\) is computed (Figure 2). We use mean-squared-error loss as the objective function” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §3</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The loss is three lines: <code>torch.cosine_similarity</code>, then <code>nn.MSELoss</code> against the labels <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/losses/CosineSimilarityLoss.py#L12-L21">CosineSimilarityLoss.py L12–21</a>. The rescaling to 0…1 happens when the data is read: <code>score = (score - min_score) / (max_score - min_score)</code> with 0 and 5 <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/readers/STSDataReader.py#L10-L11">STSDataReader.py L10–11</a>, <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/readers/STSDataReader.py#L31-L32">L31–32</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Cosine can be negative, but the targets run from 0 to 1, so the regression never asks for opposite directions: unrelated pairs are pushed towards perpendicular (cosine 0), not opposite.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A pair has gold score 4 and cosine 0.6. What is its squared error?", "o": ["\\((0.6 - 0.8)^2 = 0.04\\)", "\\((0.6 - 4)^2 = 11.56\\)", "\\(0.6 - 0.8 = -0.2\\)"], "a": 0, "e": "The score is rescaled to \\(4/5 = 0.8\\) first.", "h": "Rescale to 0…1."},
+    {"q": "What does the gradient of \\(\\cos(u, v)\\) with respect to \\(u\\) do to \\(u\\)’s length?", "o": ["Doubles it", "Nothing: it is perpendicular to \\(u\\)", "Shrinks it to 1"], "a": 1, "e": "Cosine does not depend on length, so its gradient has no component along \\(u\\): \\(u \\cdot \\partial \\cos / \\partial u = 0\\).", "h": "Does length change cosine?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-triplet" data-title="The triplet objective" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The triplet objective</h2>
+    <p class="lede">The positive must be closer than the negative, by a margin.</p>
+  </header>
+  <p>Sometimes the data tells you only “these two belong together more than those two”. A <b>triplet</b> is an anchor sentence \(a\), a positive \(p\) that belongs with it, and a negative \(n\) that does not. The triplet objective asks that the anchor be closer to the positive than to the negative, by at least a margin \(\varepsilon\).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With sentence embeddings \(s_a, s_p, s_n\) and Euclidean distance \(\lVert x - y \rVert = \sqrt{\sum_j (x_j - y_j)^2}\):</p>
+  \[ \begin{aligned} \mathcal{L} &= \max\big(\lVert s_a - s_p \rVert - \lVert s_a - s_n \rVert + \varepsilon,\; 0\big), \\ \varepsilon &= 1. \end{aligned} \]
+  <p>If the negative is already farther than the positive by more than \(\varepsilon\), the inside is negative and the loss is 0: nothing to learn from this triplet. Otherwise the gradient pulls \(s_p\) towards \(s_a\) and pushes \(s_n\) away, along the unit vectors between them.</p>
+  </div>
+  <div class="widget" data-widget="tripletObj"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Given an anchor sentence \(a\), a positive sentence \(p\), and a negative sentence \(n\), triplet loss tunes the network such that the distance between \(a\) and \(p\) is smaller than the distance between \(a\) and \(n\) … Margin \(\epsilon\) ensures that \(s_p\) is at least \(\epsilon\) closer to \(s_a\) than \(s_n\). As metric we use Euclidean distance and we set \(\epsilon = 1\) in our experiments” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §3</a>. The idea comes from face recognition (Schroff et al. 2015, FaceNet).</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The release offers cosine, Euclidean and Manhattan distances, Euclidean by default, margin 1 <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/losses/TripletLoss.py#L8-L21">TripletLoss.py L8–21</a>, and computes <code>F.relu(distance_pos - distance_neg + margin)</code> averaged over the batch <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/losses/TripletLoss.py#L24-L32">L24–32</a>. ReLU is exactly \(\max(\cdot, 0)\).</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Why a margin? Without it (\(\varepsilon = 0\)), the loss is already zero when the positive is a hair closer than the negative, and a trivial solution, mapping every sentence to the same point, makes all distances equal and the loss 0. The margin demands a real gap.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "\\(\\lVert s_a - s_p\\rVert = 2\\), \\(\\lVert s_a - s_n\\rVert = 3.5\\), \\(\\varepsilon = 1\\). What is the loss?", "o": ["0", "0.5", "1.5"], "a": 0, "e": "\\(2 - 3.5 + 1 = -0.5\\), and \\(\\max(-0.5, 0) = 0\\). The negative is already more than the margin farther away.", "h": "Compute the inside first."},
+    {"q": "Same, but \\(\\lVert s_a - s_n\\rVert = 2.5\\). What is the loss?", "o": ["0", "0.5", "1.5"], "a": 1, "e": "\\(2 - 2.5 + 1 = 0.5\\). The gap is 0.5, half the margin.", "h": "The gap is smaller than \\(\\varepsilon\\)."},
+    {"q": "Which distance does the paper use for the triplet objective?", "o": ["Cosine distance", "Euclidean distance", "Manhattan distance"], "a": 1, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §3<\/a>: Euclidean distance, \\(\\varepsilon = 1\\); also the code’s default.", "h": "The straight-line one."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-setup" data-title="The training set-up" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The training set-up</h2>
+    <p class="lede">One epoch of NLI, batch 16, learning rate \(2 \cdot 10^{-5}\).</p>
+  </header>
+  <p>Training SBERT is short. Start from pre-trained BERT; add MEAN pooling; train with the classification objective on SNLI and MultiNLI together for <b>one epoch</b> (one pass over the million pairs) in <b>batches of 16 pairs</b>, with the Adam optimiser at learning rate \(2 \cdot 10^{-5}\), which rises from 0 over the first 10% of training (<b>warm-up</b>). That is all.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We fine-tune SBERT with a 3-way softmax-classifier objective function for one epoch. We used a batch-size of 16, Adam optimizer with learning rate 2e−5, and a linear learning rate warm-up over 10% of the training data. Our default pooling strategy is MEAN” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §3.1</a>.</p></div>
+  <div class="widget" data-widget="warmupLR"></div>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>One epoch of about \(10^6\) pairs in batches of 16 is about \(62{,}500\) steps. Warm-up covers the first \(w = 10\%\), about \(6{,}250\) steps. With peak rate \(\eta_{\max} = 2 \cdot 10^{-5}\), the schedule the code uses (“WarmupLinear”) is</p>
+  \[ \eta(t) = \begin{cases} \eta_{\max}\, t / w & t < w \\ \eta_{\max}\, \dfrac{T - t}{T - w} & t \ge w \end{cases} \]
+  <p>for step \(t\) out of \(T\): a straight rise, then a straight fall to zero at the last step. The paper mentions only the warm-up; the fall is in the code.</p>
+  </div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The example script sets batch 16 <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/examples/training_nli_bert.py#L23">training_nli_bert.py L23</a>, <code>bert-base-uncased</code> <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/examples/training_nli_bert.py#L32">L32</a>, MEAN pooling <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/examples/training_nli_bert.py#L35-L38">L35–38</a>, the softmax loss <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/examples/training_nli_bert.py#L47">L47</a>, one epoch and 10% warm-up <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/examples/training_nli_bert.py#L57-L59">L57–59</a>, then calls <code>fit</code> while checking the STSb dev set every 1,000 steps <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/examples/training_nli_bert.py#L65-L71">L65–71</a>. The schedule is chosen in <code>fit</code>’s defaults <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/SentenceTransformer.py#L223-L235">SentenceTransformer.py L223–235</a> and built at <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/SentenceTransformer.py#L391-L401">L391–401</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Why warm up? At the start, the new classifier \(W_t\) is random, so its gradients are noisy, and they flow back into a carefully pre-trained BERT. A small learning rate at first keeps those noisy early steps from wrecking the pre-trained weights.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "About how many training steps is one epoch of SNLI + MultiNLI at batch size 16?", "o": ["About 16,000", "About 62,500", "About a million"], "a": 1, "e": "\\(1{,}000{,}000 / 16 = 62{,}500\\).", "h": "Pairs divided by batch size."},
+    {"q": "What is the learning rate halfway through warm-up?", "o": ["\\(1 \\cdot 10^{-5}\\)", "\\(2 \\cdot 10^{-5}\\)", "0"], "a": 0, "e": "Warm-up rises linearly from 0 to \\(2 \\cdot 10^{-5}\\), so halfway it is half the peak.", "h": "Linear rise."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-adamw" data-title="The optimiser in the code" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The optimiser in the code</h2>
+    <p class="lede">AdamW, weight decay and gradient clipping.</p>
+  </header>
+  <p>The paper says “Adam”. The code uses <b>AdamW</b>, the variant with decoupled weight decay, with a few settings that BERT fine-tuning inherited from the original BERT code. They change the numbers a little, so they are worth knowing.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Adam (lesson 3, <a href="../adam/">Adam</a>) keeps running averages of the gradient \(g_t\) and its square:</p>
+  \[ \begin{aligned} m_t &= \beta_1 m_{t-1} + (1 - \beta_1) g_t, \\ s_t &= \beta_2 s_{t-1} + (1 - \beta_2) g_t^2, \end{aligned} \]
+  <p>and moves each weight by \(\eta\, m_t / (\sqrt{s_t} + \epsilon)\). AdamW additionally shrinks each weight by \(\eta \lambda \theta\) (<b>weight decay</b>, \(\lambda = 0.01\)), except biases and LayerNorm parameters. The code’s settings: \(\epsilon = 10^{-6}\), no bias correction (the original Adam divides \(m_t\) and \(s_t\) by \(1 - \beta^t\) early on; BERT’s code skips that), and the whole gradient vector is scaled down if its length exceeds 1 (<b>gradient clipping</b>).</p>
+  </div>
+  <div class="widget" data-widget="adamStep"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>fit</code> defaults: <code>pytorch_transformers.AdamW</code> with <code>{'lr': 2e-5, 'eps': 1e-6, 'correct_bias': False}</code>, <code>weight_decay=0.01</code>, <code>max_grad_norm=1</code> <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/SentenceTransformer.py#L227-L235">SentenceTransformer.py L227–235</a>. Parameters with <code>bias</code> or <code>LayerNorm</code> in their name get no decay <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/SentenceTransformer.py#L290-L293">L290–293</a>. Clipping is at <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/SentenceTransformer.py#L352">L352</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The toy in this book uses exactly these rules (no bias correction, decay 0.01 except biases and LayerNorm, clipping at 1, warm-up then linear fall), with a larger peak learning rate, \(2 \cdot 10^{-3}\), because the toy model is tiny and trains for a few thousand steps (<a href="#ch-toytrain">Chapter 30</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which parameters get no weight decay in the code?", "o": ["Biases and LayerNorm parameters", "The classifier \\(W_t\\)", "The word embeddings"], "a": 0, "e": "The <code>no_decay<\/code> list is <code>['bias', 'LayerNorm.bias', 'LayerNorm.weight']<\/code>.", "h": "Look at the parameter names."},
+    {"q": "The gradient vector has length 4 and <code>max_grad_norm<\/code> is 1. What happens?", "o": ["Nothing", "Every entry is divided by 4 before the step", "The step is skipped"], "a": 1, "e": "Clipping rescales the whole gradient to length 1, keeping its direction.", "h": "Scale to the maximum length."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-inference" data-title="Using SBERT" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Using SBERT</h2>
+    <p class="lede">Embed once, compare with cosine.</p>
+  </header>
+  <p>After training, using SBERT is the right half of the paper’s Figure 2: put each sentence through BERT and pooling once, store the embedding, and compare any two stored embeddings with cosine. The classifier of the training objective is gone. To find the sentence most similar to a query, embed the query and compute its cosine with every stored embedding; for clustering, run any clustering method on the embeddings.</p>
+  <div class="widget" data-widget="searchDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“SBERT is a modification of the pretrained BERT network that use siamese and triplet network structures to derive semantically meaningful sentence embeddings that can be compared using cosine-similarity” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Abstract</a>. “Using a similarity measure like cosine-similarity or Manhatten / Euclidean distance, semantically similar sentences can be found. These similarity measures can be performed extremely efficient on modern hardware” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §1</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget embeds the toy world’s sentences with the toy SBERT (trained on toy NLI, then toy STS; <a href="#ch-toysearch">Chapter 37</a> explains why not NLI alone) once, then answers each query with one embedding plus a cosine per stored sentence. Try a sentence the toy never saw in training: it still gets a vector, because the encoder works on any sentence.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Inference is <code>model.encode(sentences)</code>, which returns one NumPy vector per sentence <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/SentenceTransformer.py#L86-L98">SentenceTransformer.py L86–98</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "You have 1 million stored embeddings and one new query. How many passes through BERT does the search need?", "o": ["One, for the query", "One million", "Half a million"], "a": 0, "e": "Stored sentences are embedded once, ahead of time. The query needs one pass; the rest is a million cosines.", "h": "What is already stored?"},
+    {"q": "Can SBERT embed a sentence it never saw in training?", "o": ["Yes; the encoder maps any sentence to a vector", "No; it only knows its training sentences", "Only if it shares a word with a training sentence"], "a": 0, "e": "The encoder is a function of the text, not a lookup table.", "h": "Function or table?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-smartbatch" data-title="Smart batching" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Smart batching</h2>
+    <p class="lede">Sort by length so padding stays small.</p>
+  </header>
+  <p>When many sentences are embedded at once, each batch is padded to its longest sentence (<a href="#ch-mask">Chapter 14</a>). If short and long sentences are mixed at random, most batches contain one long sentence and lots of padding, and the network spends its time on filler. <b>Smart batching</b> sorts the sentences by length first, so each batch holds sentences of similar length and needs little padding.</p>
+  <div class="widget" data-widget="smartBatch"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“For improved computation of sentence embeddings, we implemented a smart batching strategy: Sentences with similar lengths are grouped together and are only padded to the longest element in a mini-batch. This drastically reduces computational overhead from padding tokens” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §7</a>. It sped SBERT up by 89% on CPU and 48% on GPU <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §7</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>encode</code> sorts the sentences by length with <code>np.argsort([len(sen) for sen in sentences])</code> <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/SentenceTransformer.py#L103">SentenceTransformer.py L103</a>, then pads each batch only to its longest member <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/SentenceTransformer.py#L115-L125">L115–125</a>. Note that <code>len(sen)</code> is the length in characters, a cheap stand-in for the number of tokens.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does sorting by length speed up embedding?", "o": ["Batches contain sentences of similar length, so little padding is processed", "Short sentences are skipped", "Sorting makes BERT smaller"], "a": 0, "e": "Padding costs compute but carries nothing. Grouping similar lengths minimises it.", "h": "What is wasted in a random batch?"},
+    {"q": "What speed-up did smart batching give on GPU?", "o": ["9%", "48%", "89%"], "a": 1, "e": "48% on GPU, 89% on CPU <a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §7<\/a>.", "h": "The smaller of the two."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code" data-title="The released code" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The released code</h2>
+    <p class="lede">sentence-transformers v0.2.3, file by file.</p>
+  </header>
+  <p>The authors released their code as the Python package <b>sentence-transformers</b> (Apache-2.0 licence). This book cites it at tag v0.2.3 (commit 5cacadb, 20 August 2019), the release current when the paper appeared on arXiv on 27 August 2019. The package has since grown far beyond the paper; the pinned version is close to what the paper describes.</p>
+  <div class="widget" data-widget="codeMap"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The pieces this book cites: <code>models/BERT.py</code> (tokenise, add [CLS]/[SEP], run BERT, return token outputs) <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/BERT.py#L30-L35">L30–35</a>; <code>models/Pooling.py</code> (CLS, MAX, MEAN) <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/sentence_transformers/models/Pooling.py#L35-L68">L35–68</a>; <code>losses/SoftmaxLoss.py</code>, <code>losses/CosineSimilarityLoss.py</code> and <code>losses/TripletLoss.py</code> (the three objectives); <code>SentenceTransformer.py</code> (<code>encode</code> with smart batching, <code>fit</code> with AdamW and the warm-up schedule); <code>evaluation/EmbeddingSimilarityEvaluator.py</code> (cosine plus Spearman); <code>readers/NLIDataReader.py</code> and <code>readers/STSDataReader.py</code>; and <code>examples/training_nli_bert.py</code> <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/examples/training_nli_bert.py#L22-L86">L22–86</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A sentence-transformers model is a list of modules run one after another: here <code>[BERT, Pooling]</code> <a class="cite" href="https://github.com/UKPLab/sentence-transformers/blob/5cacadb058234af54d701f072c17559abb6918ac/examples/training_nli_bert.py#L40">training_nli_bert.py L40</a>. The loss wraps the model and adds the training head. This book’s <a href="sbert.js">sbert.js</a> mirrors that split: <code>SB.pool</code> for pooling, <code>SB.Siamese</code> for the model plus head, <code>SB.trainer</code> for <code>fit</code>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In sentence-transformers, where does the softmax classifier \\(W_t\\) live?", "o": ["Inside the BERT module", "Inside the loss (SoftmaxLoss)", "Inside the pooling module"], "a": 1, "e": "The model is [BERT, Pooling]. The classifier belongs to the loss, which is why it disappears when the model is saved and used.", "h": "Which file builds <code>nn.Linear<\/code>?"},
+    {"q": "Why does this book cite v0.2.3 and not the latest version?", "o": ["It is the release current when the paper appeared, so it matches what the paper describes", "Later versions are not open source", "v0.2.3 is the only version on GitHub"], "a": 0, "e": "Pinning the commit keeps line references stable and close to the paper.", "h": "Match the code to the paper."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyworld" data-title="A tiny world of sentences" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">A tiny world of sentences</h2>
+    <p class="lede">Every sentence is written from a known meaning.</p>
+  </header>
+  <p>To train an SBERT in your browser we need a small world: few words, short sentences, a small network. This book reuses Tiny World from lesson 9 (<a href="../bert/">BERT</a>): 97 tokens about five animals (dog, cat, bird, cow, duck) with their sounds, food, homes and ways of moving; five people; five things (food, film, park, game, book); and words for moods.</p>
+  <p>Each toy sentence is written from a <b>meaning</b>, a small record such as <code>{animal: dog, relation: sound, negated: no}</code>. Three kinds of meaning exist: an animal fact (“the dog barks .”, “the duck can not swim .”), a person and an animal (“tom likes the cat .”, “ann fed the cow .”), and a day (“tom was happy because the film was great .”). Most meanings can be said in several ways: “the film was great and tom was happy .” means the same as the first day sentence, and “great” can be “lovely” or “fun”.</p>
+  <div class="widget" data-widget="frameExplorer"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Writing sentences from meanings is what makes the toy useful. Because the meaning of every sentence is known, the toy can compute similarity scores and NLI labels by rule, without people annotating anything. Real STS and NLI data are annotated by people, with all the disagreement and noise that brings; the toy has none of that.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The toy world is <a href="world.js">world.js</a>: <code>NW.frame</code> draws a meaning, <code>NW.text</code> writes one surface form, <code>NW.sim</code> scores a pair, <code>NW.nli</code> makes an NLI pair, <code>NW.triplet</code> a triplet. Words and the tokenizer come from lesson 9’s <a href="toy.js">toy.js</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are toy sentences generated from meanings?", "o": ["So that similarity scores and NLI labels can be computed by rule", "Because the toy BERT can only read meanings, not words", "To make every sentence unique"], "a": 0, "e": "Knowing each sentence’s meaning lets the toy label pairs without annotators.", "h": "What would otherwise need people?"},
+    {"q": "“the film was great and tom was happy .” and “tom was happy because the film was lovely .” have the same toy meaning. What differs?", "o": ["The meaning", "Only the surface form: word order, connective and a synonymous adjective", "The toy similarity score is 0"], "a": 1, "e": "Same person, thing and mood; the toy gives such a pair the top score, 5.", "h": "Same record, different words."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toygold" data-title="Toy similarity scores" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Toy similarity scores</h2>
+    <p class="lede">A fixed rule from 0 to 5.</p>
+  </header>
+  <p>The toy’s gold similarity score follows a few rules that try to mimic what people do on the STS scale. The same meaning in different words scores 5. A day sentence with the same thing and mood but another person scores 4. Two facts about the same animal and relation where one is negated score 2.5 (“related but contradicting”). Different relations of one animal score 2. Different animals score 0.5 to 1. A day and an animal fact are unrelated, 0.</p>
+  <div class="widget" data-widget="simRules"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>These rules are this book’s choice. They put more weight on <em>what a sentence is about</em> than on exact facts, as STS annotators tend to (a negated sentence still shares its topic, so it is not scored 0). Different rules would give different toy numbers. What the toy can show is the <em>mechanism</em>: how training changes the geometry of the embeddings, and how the paper’s comparisons come out when the data has a known structure.</p></div>
+  <p>The toy STS sets: 6,000 training pairs, 500 development pairs and 1,500 test pairs, drawn so that 60% of pairs are one controlled change of a meaning (the same procedure as toy NLI) and 40% are random pairs, so every score level occurs.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What toy score does a fact and its negation get (“the cat can jump .” / “the cat can not jump .”)?", "o": ["5", "2.5", "0"], "a": 1, "e": "Same animal and relation, opposite truth: related but contradicting.", "h": "Same topic, different truth."},
+    {"q": "What do the toy rules mainly reward?", "o": ["Sharing what the sentences are about (the same animal, thing, person, relation)", "Sharing many words", "Being the same length"], "a": 0, "e": "The rules are written on meanings, not words. Two sentences can share most words and score low if their meanings differ.", "h": "The rules see meanings only."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toynli" data-title="Toy NLI" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Toy NLI</h2>
+    <p class="lede">A meaning, changed on purpose.</p>
+  </header>
+  <p>Toy NLI pairs start from a random meaning (the premise) and change it in a controlled way. <b>Entailment</b>: restate it (another adjective of the same mood, “fed” for “feeds”, or drop the person). <b>Contradiction</b>: negate it, flip the mood, or give the animal another animal’s attribute (“the cow moos .” / “the cow sings .”). <b>Neutral</b>: change the relation, the thing, the person or the animal. The three labels are equally frequent.</p>
+  <div class="widget" data-widget="toyNliStats"></div>
+  <p>The toy SBERT trains on 64,000 such pairs: one epoch, batch 16, so 4,000 steps. The paper’s run is one epoch over about a million pairs, 62,500 steps; the toy is about 16 times smaller in data and enormously smaller in model.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>An early version of this toy NLI had only negations as contradictions and drew neutral hypotheses with a random mood. Trained on it, the toy SBERT got <em>worse</em> at toy STS: it learned to put every pair that differs in mood far apart, which the STS rules do not reward. The fix (contradictions that change content, neutral pairs that keep the mood) is a reminder of the paper’s point, quoting Hill et al. (2016): the training task strongly shapes what the embeddings capture.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In toy NLI, how is a contradiction made?", "o": ["By drawing a random unrelated sentence", "By negating the meaning, flipping the mood, or giving the animal another animal’s attribute", "By shuffling the words"], "a": 1, "e": "Contradictions keep the topic and change a key fact.", "h": "Same topic, opposite fact."},
+    {"q": "How many training steps is the toy NLI epoch?", "o": ["4,000 (64,000 / 16)", "62,500", "16"], "a": 0, "e": "64,000 pairs in batches of 16.", "h": "Pairs divided by batch size."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toybert" data-title="The pre-trained toy BERT" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">The pre-trained toy BERT</h2>
+    <p class="lede">Lesson 9’s network, reused.</p>
+  </header>
+  <p>SBERT does not start from scratch: it starts from pre-trained BERT. The toy does the same. It starts from lesson 9’s toy BERT: 2 layers, 32 numbers per token, 4 attention heads, pre-trained with the masked-language-model and next-sentence objectives on Tiny World text. It never saw a similarity score or an NLI label.</p>
+  <div class="widget" data-widget="toyBertFill"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The model is lesson 9’s <a href="bert.js">bert.js</a>, unchanged; its stored weights are <code>base</code> in <a href="toy-weights.js">toy-weights.js</a>. The book adds what SBERT needs on top in <a href="sbert.js">sbert.js</a>: pooling, the three objectives, the training loop and the cross-encoder. Every new autograd operation (mean, max, concatenation, |·|, product, cosine, distance, squared error, hinge) is checked against finite differences: the largest relative difference over random weights is below \(2 \cdot 10^{-5}\) for every objective and pooling mode.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What was the toy BERT trained on before this lesson?", "o": ["Masked-word guessing and next-sentence prediction on Tiny World text", "Toy NLI pairs", "Toy similarity scores"], "a": 0, "e": "Lesson 9’s pre-training, the same two tasks as real BERT.", "h": "The same tasks as BERT."},
+    {"q": "How does this book check its new autograd operations (pooling, cosine, hinge and so on)?", "o": ["By comparing with the paper’s numbers", "By comparing each gradient with a finite-difference estimate", "By training until the loss is zero"], "a": 1, "e": "For random weights, the gradient from the tape is compared with the change in loss when one weight is nudged; the largest relative difference is below \\(2 \\cdot 10^{-5}\\).", "h": "Nudge one weight and watch the loss."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toybase" data-title="Toy baselines" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Toy baselines</h2>
+    <p class="lede">Embeddings that were never trained for similarity.</p>
+  </header>
+  <p>Before training anything, how do embeddings that never saw similarity data do on the toy STS test set? Four baselines, as in the paper’s Table 1: averaged toy GloVe word vectors (trained in this book with the GloVe objective on the same corpus the toy BERT saw), averaged toy BERT outputs, the toy [CLS] output, and MAX pooling of the toy BERT outputs.</p>
+  <div class="widget" data-widget="toyBaselines"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper: averaged GloVe 61.32, averaged BERT 54.81, BERT CLS 29.19 <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 1</a>.</p></div>
+  <p>Here the toy partly <em>disagrees</em> with the paper. On all 1,500 toy test pairs, averaged toy BERT reaches 69.4 and the toy [CLS] 66.3, both above averaged toy GloVe (54.7). Two things explain most of it. First, many toy test pairs mix an animal sentence with a day sentence; they share almost no words and get gold 0, and any embedding sorts those correctly. Second, the toy BERT’s [CLS] was pre-trained on a world of only 97 tokens and very regular sentences, so it is a much better summary than real BERT’s.</p>
+  <p>Restricting to pairs of the same kind, where shared words mislead, every untrained embedding drops sharply and the gap to SBERT opens wide: averaged toy BERT 56.0, toy [CLS] 51.8, averaged toy GloVe 41.0, against 72.4 for the toy SBERT-NLI. GloVe stays last; that part of the paper’s ordering the toy does not reproduce.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why do mixed pairs (an animal sentence with a day sentence) make the toy baselines look better?", "o": ["They share almost no words and score 0, so even a word-based embedding ranks them at the bottom correctly", "They are too long for the toy BERT", "They have no gold score"], "a": 0, "e": "Easy pairs help every model; same-kind pairs separate good embeddings from word matching.", "h": "What do unrelated sentences share?"},
+    {"q": "Does the toy reproduce the paper’s finding that averaged BERT is worse than averaged GloVe?", "o": ["Yes, exactly", "No: in the toy, averaged BERT is better", "The toy has no GloVe baseline"], "a": 1, "e": "Toy: averaged BERT 69.4 against GloVe 54.7. The paper’s ordering does not carry over to this tiny, regular world.", "h": "Compare the two numbers."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toytrain" data-title="Training the toy SBERT" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Training the toy SBERT</h2>
+    <p class="lede">The paper’s recipe, scaled down, in your browser.</p>
+  </header>
+  <p>The toy SBERT follows §3.1: the classification objective \(\mathrm{softmax}(W_t(u, v, |u - v|))\) on toy NLI, MEAN pooling, one epoch, batch 16, a linear warm-up over 10% of the steps, AdamW as in the code. One thing is scaled: the peak learning rate is 4·10⁻³ instead of \(2 \cdot 10^{-5}\), because the toy network is tiny and sees only 4,000 batches. A sweep picked it: on one seed, toy STS test scores after one epoch were 54.9 (\(10^{-3}\)), 63.7 (\(2 \cdot 10^{-3}\)), 78.5 (\(4 \cdot 10^{-3}\)) and 49.7 (\(8 \cdot 10^{-3}\), unstable).</p>
+  <div class="widget" data-widget="liveTrain"></div>
+  <div class="widget" data-widget="toyCurves"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper trains for one epoch and reports that “SBERT can be tuned in less than 20 minutes” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §2</a>. The widget trains for up to 2,000 steps; the stored runs use 4,000 steps and three seeds.</p></div>
+  <p>Across three seeds, the stored toy SBERT-NLI reaches 72.1 ± 6.4 on the toy STS test set, against 69.4 for the averaged toy BERT it started from. That gain is small on all pairs but large on pairs of the same kind, where shared words mislead: 72.4 against 56.0. Its toy NLI accuracy on held-out pairs is 99.1%.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Seed-to-seed variation is large in the toy. The standard deviation over three seeds is 6.4 points, far more than the paper’s 0.1–0.8 for STSb runs. A tiny model with few steps is sensitive to the order of its batches, which is exactly why the paper runs every configuration with 10 seeds (Reimers and Gurevych 2018).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the toy use a much larger learning rate than the paper?", "o": ["The toy network is tiny and trains for only 4,000 steps, so small steps would barely move it", "Because the paper’s learning rate is a typo", "Larger learning rates are always better"], "a": 0, "e": "The sweep shows too small (slow) and too large (unstable) rates both hurt; 4·10⁻³ worked best for the toy.", "h": "Look at the sweep numbers."},
+    {"q": "Why does the paper train every configuration with 10 random seeds?", "o": ["To use all its GPUs", "Because results vary with the seed, and an average over seeds is more reliable than one run", "Because one seed did not converge"], "a": 1, "e": "The seed decides initialisation of the new layer and the order of batches; Reimers and Gurevych (2018) showed this changes results noticeably.", "h": "What changes between runs?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyresults" data-title="Toy Table 2" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Toy Table 2</h2>
+    <p class="lede">Bi-encoder and cross-encoder, with and without similarity training.</p>
+  </header>
+  <p>The toy repeats the paper’s Table 2 set-up: models not trained on toy STS; models trained on the 6,000 toy STS training pairs for 4 epochs; and models trained on toy NLI first, then toy STS. The cross-encoder is lesson 9’s toy BERT reading “[CLS] A [SEP] B [SEP]” with a linear regression on its pooled [CLS] output, as in BERT’s own STS fine-tuning.</p>
+  <div class="widget" data-widget="toyTable"></div>
+  <div class="widget" data-widget="seedSpread"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper (base models): SBERT-NLI 77.03; trained on STSb, SBERT 84.67 against the BERT cross-encoder 84.30; NLI first, SBERT 85.35 against 88.33 <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 2</a>.</p></div>
+  <p>In the toy, SBERT trained on toy STS reaches 90.3 ± 0.3, and with toy NLI first 91.0 ± 1.1. NLI first helps a little: +0.7 points, almost exactly the paper’s gain for SBERT-base (84.67 → 85.35). The toy cross-encoder reaches 72.9 ± 4.4 (toy STS only) and 48.6 ± 20.3 (toy NLI first). Here the toy <em>disagrees</em> with the paper: the toy cross-encoder is clearly worse than the toy SBERT trained on the same data. <a href="#ch-toycross">Chapter 33</a> explains why. Training the toy cross-encoder on toy NLI first made it worse and unstable (one seed collapsed), unlike the paper, where NLI first adds 4 points for BERT.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy, does training on NLI before STS help SBERT?", "o": ["Yes, as in the paper", "No, it hurts", "It makes no difference at all"], "a": 0, "e": "Toy: 90.3 → 91.0. The paper: 84.67 → 85.35 for SBERT-base.", "h": "Compare the two SBERT rows."},
+    {"q": "Which toy model is best on the toy STS test set?", "o": ["Toy SBERT trained on toy NLI, then toy STS", "The toy cross-encoder trained on toy STS", "Averaged toy GloVe"], "a": 0, "e": "Toy: 91.0, against 72.9 for the toy cross-encoder. In the paper the cross-encoder wins.", "h": "Look at the last block of the table."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toylevels" data-title="What fine-tuning changed" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">What fine-tuning changed</h2>
+    <p class="lede">Cosines, level by level.</p>
+  </header>
+  <p>A single Spearman number hides how the geometry changed. The widget shows the average cosine at each toy gold level for three toy models: the plain averaged toy BERT, the toy SBERT after NLI, and after NLI + STS.</p>
+  <div class="widget" data-widget="levelPlot"></div>
+  <p>Before fine-tuning, every pair that shares anything gets a high cosine: on 600 toy test pairs, the averages run from 0.68 (gold 0.5) to 0.96 (gold 5), and only unrelated pairs (gold 0) sit low, at 0.17. Everything from “other animal” to “same meaning” is squeezed into a third of the scale. After toy NLI the levels spread out: different animals drop to about 0.2–0.5, a fact and its negation (2.5) to about 0.66, and paraphrases (4–5) rise to 1.00. After the regression objective most levels sit close to the diagonal \(\cos(u, v) \approx s/5\), which is what that objective trains (gold 2 at 0.41, gold 2.5 at 0.55). One exception is instructive: gold 4 (the same day, a different person) stays at 1.00. The toy SBERT does not encode <em>who</em> had the day strongly enough to tell those pairs from exact paraphrases.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This is the paper’s claim made visible. Plain BERT outputs are not useless; they are just arranged so that cosine cannot read the differences (<a href="#ch-whyfail">Chapter 39</a>). Fine-tuning rearranges the space so that cosine can.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "After the regression objective, where should a pair of toy gold 4 sit?", "o": ["Near cosine 0", "Near cosine 0.8", "Near cosine 4"], "a": 1, "e": "The objective trains \\(\\cos(u, v)\\) towards \\(s/5 = 0.8\\). The toy model misses this target for gold 4 (it reaches 1.00), as the text explains.", "h": "Divide by 5."},
+    {"q": "Which training objective explicitly asks the cosine to equal a particular value?", "o": ["The classification objective on NLI", "The regression objective on STS", "The triplet objective"], "a": 1, "e": "Regression trains \\(\\cos(u, v)\\) towards \\(s/5\\). The classification and triplet objectives only care about which side of a boundary or margin a pair is on.", "h": "Which loss has a target number for the cosine?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toycross" data-title="Cross-encoder against bi-encoder" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Cross-encoder against bi-encoder</h2>
+    <p class="lede">The paper’s trade-off, measured on the toy.</p>
+  </header>
+  <p>The paper’s central trade-off: a cross-encoder can compare two sentences word by word and is more accurate per pair; a bi-encoder is vastly faster for search. The widget plots each model’s predicted score against the toy gold score for 300 test pairs, computed live.</p>
+  <div class="widget" data-widget="toyCross"></div>
+  <p>The toy cross-encoder is the weaker model here, the opposite of the paper’s 84.30 / 88.33 against SBERT’s 84.67 / 85.35. It is not overfitting: in a diagnostic run (one seed, 10 epochs), its score on its own training pairs (68.5) was no better than on the test pairs (69.1). It cannot fit even the data it sees. A cross-encoder has to learn the comparison itself, inside 2 attention layers of 32 numbers, from one regression number per pair. SBERT gets the comparison for free: cosine is already a good similarity function, and training only has to arrange the space for it. With BERT-base’s 12 layers of 768 numbers, the cross-encoder can afford to learn the comparison and then wins, as in the paper; the toy is far below that size. The same diagnostic with MEAN pooling instead of [CLS] reached 78.3 (train 78.4), better but still below the bi-encoder. BERT’s standard set-up, which the paper uses, is [CLS], so the stored toy cross-encoder keeps it.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For which job is a bi-encoder the only practical choice, whatever its accuracy?", "o": ["Finding the most similar pair among many sentences", "Scoring one given pair", "Classifying a single sentence"], "a": 0, "e": "Comparing all pairs with a cross-encoder costs \\(n(n-1)/2\\) passes; with a bi-encoder, \\(n\\) passes plus cheap cosines.", "h": "Count the passes."},
+    {"q": "In the diagnostic run, the toy cross-encoder scored 68.5 on its own training pairs and 69.1 on test pairs. What does that show?", "o": ["It is underfitting: it cannot fit even the data it sees", "It is overfitting: it memorised the training pairs", "The test set is easier than the training set"], "a": 0, "e": "Overfitting would show a much higher training score. Equal scores at a low level point to too little capacity (or training) for the task.", "h": "Compare train with test."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toyablate" data-title="Toy ablation" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Toy ablation</h2>
+    <p class="lede">Pooling and features, three seeds each.</p>
+  </header>
+  <p>The toy reruns the paper’s Table 6: MEAN, MAX and CLS pooling for both objectives, and seven feature sets for the classification objective. Each configuration is trained with three seeds and scored on the toy STS development set.</p>
+  <div class="widget" data-widget="toyAblation"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper: pooling barely matters with NLI (80.78 / 79.07 / 79.80) but MAX is much worse with regression (69.92 against 87.44); \((u, v)\) alone is poor (66.04), \(|u - v|\) is the key ingredient, and \(u \ast v\) does not help <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 6</a>.</p></div>
+  <p>The toy agrees with the paper on the features. \((u, v)\) alone is the worst useful set (43.8), \(|u - v|\) alone already does much better (71.3), and \((u, v, |u - v|)\) is best (77.9). Adding \(u \ast v\) never helps: \((u, v, |u - v|, u \ast v)\) reaches 68.4. Without \(|u - v|\) the classifier has to learn the difference between \(u\) and \(v\) itself, from separate weights for each; with it, “how far apart are they?” is handed to it directly, and that is exactly what cosine measures later. On pooling the toy partly differs. With the regression objective it matches the paper: MAX is clearly worse (80.8 against 92.4 for MEAN), while CLS is close (90.3). With the classification objective the paper finds the three almost equal; in the toy, MEAN (77.9) is well ahead of MAX (65.0) and CLS (62.8). Note the toy’s spread: some configurations vary by 5–10 points between seeds, so differences of a few points here are not reliable.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which result of the paper’s ablation does the toy reproduce most clearly?", "o": ["That \\((u, v)\\) alone is much worse than \\((u, v, |u - v|)\\)", "That MAX pooling is best", "That \\(u \\ast v\\) is essential"], "a": 0, "e": "Toy: \\((u, v)\\) 43.8 against \\((u, v, |u - v|)\\) 77.9 on toy dev.", "h": "Compare the first and the default feature sets."},
+    {"q": "Why does \\(|u - v|\\) help the classifier so much?", "o": ["It makes the vectors shorter", "It hands the classifier “how far apart are the two sentences, dimension by dimension” directly", "It doubles the number of training pairs"], "a": 1, "e": "From \\(u\\) and \\(v\\) alone, a linear classifier cannot compute their difference’s size; \\(|u - v|\\) gives it that directly.", "h": "What can a linear layer not compute from u and v?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toytriplet" data-title="Toy sections" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Toy sections</h2>
+    <p class="lede">The triplet objective.</p>
+  </header>
+  <p>The paper’s Wikipedia task asks whether a sentence is closer to another from its own section than to one from a different section. The toy version: anchor and positive talk about the same animal (or the same thing on someone’s day), the negative about another one. The toy SBERT is trained with the triplet objective (Euclidean distance, margin 1) on 16,000 toy triplets, one epoch, and tested on 2,000 new ones.</p>
+  <div class="widget" data-widget="toyTriplet"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper: SBERT-WikiSec-base 0.8042 against 0.74 for Dor et al.’s BiLSTM and 0.65 for averaged vectors <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 4</a>.</p></div>
+  <p>Toy accuracies: averaged toy GloVe 0.492, averaged toy BERT 0.670, toy SBERT-NLI 0.719, and the toy SBERT trained with the triplet objective 1.000. Training on the task’s own notion of “belongs together” wins, as in the paper, and the NLI-trained model is not automatically good at it: NLI teaches “same meaning”, sections reward “same topic”.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is an NLI-trained SBERT not automatically good at the section task?", "o": ["NLI rewards similar meaning; sections reward a shared topic, a different notion of similarity", "Because it uses Euclidean distance", "Because the triplets are longer"], "a": 0, "e": "Two sentences about the same animal can mean quite different things; the section task wants them close anyway.", "h": "What does each task call “similar”?"},
+    {"q": "What does the margin \\(\\varepsilon = 1\\) in the triplet loss ask for?", "o": ["That the positive is exactly 1 away from the anchor", "That the negative is at least 1 further from the anchor than the positive", "That every distance is below 1"], "a": 1, "e": "The loss is zero only when \\(\\lVert s_a - s_n\\rVert \\ge \\lVert s_a - s_p\\rVert + \\varepsilon\\).", "h": "When is the loss zero?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toysenteval" data-title="Toy SentEval" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Toy SentEval</h2>
+    <p class="lede">A trained classifier sees what cosine misses.</p>
+  </header>
+  <p>The paper’s SentEval result (<a href="#ch-t5">Chapter 43</a>) shows that averaged BERT and [CLS] vectors carry information that cosine cannot read. The toy checks this with three single-sentence tasks: the mood of a day sentence (2 classes), which animal a sentence is about (5) and which relation a fact states (4). A logistic regression is trained on frozen embeddings with 10-fold cross-validation, as SentEval does.</p>
+  <div class="widget" data-widget="toySentEval"></div>
+  <p>Toy accuracies, polarity / animal / relation: averaged toy GloVe 98.7 / 65.0 / 100.0%; averaged toy BERT 100.0 / 100.0 / 100.0%; toy [CLS] 100.0 / 100.0 / 99.2%; toy SBERT-NLI 100.0 / 98.5 / 100.0%. The toy tasks are easy: every toy BERT embedding, fine-tuned or not, scores 98.5–100%. So the plain averaged toy BERT and the toy [CLS] already contain everything the classifier needs, yet under cosine they reach only 69.4 and 66.3 on toy STS. This is the paper’s point in miniature. SentEval cannot tell these embeddings apart, while cosine similarity can, because cosine has no trained weights to pick out the dimensions that matter. Averaged toy GloVe is the exception on the animal task (65.0%). GloVe learns from which words appear together, and the five animal words appear in very similar contexts, so their vectors end up close to one another.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a SentEval-style probe measure that cosine STS does not?", "o": ["Whether information is present in the embedding at all, even if it sits in a few weighted dimensions", "How fast the embedding is computed", "Whether two sentences are similar"], "a": 0, "e": "A trained classifier can weight each dimension; cosine weights all equally.", "h": "Learned weights versus equal weights."},
+    {"q": "Plain averaged toy BERT scores about 100% on the toy probe but 69.4 on toy STS. What follows?", "o": ["The information is in the embedding, but cosine does not weight it the way similarity needs", "The probe is broken", "Averaged toy BERT knows nothing about meaning"], "a": 0, "e": "A trained classifier can pick out the few dimensions that matter; cosine weights all 32 equally.", "h": "Learned weights versus equal weights."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-toysearch" data-title="Clustering the toy world" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Clustering the toy world</h2>
+    <p class="lede">What embeddings are for.</p>
+  </header>
+  <p>The paper motivates SBERT with search and clustering: “clustering of 10,000 sentences with hierarchical clustering requires with BERT about 65 hours”, while with SBERT “we were able to reduce the effort to about 5 seconds” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §8</a>. The widget clusters the toy sentence collection with k-means on each embedding, and measures how well the clusters match what the sentences are about.</p>
+  <div class="widget" data-widget="toyCluster"></div>
+  <p>With 10 clusters, topic purity is about 29% for averaged toy GloVe, 51% for plain averaged toy BERT and 49% for the toy SBERT-NLI. It is 66% for the toy SBERT-NLI-STS and 93% for the toy SBERT trained with the triplet objective. Each model groups sentences by what its training rewarded. The triplet objective is trained on exactly this notion of “same topic”, so it wins. The toy SBERT-NLI groups by polarity instead: “the cow can not walk .” lands next to “the food was dull .”, because negation and bad moods carry the contradiction signal in toy NLI. Toy NLI also never pairs a day sentence with an animal sentence, so NLI training does not push the two kinds apart; only the STS stage, whose random pairs include such mixtures, does. That is why this book’s search widgets use the toy SBERT-NLI-STS. The paper makes the same point in general terms: the task on which embeddings are trained shapes what they capture (Hill et al. 2016, cited in <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §2</a>).</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>k-means repeatedly assigns every point to its nearest centre and moves each centre to the mean of its points. On vectors normalised to length 1, “nearest” in Euclidean distance is the same as “highest cosine”, because \(\lVert u - v\rVert^2 = 2 - 2\cos(u, v)\) for unit vectors.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For vectors of length 1, how are Euclidean distance and cosine related?", "o": ["\\(\\lVert u - v\\rVert^2 = 2 - 2\\cos(u, v)\\)", "They are unrelated", "\\(\\lVert u - v\\rVert = \\cos(u, v)\\)"], "a": 0, "e": "Expand \\(\\lVert u - v\\rVert^2 = \\lVert u\\rVert^2 + \\lVert v\\rVert^2 - 2u\\cdot v = 2 - 2\\cos(u, v)\\).", "h": "Expand the square."},
+    {"q": "Why does the clustering widget try five different random starts for k-means and keep the best?", "o": ["To make it slower", "Because k-means can get stuck in a poor solution depending on its starting centres", "Because the embeddings change between runs"], "a": 1, "e": "k-means only finds a local optimum; several starts make a poor one less likely.", "h": "Where does k-means start?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t1" data-title="Similarity without similarity training" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Similarity without similarity training</h2>
+    <p class="lede">Table 1: seven STS tasks, no STS data used.</p>
+  </header>
+  <p>The first test is the hardest for an embedding: use it as it is, with cosine, on similarity data it was never trained on. Every model in Table 1 is used this way: SBERT trained only on NLI, the baselines as published. For each of seven datasets the score is Spearman’s \(\rho \times 100\) between cosine and the human scores.</p>
+  <div class="widget" data-widget="table1"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>SBERT-NLI-base averages 74.89 and SBERT-NLI-large 76.55, against 65.01 for InferSent and 71.22 for the Universal Sentence Encoder. That is the abstract’s “11.7 points” over InferSent (76.68 − 65.01 for the best SBERT variant, SRoBERTa-NLI-large) and “5.5 points” over USE (76.68 − 71.22) <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 1</a>, <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §1</a>. Averaged BERT outputs (54.81) and the [CLS] vector (29.19) are worse than averaged GloVe vectors (61.32) <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.1</a>.</p></div>
+  <p>The paper names one exception: on SICK-R, USE (76.69) beats every SBERT variant. Its explanation is about training data: USE was trained on news, question–answer pages and discussion forums, “which appears to be more suitable to the data of SICK-R”, while SBERT saw only BERT’s pre-training text and NLI <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.1</a>. RoBERTa-based SBERT (SRoBERTa) is not clearly better than BERT-based SBERT here: “we only observe minor difference” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.1</a>.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Where do the 11.7 and 5.5 come from? The abstract does not say which rows it subtracts. Taking the best SBERT-family average (SRoBERTa-NLI-large, 76.68) reproduces both numbers exactly; SBERT-NLI-large (76.55) would give 11.54 and 5.33. The widget lets you compute any difference.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Table 1, which method is worst on average?", "o": ["Averaged GloVe vectors", "The BERT [CLS] vector", "InferSent"], "a": 1, "e": "29.19 on average, far below everything else.", "h": "The one the paper calls “only 29.19”."},
+    {"q": "On which dataset does USE beat SBERT?", "o": ["SICK-R", "STSb", "STS12"], "a": 0, "e": "USE 76.69 against at most 74.46 (SRoBERTa-NLI-base) on SICK-R.", "h": "The paper names exactly one."},
+    {"q": "What was SBERT-NLI trained on before this test?", "o": ["STS data from the same seven datasets", "Only NLI data (after BERT’s pre-training)", "Nothing; it is plain BERT"], "a": 1, "e": "Table 1 is the unsupervised setting: no STS training data.", "h": "“Not trained for STS”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-whyfail" data-title="Why plain BERT fails with cosine" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Why plain BERT fails with cosine</h2>
+    <p class="lede">All dimensions count equally, but they do not matter equally.</p>
+  </header>
+  <p>Why are BERT’s averaged outputs so bad under cosine (54.81) when they carry plenty of information (<a href="#ch-t5">Chapter 43</a> shows they do well with a trained classifier)? The paper’s answer is short: “Cosine-similarity treats all dimensions equally” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §5</a>. If some entries of BERT’s output vectors are large and similar for every sentence, they dominate every dot product and push every cosine up. If the entries that do carry meaning are small, cosine barely notices them.</p>
+  <div class="widget" data-widget="anisotropy"></div>
+  <div class="widget" data-widget="dimContrib"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widgets test this on the toy models. Every averaged toy BERT vector shares a common part (the mean over all sentences), so random, unrelated pairs still have an average cosine of 0.49, against 0.32 for the toy SBERT-NLI. Subtracting the common mean before the cosine (“centring”) removes that offset, but in the toy it does <em>not</em> improve the ranking: Spearman goes from 69.4 to 68.4. The toy suggests why. The offset adds roughly the same amount to every cosine, which barely changes their order. What hurts is which dimensions dominate the sum (the second widget), and only training changes that: the toy SBERT-NLI reaches 72.1 on the same pairs.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We conclude that average BERT embeddings / CLS-token output from BERT return sentence embeddings that are infeasible to be used with cosine-similarity or with Manhatten / Euclidean distance” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §5</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Centring is this book’s illustration, not a method of the paper. Later work studied this effect in detail (often called <em>anisotropy</em>) and proposed fixes such as whitening; the paper itself only gives the explanation above.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the paper blame for poor cosine scores of averaged BERT outputs?", "o": ["Cosine treats all dimensions equally, though they matter unequally", "BERT outputs are too short", "Averaging deletes the meaning of every word"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §5<\/a>. A logistic regression can weight dimensions; cosine cannot.", "h": "Compare cosine with a trained classifier."},
+    {"q": "In the toy, what does centring (subtracting the mean vector) do for plain averaged toy BERT?", "o": ["Raises its Spearman score to the level of the toy SBERT", "Lowers the cosines of random pairs but barely changes the Spearman score", "Makes every cosine exactly 0"], "a": 1, "e": "Toy: random-pair cosines drop, but Spearman goes from 69.4 to 68.4. Shifting most cosines by a similar amount hardly changes their order; only training fixes the ranking.", "h": "Spearman only looks at the order."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t2" data-title="When STS training data is available" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">When STS training data is available</h2>
+    <p class="lede">Table 2: the STS benchmark, bi-encoder against cross-encoder.</p>
+  </header>
+  <p>Table 2 asks what happens when a model may train on STSb’s 5,749 training pairs. SBERT trains with the regression objective (cosine + squared error); the BERT baseline is the cross-encoder of <a href="#ch-cross">Chapter 7</a>, which reads both sentences together. Each trained model is run with 10 random seeds, and the table gives the mean and standard deviation on the test set.</p>
+  <div class="widget" data-widget="table2"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Trained on STSb only, SBERT-base (84.67 ± 0.19) matches the BERT cross-encoder (84.30 ± 0.76). Training on NLI first, then STSb, helps everyone: SBERT by 1–2 points (85.35 base, 86.10 large), the cross-encoder by 3–4 points (88.33 base, 88.77 large) <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 2</a>, <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.2</a>. With both kinds of data the cross-encoder is ahead by about 3 points.</p></div>
+  <p>That gap is the cost of the siamese design. The cross-encoder can compare the two sentences word by word with attention; SBERT must squeeze each sentence into one vector first. For scoring one pair at a time, the cross-encoder is more accurate. For anything that compares many sentences, SBERT is the only one of the two that is practical.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper reports the cross-encoder only for STSb and AFS, not for the unsupervised Table 1 (a cross-encoder must be trained on scored pairs to output a score). The “10 random seeds” follow Reimers and Gurevych (2018), the authors’ own study of how much results vary with the seed; the standard deviations in the table are that variation.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With NLI and STSb training, how far is SBERT-base behind the BERT-base cross-encoder?", "o": ["About 0.4 points", "About 3 points (85.35 against 88.33)", "About 10 points"], "a": 1, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper Table 2<\/a>: 88.33 − 85.35 = 2.98.", "h": "Use the “NLI data + STS benchmark” rows."},
+    {"q": "Which gains more from training on NLI first?", "o": ["The cross-encoder (3–4 points)", "SBERT (3–4 points)", "Neither gains"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §4.2<\/a>: NLI first gives SBERT 1–2 points and the BERT cross-encoder 3–4.", "h": "The paper says one gains “especially”."},
+    {"q": "What does “± 0.19” mean in “84.67 ± 0.19”?", "o": ["The model’s error on each pair", "The standard deviation of the score over 10 random seeds", "The difference between dev and test"], "a": 1, "e": "Each configuration was trained with 10 seeds; 0.19 is how much the test score varied.", "h": "Seeds."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t3" data-title="Arguments: a harder kind of similarity" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Arguments: a harder kind of similarity</h2>
+    <p class="lede">Table 3: Argument Facet Similarity, and a cross-topic gap.</p>
+  </header>
+  <p>The Argument Facet Similarity (AFS) corpus (Misra et al. 2016) has 6,000 pairs of argument sentences from online debates about gun control, gay marriage and the death penalty, scored from 0 (“different topic”) to 5 (“completely equivalent”). Here two arguments are similar only if they make the same claim <em>with the same reasoning</em>, and they often share few words. Unsupervised methods do badly: tf-idf reaches \(\rho\) 42.95, GloVe averages 34.00, InferSent 26.63 <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 3</a>.</p>
+  <div class="widget" data-widget="table3"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Two set-ups. With 10-fold cross-validation (train and test on all three topics mixed), SBERT nearly matches the cross-encoder: 74.13 against 74.84 (base), 75.93 against 76.38 (large). In the <b>cross-topic</b> set-up (train on two topics, test on the third), SBERT falls behind by about 7 points: 50.65 against 57.23 (base), 53.10 against 60.34 (large) <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 3</a>, <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.3</a>.</p></div>
+  <p>The paper’s explanation: “BERT is able to use attention to compare directly both sentences (e.g. word-by-word comparison), while SBERT must map individual sentences from an unseen topic to a vector space such that arguments with similar claims and reasons are close. This is a much more challenging task, which appears to require more than just two topics for training to work on-par with BERT” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.3</a>.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>This table also reports Pearson’s \(r\), only to compare with Misra et al.’s SVR (63.33), which reported nothing else. The paper repeats that Pearson “has some serious drawbacks and should be avoided for comparing STS systems” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the cross-topic set-up, how far is SBERT-base behind the BERT-base cross-encoder in \\(\\rho\\)?", "o": ["About 6.6 points (50.65 against 57.23)", "About 0.7 points", "SBERT is ahead"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper Table 3<\/a>: 57.23 − 50.65 = 6.58; for large, 60.34 − 53.10 = 7.24. The paper says “about 7 points”.", "h": "Use the cross-topic rows."},
+    {"q": "Why is the cross-topic set-up harder for SBERT than for the cross-encoder, according to the paper?", "o": ["SBERT has fewer layers", "SBERT must place sentences of an unseen topic in a space where similar arguments are close, without comparing them word by word", "The cross-encoder was trained on the test topic"], "a": 1, "e": "The cross-encoder can align the two arguments directly with attention; SBERT must generalise its geometry to a new topic from two training topics <a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §4.3<\/a>.", "h": "Who can compare word by word?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t4" data-title="Wikipedia sections" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Wikipedia sections</h2>
+    <p class="lede">Table 4: the triplet objective on 1.8 million triplets.</p>
+  </header>
+  <p>Dor et al. (2018) built triplets from Wikipedia: the anchor and the positive come from the same section of an article, the negative from a different section of the same article. Sentences in one section are assumed to be closer in theme. The paper’s example, from the article on Alice Arnold: anchor “Arnold joined the BBC Radio Drama Company in 1988.”, positive “Arnold gained media attention in May 2012.”, negative “Balding and Arnold are keen amateur golfers.” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.4</a>.</p>
+  <div class="widget" data-widget="table4"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>SBERT is trained with the triplet objective for one epoch on about 1.8 million training triplets and tested on 222,957 triplets from different articles. The measure is accuracy: is the positive closer to the anchor than the negative? SBERT-WikiSec-base reaches 0.8042 and large 0.8078, against 0.74 for Dor et al.’s BiLSTM, also trained with a triplet loss <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 4</a>, <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §4.4</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The example shows how weak the labels are. Nothing in “gained media attention in May 2012” says it belongs with the BBC sentence rather than the golf one, except that a Wikipedia editor put them in the same section. A model reaching 80% on such triplets has learned something about which facts tend to be grouped together.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the Wikipedia triplets, where does the negative come from?", "o": ["A different article", "A different section of the same article", "A random sentence from the web"], "a": 1, "e": "Anchor and positive share a section; the negative is from another section of the same article <a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §4.4<\/a>.", "h": "Same article, other section."},
+    {"q": "What does accuracy measure in Table 4?", "o": ["The share of test triplets where the positive is closer to the anchor than the negative", "The share of sentences assigned to the right article", "The cosine between anchor and positive"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §4.4<\/a>: “Is the positive example closer to the anchor than the negative example?”", "h": "A yes/no per triplet."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t5" data-title="SentEval: embeddings as features" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">SentEval: embeddings as features</h2>
+    <p class="lede">Table 5: a trained classifier on top of frozen embeddings.</p>
+  </header>
+  <p>SentEval (Conneau and Kiela 2018) tests sentence embeddings differently. The embeddings are frozen, and a <b>logistic regression</b> classifier is trained on top of them for each task, with 10-fold cross-validation. Seven tasks: sentiment of movie reviews (MR), of product reviews (CR) and of movie-review phrases (SST), subjectivity (SUBJ), opinion polarity of news phrases (MPQA), question type (TREC) and paraphrase detection (MRPC).</p>
+  <div class="widget" data-widget="table5"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>SBERT-NLI-large averages 87.69 and base 87.41, against 85.59 for InferSent and 85.10 for USE, best on 5 of 7 tasks <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 5</a>. Its gains are largest on the sentiment tasks; it loses clearly only on TREC, where USE (93.2) benefits from its question-answering training data <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §5</a>. The paper adds a caveat about its own purpose: SBERT embeddings are “not to be used for transfer learning”, for which fine-tuning all of BERT is more suitable; SentEval only gives an impression of the embeddings’ quality <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §5</a>.</p></div>
+  <p>Here averaged BERT outputs (84.94) and the [CLS] vector (84.66) do <em>well</em>, beating averaged GloVe (81.52). This is the other half of <a href="#ch-whyfail">Chapter 39</a>: “SentEval fits a logistic regression classifier to the sentence embeddings. This allows that certain dimensions can have higher or lower impact on the classification result” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §5</a>. The information is in BERT’s outputs; cosine just cannot read it.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why do averaged BERT outputs do well in SentEval but badly in STS?", "o": ["SentEval uses a bigger BERT", "SentEval trains a classifier that can weight dimensions; STS uses cosine, which weights them equally", "STS sentences are longer"], "a": 1, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §5<\/a>: the difference is the set-up, not the embeddings.", "h": "What sits on top of the embedding in each test?"},
+    {"q": "On which SentEval task is SBERT clearly worse than USE?", "o": ["MR", "TREC", "SST"], "a": 1, "e": "TREC: USE 93.2 against SBERT 89.6 (base) and 87.4 (large).", "h": "Question types."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t6" data-title="Ablation: pooling and features" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Ablation: pooling and features</h2>
+    <p class="lede">Table 6: which design choices matter.</p>
+  </header>
+  <p>An <b>ablation</b> removes or swaps one part of a system at a time to see how much each part matters. The paper varies the pooling (MEAN, MAX, CLS) for both objectives, and the classifier’s input features for the classification objective. Every configuration is trained with 10 random seeds and scored on the STSb <em>development</em> set; the table gives the averages <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §6</a>.</p>
+  <div class="widget" data-widget="table6"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>With NLI training, pooling hardly matters (MEAN 80.78, CLS 79.80, MAX 79.07). With STSb regression it matters a lot: MAX drops to 69.92 against 87.44 for MEAN and 86.62 for CLS. The feature set matters much more than the pooling: \((u, v)\) alone gives 66.04, \(|u - v|\) alone 69.78, and \((u, v, |u - v|)\) 80.78. Adding \(u \ast v\), which InferSent and USE use, lowers it slightly to 80.44 <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 6</a>, <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §6</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Why would MAX hurt the regression objective so much? The paper does not say. One plausible reading: the regression loss trains the cosine directly, and with MAX each entry of the embedding comes from a single token, so the gradient reaches only that token per entry; with MEAN every token gets a share. The book’s toy ablation (<a href="#ch-toyablate">Chapter 34</a>) lets you see whether the toy behaves the same way.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Note that the paper contrasts its MAX result with InferSent, which “found it beneficial for the BiLSTM-layer of InferSent to use MAX instead of MEAN pooling” <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §6</a>. Design choices do not always carry over from one architecture to another.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With the regression objective on STSb, which pooling is clearly worst?", "o": ["MAX (69.92)", "CLS (86.62)", "MEAN (87.44)"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper Table 6<\/a>: MAX loses about 17 points against MEAN with regression, but only about 2 with NLI classification.", "h": "The one InferSent preferred."},
+    {"q": "Why is the ablation scored on the dev set rather than the test set?", "o": ["The test set is too small", "Design choices are made on dev data so that the test set stays untouched for the final comparison", "The dev set is the only one with labels"], "a": 1, "e": "Using test data to choose a design would make the test score optimistic.", "h": "Keep the test set for the end."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t7" data-title="Speed" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Speed</h2>
+    <p class="lede">Table 7: sentences per second, on CPU and GPU.</p>
+  </header>
+  <p>How fast is SBERT at producing embeddings? The paper times four methods on the STSb sentences: averaged GloVe (a Python loop with dictionary lookups), InferSent (PyTorch), USE (TensorFlow Hub) and SBERT-base (PyTorch), on an Intel i7-5820K CPU and an Nvidia Tesla V100 GPU <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §7</a>.</p>
+  <div class="widget" data-widget="table7"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>On CPU, InferSent (137 sentences per second) is about 65% faster than SBERT with smart batching (83), because a single BiLSTM layer is much cheaper than 12 transformer layers. On GPU, transformers parallelise well: SBERT with smart batching (2,042) is about 9% faster than InferSent (1,876) and 55% faster than USE (1,318). Smart batching itself gives +89% on CPU and +48% on GPU. Averaged GloVe is “by a large margin the fastest” at 6,469 per second on CPU <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper Table 7</a>, <a class="cite" href="https://arxiv.org/abs/1908.10084">Paper §7</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The percentages are ratios minus one: \(2042/1876 = 1.088\), “about 9% faster”; \(137/83 = 1.65\), “65% faster”. They compare speeds, not times.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On GPU, how much faster is SBERT with smart batching than USE?", "o": ["About 55% (2,042 against 1,318 sentences per second)", "About 9%", "About 2 times slower"], "a": 0, "e": "\\(2042 / 1318 \\approx 1.55\\).", "h": "Divide the two speeds."},
+    {"q": "Why is InferSent faster than SBERT on CPU?", "o": ["InferSent uses smart batching", "A single BiLSTM layer needs far less computation than 12 transformer layers", "SBERT runs on GPU only"], "a": 1, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §7<\/a>: “This is due to the much simpler network architecture.”", "h": "Count the layers."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="Limits" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">Limits</h2>
+    <p class="lede">What the paper shows, and what it does not.</p>
+  </header>
+  <p>The paper makes a clear, well-tested claim: fine-tuning BERT in a siamese set-up on NLI gives sentence embeddings that work with cosine, much better than BERT’s raw outputs and better than the 2019 alternatives, at a tiny fraction of the cross-encoder’s cost for search and clustering. Several things are worth keeping in mind when using it.</p>
+  <p><b>Bi-encoders trade accuracy for speed.</b> When both kinds of model are trained on the same data, the cross-encoder is ahead: about 3 points on STSb with NLI pre-training (<a href="#ch-t2">Chapter 40</a>) and about 7 points on unseen argument topics (<a href="#ch-t3">Chapter 41</a>). A common later pattern uses both: a bi-encoder to fetch candidates quickly, then a cross-encoder to re-rank the few best.</p>
+  <p><b>One vector per sentence is a bottleneck.</b> Everything the comparison may need must fit into \(n\) numbers decided before the other sentence is seen. Fine distinctions that depend on the particular pair (which words line up with which) are harder to keep. Lesson 24 (<a href="../colbert/">ColBERT</a>) keeps one vector per token for exactly this reason.</p>
+  <p><b>The similarity it learns is the similarity its training data rewards.</b> NLI teaches “do these two sentences say compatible things?”, which is close to, but not the same as, STS’s “how similar are the meanings?”, and further from AFS’s “same claim, same reasoning?”. On data whose notion of similarity differs, SBERT must be fine-tuned again, and even then it may not transfer to new topics (<a href="#ch-t3">Chapter 41</a>).</p>
+  <p><b>English, sentences, 2019.</b> All evaluations are on English sentences or short passages. Long documents are cut at 128 tokens by default in the release. The paper gives no results for other languages.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Two details of the paper are easy to misread. First, Table 1 is the “unsupervised” setting only in the sense that no STS data is used; SBERT is trained on a million labelled NLI pairs. Second, the abstract’s improvements over InferSent and USE (11.7 and 5.5) match the best SBERT-family row, SRoBERTa-NLI-large, not SBERT-NLI-large (<a href="#ch-t1">Chapter 38</a>).</p></div>
+  <div class="widget" data-widget="limitsQuiz"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which kind of model does better on single-pair accuracy when both are trained on the same data?", "o": ["The cross-encoder", "The bi-encoder (SBERT)", "They are always equal"], "a": 0, "e": "Tables 2 and 3: the cross-encoder is ahead with NLI + STSb and especially across topics.", "h": "Who can compare word by word?"},
+    {"q": "In what sense is Table 1 “unsupervised”?", "o": ["No training at all is used", "No STS training data is used; NLI training is", "The labels were generated by a machine"], "a": 1, "e": "SBERT-NLI is trained on SNLI + MultiNLI, then tested on STS data it never trained on.", "h": "Unsupervised with respect to what?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-after" data-title="What came after" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">What came after</h2>
+    <p class="lede">From sentence similarity to search and retrieval.</p>
+  </header>
+  <p>The released package, sentence-transformers, became one of the most used tools for sentence embeddings, and the bi-encoder pattern of this paper (encode each text alone, compare with a cheap similarity) became a standard way to build semantic search. The next lessons of this collection follow the line directly.</p>
+  <div class="widget" data-widget="afterMap"></div>
+  <p><a href="../dpr/">Dense Passage Retrieval (lesson 21)</a> uses two BERT encoders, one for questions and one for passages, and trains them so that the dot product of a question and its answer passage is high, then searches millions of passages with a vector index. <a href="../rag/">RAG (lesson 22)</a> puts such a retriever in front of a text generator. <a href="../hyde/">HyDE (lesson 23)</a> embeds a made-up answer instead of the question. <a href="../colbert/">ColBERT (lesson 24)</a> keeps one vector per token to recover some of the cross-encoder’s fine-grained matching at bi-encoder speed. And <a href="../clip/">CLIP (lesson 26)</a> applies the same two-tower idea to images and text.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The common thread: whenever you need to compare one thing with very many things, you want each thing turned into a vector once, ahead of time. SBERT is the paper that showed how to get such vectors out of BERT without losing most of its quality.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What pattern from SBERT does Dense Passage Retrieval reuse?", "o": ["Encoding each text separately and comparing the vectors with a cheap similarity", "Reading the question and passage together in one encoder", "Training on NLI data only"], "a": 0, "e": "DPR is a bi-encoder: questions and passages are embedded separately, then compared by dot product.", "h": "Two towers."},
+    {"q": "Why does ColBERT keep one vector per token?", "o": ["To save memory", "To recover some of the fine-grained word-level matching a single sentence vector loses", "Because BERT cannot pool"], "a": 1, "e": "A single vector is a bottleneck; token vectors allow word-by-word matching at search time.", "h": "What does one vector lose?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-summary" data-title="The paper on one page" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">The paper on one page</h2>
+    <p class="lede">Everything in one place.</p>
+  </header>
+  <p><b>Problem.</b> BERT scores sentence pairs well as a cross-encoder, but comparing \(n\) sentences takes \(n(n-1)/2\) passes: about 65 hours for 10,000 sentences. Its raw outputs, averaged or at [CLS], make poor embeddings for cosine (54.81 and 29.19 on seven STS tasks, below averaged GloVe at 61.32).</p>
+  <p><b>Method.</b> Pre-trained BERT + pooling (MEAN by default) gives \(u\) and \(v\). Fine-tune the shared network as a siamese pair: classification \(o = \mathrm{softmax}(W_t(u, v, |u - v|))\) with cross-entropy on NLI; regression \(\cos(u, v)\) with squared error on scores; or triplet \(\max(\lVert s_a - s_p\rVert - \lVert s_a - s_n\rVert + 1, 0)\). One epoch of SNLI + MultiNLI, batch 16, Adam \(2 \cdot 10^{-5}\), 10% warm-up. At inference: embed each sentence once, compare by cosine.</p>
+  <p><b>Results.</b> STS without STS training: 74.89 (base), 76.55 (large), against 65.01 InferSent and 71.22 USE. STSb with training: SBERT 84.67 (STSb only), 85.35 (NLI + STSb); the cross-encoder 84.30 and 88.33. AFS: on par within topics, about 7 points behind across topics. Wikipedia sections: 0.8042 against 0.74. SentEval: 87.41 / 87.69, best on 5 of 7 tasks. Ablation: \(|u - v|\) matters most; MAX pooling hurts regression. Speed: 2,042 sentences per second on a V100 with smart batching.</p>
+  <div class="widget" data-widget="summaryCard"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which feature set does SBERT’s classification objective use by default?", "o": ["\\((u, v, |u - v|)\\)", "\\((u, v, u \\ast v)\\)", "\\((u, v)\\)"], "a": 0, "e": "The paper’s formula and the code’s defaults.", "h": "The best row of the ablation."},
+    {"q": "How long does embedding 10,000 sentences with SBERT take, according to the paper?", "o": ["About 65 hours", "About 5 seconds", "About 0.01 seconds"], "a": 1, "e": "About 5 seconds for the embeddings, then about 0.01 seconds for the cosines <a class=\"cite\" href=\"https://arxiv.org/abs/1908.10084\">Paper §1<\/a>.", "h": "Two numbers: embed and compare."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The paper’s formulas and settings, and the toy’s, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ Similarity and evaluation</div>
+    <p><b>Cosine</b> \(\cos(u, v) = u \cdot v / (\lVert u\rVert \lVert v\rVert)\). <b>Pairs</b> among \(n\) sentences: \(n(n-1)/2\). <b>Spearman’s ρ</b>: Pearson correlation of the ranks (ties share their average rank); tables report \(\rho \times 100\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ The model and its objectives</div>
+    <p><b>Pooling</b>: MEAN \(u = \frac1T\sum_t h_t\) over real tokens incl. [CLS] and [SEP]; MAX \(u_j = \max_t h_{t,j}\); CLS \(u = h_1\). <b>Classification</b>: \(o = \mathrm{softmax}(W_t(u, v, |u - v|))\), \(W_t \in \mathbb{R}^{3n \times k}\), cross-entropy \(-\log o_y\). <b>Regression</b>: \((\cos(u, v) - s/5)^2\). <b>Triplet</b>: \(\max(\lVert s_a - s_p\rVert - \lVert s_a - s_n\rVert + \varepsilon, 0)\), Euclidean, \(\varepsilon = 1\). <b>Inference</b>: embed once, compare by cosine.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 The paper’s settings</div>
+    <p>SNLI (570,000) + MultiNLI (430,000), 3-way softmax objective, 1 epoch, batch 16, Adam lr 2e−5, linear warm-up over 10%, MEAN pooling. STSb: regression objective, 4 epochs, 10 seeds. Wikipedia sections: triplet objective, 1 epoch, about 1.8 million triplets. Code (v0.2.3): AdamW, ε 1e−6, no bias correction, weight decay 0.01 except biases and LayerNorm, gradient norm clipped at 1, WarmupLinear schedule, max 128 tokens.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 Headline numbers</div>
+    <p>Seven STS tasks without STS training (avg. ρ × 100): SBERT-NLI-base 74.89, large 76.55; InferSent 65.01; USE 71.22; avg. BERT 54.81; BERT CLS 29.19; avg. GloVe 61.32. STSb test: SBERT-NLI-STSb-base 85.35 vs BERT cross-encoder 88.33. AFS cross-topic: SBERT about 7 points behind BERT. Wikipedia sections: 0.8042 / 0.8078 vs 0.74. SentEval average: 87.41 / 87.69. Ablation: (u, v) 66.04 → (u, v, |u − v|) 80.78; MAX with regression 69.92. Speed (V100): 2,042 sentences/s with smart batching.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ The toy’s settings</div>
+    <p>Lesson 9’s toy BERT (2 layers, 32 dimensions, 4 heads, 97 tokens). Toy NLI: 64,000 pairs, batch 16, 1 epoch, peak lr 4·10⁻³, 10% warm-up then linear decay, AdamW as in the code. Toy STS: 6,000 training pairs, 4 epochs; 1,500 test pairs, 500 dev pairs. Toy triplets: 16,000 for training, 2,000 for testing. Seeds 1–3 for every trained configuration; reported numbers are means over seeds unless marked. All toy results come from <code>_work/run.js</code> and <code>_work/evalbase.js</code>.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Adam; Batch; Classification; Cosine similarity; Cross-entropy; Dimension; Dot product; Embedding; Epoch; Gradient; Learning rate; Loss; Softmax; Token; Vector; Vocabulary">
+    <dt>Ablation</dt><dd>Removing or swapping one part of a system at a time to measure how much each part matters.</dd>
+    <dt>Anisotropy</dt><dd>When embeddings crowd into a narrow cone, so that most cosines are high whatever the meaning.</dd>
+    <dt>Attention mask</dt><dd>A 0/1 vector marking real tokens (1) and padding (0), so that padding is ignored.</dd>
+    <dt>Bi-encoder</dt><dd>A model that encodes each text separately into a vector; similarity is computed between the vectors. SBERT is one.</dd>
+    <dt>[CLS], [SEP], [PAD]</dt><dd>BERT’s special tokens: the start token whose output is used for classification, the separator, and the filler used for padding.</dd>
+    <dt>Cross-encoder</dt><dd>A model that reads two texts together and outputs a score for the pair, such as BERT on “[CLS] A [SEP] B [SEP]”.</dd>
+    <dt>Entailment, contradiction, neutral</dt><dd>The three NLI labels: the premise makes the hypothesis true, false, or neither.</dd>
+    <dt>Fine-tuning</dt><dd>Further training of a pre-trained network on a new task, usually with a small learning rate.</dd>
+    <dt>MEAN / MAX / CLS pooling</dt><dd>Turning one vector per token into one vector per sentence by averaging, by taking the maximum per entry, or by taking the [CLS] output.</dd>
+    <dt>Natural language inference (NLI)</dt><dd>Deciding whether a premise entails, contradicts or is neutral towards a hypothesis.</dd>
+    <dt>Padding</dt><dd>Filling shorter sequences with a filler token so that a batch has equal lengths.</dd>
+    <dt>Pearson correlation</dt><dd>How well two lists of numbers fit a straight line, from −1 to 1.</dd>
+    <dt>Recall@k</dt><dd>The share of queries for which a relevant item is among the k highest-scored results.</dd>
+    <dt>Semantic textual similarity (STS)</dt><dd>Rating how similar two sentences are in meaning, here from 0 to 5.</dd>
+    <dt>SentEval</dt><dd>A toolkit that tests sentence embeddings as features for logistic regression on classification tasks.</dd>
+    <dt>Siamese network</dt><dd>One network applied to two (or more) inputs with the same weights, whose outputs are then compared.</dd>
+    <dt>Smart batching</dt><dd>Grouping sentences of similar length into batches so that little padding is needed.</dd>
+    <dt>Spearman’s rank correlation (ρ)</dt><dd>The Pearson correlation of the ranks of two lists: 1 if they put the items in the same order.</dd>
+    <dt>Triplet loss</dt><dd>A loss on an anchor, a positive and a negative that asks the positive to be closer to the anchor than the negative, by a margin.</dd>
+    <dt>Warm-up</dt><dd>Raising the learning rate from zero over the first steps of training.</dd>
+    <dt>Weight decay</dt><dd>Shrinking every weight a little at each step, which keeps weights small.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-sources" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources and licences</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Nils Reimers and Iryna Gurevych, “Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks”, Proceedings of EMNLP-IJCNLP 2019, pages 3982–3992; <a href="https://arxiv.org/abs/1908.10084">arXiv:1908.10084</a>, distributed under arXiv’s non-exclusive licence. Section, table and figure numbers follow the EMNLP version.</li>
+    <li><b>The code:</b> <a href="https://github.com/UKPLab/sentence-transformers/tree/5cacadb058234af54d701f072c17559abb6918ac">UKPLab/sentence-transformers</a>, tag v0.2.3, commit 5cacadb (20 August 2019), Apache License 2.0. The book links to files and lines; short identifiers and one-line expressions are quoted.</li>
+    <li><b>In this book:</b> <a href="sbert.js">sbert.js</a> (written from the paper and the code above; its new autograd operations are checked against finite differences), <a href="world.js">world.js</a> (the toy sentences, similarity rules, NLI pairs and triplets), <a href="lab.js">lab.js</a> (widget helpers), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-weights.js">toy-weights.js</a> and <a href="toy-results.js">toy-results.js</a> (the stored toy models and runs). <a href="bert.js">bert.js</a> and <a href="toy.js">toy.js</a> are copied unchanged from lesson 9, whose pre-trained toy BERT is the starting point here.</li>
+    <li><b>Cited by the paper and named in the book:</b> Devlin et al. (2018), BERT; Liu et al. (2019), RoBERTa; Conneau et al. (2017), InferSent; Cer et al. (2018), Universal Sentence Encoder; Kiros et al. (2015), Skip-Thought; Pennington et al. (2014), GloVe; Bowman et al. (2015), SNLI; Williams et al. (2018), MultiNLI; Agirre et al. (2012–2016), STS tasks; Cer et al. (2017), STS benchmark; Marelli et al. (2014), SICK; Misra et al. (2016), AFS; Dor et al. (2018), Wikipedia sections; Conneau and Kiela (2018), SentEval; Schroff et al. (2015), FaceNet; Humeau et al. (2019), poly-encoders; Hill et al. (2016); Reimers et al. (2016); Reimers and Gurevych (2018).</li>
+    <li><b>In this collection:</b> <a href="../word2vec/">Word2Vec (1)</a>, <a href="../adam/">Adam (3)</a>, <a href="../transformer/">The Transformer (8)</a>, <a href="../bert/">BERT (9)</a>; next, <a href="../dpr/">Dense Passage Retrieval (21)</a>, <a href="../rag/">RAG (22)</a>, <a href="../hyde/">HyDE (23)</a>, <a href="../colbert/">ColBERT (24)</a> and <a href="../clip/">CLIP (26)</a>.</li>
+  </ul>
+  <p class="small">Figures: no figure of the paper is reproduced; Figures 1 and 2 and all tables are redrawn as interactive diagrams and charts from their printed content. All toy models, data and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">Sentence-BERT Interactive Web Book, lesson 20 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Reimers and Gurevych (2019), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book's model (lesson 9's toy BERT and vocabulary), toy world, SBERT code, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="bert.js"></script>
+<script src="toy.js"></script>
+<script src="world.js"></script>
+<script src="sbert.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="lab.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
