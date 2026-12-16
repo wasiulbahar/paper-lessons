@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dense Passage Retrieval · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “Dense Passage Retrieval for Open-Domain Question Answering” (Karpukhin et al., 2020) from absolute zero: open-domain question answering, passages, TF-IDF and BM25, the inverted index, vocabulary mismatch, vectors and inner products, the dual encoder, the training loss, in-batch and hard negatives, indexing with FAISS, the hybrid with BM25, the reader, every result of the paper with its exact numbers, and a toy dense retriever you can train in your browser.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #1f6f78; --accent-soft: #e2f1f2; --accent-ink: #12434a; }
+  :root[data-theme="dark"] { --accent: #7cc6cd; --accent-soft: #15292c; --accent-ink: #d7f0f2; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #7cc6cd; --accent-soft: #15292c; --accent-ink: #d7f0f2; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .widget .ok { color: #2f855a; font-weight:600; } .widget .bad { color: #c0392b; }
+  .cols2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; } @media (max-width: 700px) { .cols2 { grid-template-columns: 1fr; } }
+  .widget mark { background: #fbe7a1; color: inherit; padding: 0 2px; border-radius: 2px; } :root[data-theme="dark"] .widget mark { background: #6b5514; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .widget mark { background: #6b5514; } }
+  @media (max-width: 480px) { .katex-display > .katex { font-size: .86em; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+
+<body data-store="ai49:dpr:" data-lesson="dpr" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">DPR</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 21</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Dense Passage Retrieval,<br><em>from zero.</em></h1>
+  <p class="sub">To answer a question from all of Wikipedia, a system first has to find the few passages, out of 21 million, that hold the answer. In 2020 that first step was still done the way search engines had done it for decades: by counting shared words, with TF-IDF or BM25. Counting words fails when the question and the passage say the same thing differently (“bad guy” and “villain”). Dense Passage Retrieval replaces counting with learning. Two BERT encoders turn every question and every passage into 768 numbers, so that a question’s vector has a large dot product with the vectors of the passages that answer it. Trained on nothing more than questions paired with passages, and with one trick (score every question against every passage in the training batch), it finds an answer-bearing passage in the top 20 for 78.4% of Natural Questions test questions, against 59.1% for BM25. This book starts from “what is a search engine?”, unpacks every formula, walks through every result of the paper with its exact numbers, and lets you train a small dense retriever in your browser.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2004.04906">Vladimir Karpukhin, Barlas Oğuz, Sewon Min, Patrick Lewis, Ledell Wu, Sergey Edunov, Danqi Chen and Wen-tau Yih, “Dense Passage Retrieval for Open-Domain Question Answering”, EMNLP 2020, pp. 6769–6781 (arXiv:2004.04906)</a>. The paper is under arXiv’s non-exclusive licence, so its figures are redrawn and its numbers quoted. The authors released their code as <a href="https://github.com/facebookresearch/DPR/tree/3d99998ac80862e5d0dd1fbab90744fd310ffd27">facebookresearch/DPR</a> under the CC-BY-NC 4.0 licence; this book links to commit 3d99998 (30 June 2020), the version current when the paper was presented, and copies none of it. This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroDemo"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2004.04906">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">58 short chapters, 5 parts, and 60 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning or search. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 21 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own, though <a href="../bert/">BERT (lesson 9)</a> supplies the encoders and <a href="../sentence_bert/">Sentence-BERT (lesson 20)</a> introduced the idea of comparing texts by their vectors. The toy retriever in this book is a pair of lesson 9-style toy BERTs.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–14. Open-domain question answering, passages, words as sparse vectors, TF-IDF and BM25, the inverted index, vocabulary mismatch, dense vectors and inner products, the cost of search, cross- and bi-encoders, softmax, top-k accuracy, and what came before DPR.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 15–28. The two encoders, the [CLS] vector, the loss of Eq. (2), positives and negatives, in-batch negatives, hard negatives, how the code builds a batch, gradients, distant supervision, the training set-up, FAISS indexing, the BM25 + DPR hybrid, the reader, and the released code.</span></div>
+    <div class="card"><b>Part III · The toy</b><span>Chapters 29–43. Tiny Wiki, a made-up encyclopaedia with questions; BM25 on it; a pre-trained toy BERT; a toy DPR trained live in your browser; and the paper’s experiments rerun on the toy: retrieval accuracy, sample efficiency, training schemes, similarity and loss, the hybrid, the embedding space and failure cases.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 44–54. Every table with its exact numbers: the datasets, retrieval accuracy on five benchmarks, sample efficiency, training schemes, positives, similarity and loss, cross-dataset transfer, qualitative examples, speed, and end-to-end question answering.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 55–57. Limits, what came after, and the paper on one page.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3</a> link to it; numbering follows the EMNLP version.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>These boxes cite <a href="https://github.com/facebookresearch/DPR/tree/3d99998ac80862e5d0dd1fbab90744fd310ffd27">facebookresearch/DPR</a> at commit 3d99998 by file and line. The book’s own files are <a href="dpr.js">dpr.js</a> (the dual encoder, the loss, batches, the optimiser, search and the hybrid, re-implemented from the paper), <a href="wiki.js">wiki.js</a> (Tiny Wiki, its tokenizer, BM25 and answer matching) and, from lesson 9, <a href="bert.js">bert.js</a> (the toy BERT).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy</div><p>What is <b>exact</b>: every number about the paper’s data, models and results, from the paper. What is a <b>toy</b>: a 2-layer, 32-dimensional BERT instead of BERT-base; Tiny Wiki, 136 made-up articles cut into 560 passages instead of 21 million; 774 made-up training questions instead of tens of thousands. The toy runs the paper’s <em>procedure</em> and shows its mechanisms, not its numbers; every toy number is marked “toy”. Where the toy disagrees with the paper, the toy chapters say so.</p></div>
+</section>
+
+<section class="chapter" id="ch-idea" data-title="The idea in one page" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">The idea in one page</h2>
+    <p class="lede">Learn the search engine instead of counting words.</p>
+  </header>
+  <p>Ask “who is the bad guy in lord of the rings?” and somewhere in Wikipedia a passage says “Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy.” A search engine that counts shared words sees “lord”, “rings” and little else: “bad guy” and “villain” share no letters. A person sees at once that they mean the same thing.</p>
+  <p>Dense Passage Retrieval (DPR) builds a search engine that sees it too. It trains two copies of BERT (lesson 9). The <b>question encoder</b> turns a question into a list of 768 numbers, a <b>vector</b>. The <b>passage encoder</b> turns every passage of Wikipedia into a vector of the same length. The score of a passage for a question is the <b>dot product</b> of the two vectors: multiply them entry by entry and add. Training adjusts both encoders so that the right passage gets the highest score.</p>
+  <div class="widget" data-widget="ideaCompare"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Two things make it practical. First, passages are encoded once, ahead of time, and stored: answering a new question costs one pass of the question encoder plus a fast search through stored vectors. Second, the training signal is cheap: pairs of a question and a passage that answers it, nothing more. The paper’s contribution is to show that this simple set-up, trained well, beats the word-counting method BM25 by a wide margin, without the extra pre-training that earlier dense retrievers needed.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper Abstract</a>. On Natural Questions, top-20 accuracy goes from 59.1% (BM25) to 78.4% (DPR) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper Table 2</a>, and the full question-answering system reaches 41.5% exact match against 33.3% for the earlier ORQA <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §1</a>.</p></div>
+  <p>This book builds all of it from zero. Part I covers search before DPR: passages, word counting with TF-IDF and BM25, why it fails, vectors and dot products, and how retrieval is measured. Part II goes through DPR’s method with the released code: the two encoders, the loss, in-batch and hard negatives, indexing, the hybrid with BM25 and the reader. Part III trains a small DPR in your browser on a made-up encyclopaedia. Part IV gives every result of the paper with its exact numbers, and Part V covers the limits.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does DPR score a passage for a question?", "o": ["By counting the words they share, weighted by rarity", "By the dot product of the question’s vector and the passage’s vector", "By reading the question and the passage together through one BERT", "By asking a reader model whether the passage contains the answer"], "a": 1, "e": "Two separate encoders produce one vector each; the score is their dot product, sim(q, p) = E_Q(q)ᵀ E_P(p) <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.1<\/a>.", "h": "Two vectors, one number."},
+    {"q": "Why can DPR search 21 million passages quickly for a new question?", "o": ["Passage vectors are computed once in advance; a new question needs one encoder pass plus a vector search", "It only looks at passages that share a word with the question", "It encodes all 21 million passages again for each question, but on many GPUs"], "a": 0, "e": "The passage encoder runs offline over the whole corpus. At question time only the question is encoded, then stored vectors are searched <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.1<\/a>.", "h": "What can be done before any question arrives?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-odqa" data-title="Open-domain question answering" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Open-domain question answering</h2>
+    <p class="lede">Find the passage first, then the answer.</p>
+  </header>
+  <p>In <b>reading comprehension</b>, a system is handed a question and the one passage that answers it, and must point to the answer inside the passage. In <b>open-domain question answering</b> nobody hands over the passage: the system gets only the question and must answer from a large collection of documents, here all of English Wikipedia.</p>
+  <p>Reading all of Wikipedia carefully for every question is far too slow, so systems since DrQA (Chen et al., 2017) work in two stages. A fast <b>retriever</b> picks a small number k of passages (the paper uses 20 to 100) out of millions. A slower, more careful <b>reader</b> reads only those k and extracts the answer.</p>
+  <div class="widget" data-widget="odqaFlow"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The retriever sets a ceiling. If none of its k passages contains the answer, the reader cannot find it, however good it is. That is why the paper concentrates on the retriever and measures it on its own, before plugging it into a full system.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Footnote 2 of the paper gives the size of the problem: on SQuAD v1.1 the exact-match score drops from above 80% when the gold passage is given to less than 40% when the system must find it in Wikipedia (Yang et al., 2019) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §1</a>. Formally, the retriever is a function \(R: (q, \mathcal{C}) \to \mathcal{C}_{\mathcal{F}}\) that takes a question \(q\) and a corpus \(\mathcal{C}\) and returns a filtered set \(\mathcal{C}_{\mathcal{F}} \subset \mathcal{C}\) with \(|\mathcal{C}_{\mathcal{F}}| = k \ll |\mathcal{C}|\) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In open-domain QA, what does the retriever hand to the reader?", "o": ["The answer string", "A small set of k passages picked from the whole corpus", "Every passage that shares a word with the question", "A vector for each question word"], "a": 1, "e": "The retriever reduces millions of passages to k (20 to 100 in the paper); the reader extracts the answer from those <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §2<\/a>.", "h": "It filters the corpus."},
+    {"q": "The reader is perfect, but none of the retriever’s k passages contains the answer. What happens?", "o": ["The reader still finds the answer from its general knowledge", "The system cannot answer correctly: the retriever caps what the reader can do", "The retriever automatically increases k"], "a": 1, "e": "An extractive reader can only copy a span from the passages it is given, so retrieval accuracy is an upper bound on end-to-end accuracy.", "h": "Where does an extractive reader take its answer from?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-passages" data-title="Wikipedia as 21 million passages" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Wikipedia as 21 million passages</h2>
+    <p class="lede">Retrieval works on short, equal-sized blocks.</p>
+  </header>
+  <p>Wikipedia articles vary from a few lines to many pages. The paper first cleans the English Wikipedia dump of 20 December 2018 (removing tables, lists, infoboxes and disambiguation pages, with DrQA’s preprocessing), then cuts every article into disjoint blocks of 100 words. Each block is one <b>passage</b>, the basic unit of retrieval. Every passage gets its article’s title in front, followed by the special token [SEP].</p>
+  <div class="widget" data-widget="passageSplit"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Equal-sized passages keep the comparison fair: a long block mentions more things and would match more questions just by being long. Short blocks also let the reader focus. The title in front gives context that the block itself may not repeat (a paragraph in the middle of “Irish Sea” may never say “Irish Sea”).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We then split each article into multiple, disjoint text blocks of 100 words as passages, serving as our basic retrieval units, following (Wang et al., 2019), which results in 21,015,324 passages in the end” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §4.1</a>. Footnote 5: Wang et al. also propose overlapping passages, “which we do not find advantageous compared to the non-overlapping version”. Footnote 3: natural paragraphs were tried too, and fixed-length passages did better “in both retrieval and final QA accuracy”.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The code’s tensorizer encodes a passage as the pair (title, text), so the input is “[CLS] title [SEP] text [SEP]” <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/hf_models.py#L144-L163">hf_models.py L144–163</a>; the batch builder passes the title when <code>insert_title</code> is on <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/biencoder.py#L143-L145">biencoder.py L143–145</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many passages does the paper’s Wikipedia corpus contain?", "o": ["About 5 million", "21,015,324", "100 per article", "2,000"], "a": 1, "e": "100-word disjoint blocks of the 20 December 2018 English Wikipedia give 21,015,324 passages <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §4.1<\/a>.", "h": "About 21 million."},
+    {"q": "Why put the article title in front of each passage?", "o": ["A block from the middle of an article may never name its subject; the title supplies it", "The reader needs the title to output the answer", "Titles make every passage exactly 100 words long"], "a": 0, "e": "The title, separated by [SEP], tells both retriever and reader what the block is about <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §4.1<\/a>.", "h": "What might a middle paragraph leave out?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-sparse" data-title="Text as a sparse vector" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Text as a sparse vector</h2>
+    <p class="lede">One count per word in the vocabulary.</p>
+  </header>
+  <p>The classic way to compare a question and a passage is to compare the words they contain. Write a text as a <b>bag of words</b>: for every word of the vocabulary, how many times it appears. The order of words is thrown away. A text becomes a very long list of numbers, one per vocabulary word, nearly all of them 0. Such a list is called a <b>sparse vector</b>.</p>
+  <div class="widget" data-widget="bowVec"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Real search engines have vocabularies of millions of words, so a passage’s vector has millions of entries of which perhaps 50 are non-zero. Nobody stores the zeros. Each passage is stored as its short list of (word, count) pairs, and the search engine flips that around into an index from words to passages (the inverted index of <a href="#ch-invindex">Chapter 7</a>).</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The paper contrasts this with what DPR builds: a <b>dense</b> vector of 768 numbers, all of them in use, none tied to a single word <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §1</a>. Sparse entries are interpretable (“this passage mentions ‘river’ twice”); dense entries are not, but they can encode meaning that no single word carries.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a bag of words keep and what does it throw away?", "o": ["It keeps how often each word appears and throws away word order", "It keeps word order and throws away rare words", "It keeps only the first 100 words"], "a": 0, "e": "A bag of words is one count per vocabulary word; “dog bites man” and “man bites dog” get the same vector.", "h": "Think of a bag: the items are counted, not lined up."},
+    {"q": "Why is a passage’s bag-of-words vector called sparse?", "o": ["Because its numbers are small", "Because almost all of its entries are 0", "Because it has only 768 entries"], "a": 1, "e": "Out of a vocabulary of thousands or millions of words, a passage uses only a few dozen, so nearly every entry is zero.", "h": "Count the non-zero entries."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-tfidf" data-title="TF-IDF: common words count less" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">TF-IDF: common words count less</h2>
+    <p class="lede">A match on a rare word says more.</p>
+  </header>
+  <p>Raw counts treat every word alike, but a shared “the” tells you nothing, while a shared “portham” tells you a lot. <b>TF-IDF</b> weighs each word by two factors. <b>Term frequency</b> (TF): how often the word appears in the passage. <b>Inverse document frequency</b> (IDF): how rare the word is across all passages. A passage scores high for a question if it contains the question’s rare words, often.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With \(N\) passages, of which \(n(w)\) contain word \(w\), the IDF used by Lucene’s BM25 is</p>
+  \[ \mathrm{IDF}(w) = \ln\!\left(1 + \frac{N - n(w) + 0.5}{n(w) + 0.5}\right). \]
+  <p>If \(w\) is in every passage, \(n(w) = N\) and the fraction is \(0.5/(N + 0.5)\), so IDF is almost 0. If \(w\) is in one passage, the fraction is about \(N/1.5\) and IDF is about \(\ln N\). With Tiny Wiki’s \(N = 560\): a word in a single passage gets \(\ln(1 + (560 - 1 + 0.5)/1.5) \approx 5.92\).</p>
+  <p>A plain TF-IDF score of passage \(p\) for question \(q\) adds, over the question’s words, \(\mathrm{tf}(w, p) \cdot \mathrm{IDF}(w)\).</p>
+  </div>
+  <div class="widget" data-widget="idfTable"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Stop words like “the”, “is” and “of” appear almost everywhere, so their IDF is near 0; most systems drop them before scoring, as Tiny Wiki’s BM25 does. The paper calls TF-IDF and BM25 the “standard method applied broadly to various QA tasks” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §7</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A word appears in every passage of the corpus. What is its IDF?", "o": ["Close to 0", "Close to ln N", "Exactly 1", "It is undefined"], "a": 0, "e": "With n(w) = N the fraction is 0.5/(N + 0.5), so IDF = ln(1 + a tiny number) ≈ 0. Such a word cannot tell passages apart.", "h": "Plug n(w) = N into the formula."},
+    {"q": "Two passages contain the question word “portham” once each. One also contains “the” five times. Under TF-IDF with stop words removed, which ranks higher?", "o": ["The one with five “the”", "They tie on these words: “the” contributes nothing", "The shorter one, always"], "a": 1, "e": "Stop words are removed (or get IDF ≈ 0), so only “portham” counts, once in each.", "h": "What is the weight of “the”?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-bm25" data-title="BM25, unpacked" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">BM25, unpacked</h2>
+    <p class="lede">Counts that saturate, lengths that are normalised.</p>
+  </header>
+  <p><b>BM25</b> (Robertson and Zaragoza, 2009) is TF-IDF with two corrections, and has been the standard strong baseline of text search for decades. First, repeating a word gives <em>diminishing</em> returns: the fifth “river” adds much less than the first. Second, long passages are penalised, because they contain more words and would otherwise match more by chance.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For a question \(q\) with (non-stop) words \(w_1, \dots, w_m\) and a passage \(p\):</p>
+  \[ \mathrm{BM25}(q, p) = \sum_{i=1}^{m} \mathrm{IDF}(w_i) \cdot \frac{f(w_i, p)\,(k_1 + 1)}{f(w_i, p) + k_1 \left(1 - b + b\,\frac{|p|}{\mathrm{avgdl}}\right)} \]
+  <p>\(f(w, p)\) is the count of \(w\) in \(p\); \(|p|\) is the passage length and avgdl the average length. \(k_1 \ge 0\) sets how fast counts saturate: as \(f \to \infty\) the fraction tends to \(k_1 + 1\). \(b \in [0, 1]\) sets the length penalty: \(b = 0\) ignores length, \(b = 1\) divides \(k_1\)’s term fully by relative length.</p>
+  <p>Example with \(k_1 = 0.9\), \(b = 0.4\), an average-length passage and one occurrence: the fraction is \(1 \cdot 1.9 / (1 + 0.9) = 1\), so the word contributes exactly its IDF. Two occurrences give \(3.8/2.9 \approx 1.31\): double the count, 31% more score.</p>
+  </div>
+  <div class="widget" data-widget="bm25Parts"></div>
+  <div class="widget" data-widget="bm25Curves"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s baseline is Lucene’s BM25 with “b = 0.4 (document length normalization) and k1 = 0.9 (term frequency scaling)”, tuned on the development sets (footnote 9) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5</a>. These are also Tiny Wiki’s settings.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The DPR repository at this commit contains no BM25 code: the paper’s BM25 runs used Lucene, a Java search library. Tiny Wiki’s BM25 is in <a href="wiki.js">wiki.js</a> (<code>WK.BM25</code>), written from the formula above with Lucene’s IDF.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In BM25, what does the parameter k₁ control?", "o": ["How quickly repeated occurrences of a word stop adding score", "How much stop words count", "The number of passages returned", "The average passage length"], "a": 0, "e": "The term factor tends to k₁ + 1 as the count grows; small k₁ saturates fast, large k₁ keeps rewarding repeats.", "h": "Look at the limit as f grows."},
+    {"q": "With b = 0, what happens to the length penalty?", "o": ["Long passages are penalised the most", "Passage length is ignored", "Every word contributes exactly its IDF"], "a": 1, "e": "The factor (1 − b + b·|p|/avgdl) becomes 1 whatever the length.", "h": "Set b = 0 in the denominator."},
+    {"q": "The paper’s BM25 settings are:", "o": ["k₁ = 1.2, b = 0.75", "k₁ = 0.9, b = 0.4", "k₁ = 2, b = 0"], "a": 1, "e": "Footnote 9: b = 0.4 and k₁ = 0.9, tuned on the development sets <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5<\/a>.", "h": "The book’s widgets use the same values."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-invindex" data-title="Why word search is fast" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Why word search is fast</h2>
+    <p class="lede">Look up each word’s list of passages.</p>
+  </header>
+  <p>Scoring 21 million passages one by one for every question would be slow. Word search avoids it with an <b>inverted index</b>: for every word, a list of the passages containing it (its <b>posting list</b>), stored with the counts BM25 needs. To answer a question, the engine reads only the posting lists of the question’s words and scores only the passages on them. Every other passage has score 0 without being looked at.</p>
+  <div class="widget" data-widget="invIndex"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Rare words have short lists, and rare words are the informative ones, so the work done for a typical question is a tiny fraction of the corpus. The weakness is the same as the strength: a passage that answers the question without using any of its words is never even looked at.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper times both systems on one server (Intel Xeon E5-2698 v4 at 2.20 GHz, 512 GB of memory). Lucene’s BM25, “implemented in Java, using file index”, processes 23.7 questions per second per CPU thread; building its inverted index takes “only about 30 minutes in total” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does an inverted index store?", "o": ["For every passage, its vector of 768 numbers", "For every word, the list of passages that contain it", "For every question, its answer"], "a": 1, "e": "Each word points to its posting list, so a query only touches the passages that share at least one of its words.", "h": "It is “inverted” relative to “passage → words”."},
+    {"q": "A passage answers a question but shares none of its (non-stop) words. What score does BM25 give it?", "o": ["0: it is not on any of the question’s posting lists", "A small positive score from its length", "Its average IDF"], "a": 0, "e": "BM25 adds contributions only for words present in both; with no shared word the sum is empty.", "h": "Which posting lists is it on?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mismatch" data-title="When the words do not match" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">When the words do not match</h2>
+    <p class="lede">Paraphrases defeat word counting.</p>
+  </header>
+  <p>Word counting works when the question uses the passage’s words. People asking questions often do not. “What is the birthplace of tena?” is answered by “tena grew up in portham”, which shares only the name. Information retrieval calls this the <b>vocabulary mismatch</b> problem. Its mirror image also hurts: a passage can share many words with the question and still be about something else.</p>
+  <div class="widget" data-widget="mismatch"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The toy makes the problem stark on purpose. In Tiny Wiki, each fact is stated with one of several wordings and asked with others, so for reworded questions the person’s name is usually the only shared content word. BM25 then sees every passage about that person as equally relevant and has to guess. When the question copies the passage’s words (as SQuAD’s annotators did, writing questions while looking at the passage), BM25 is nearly perfect.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s motivating example: for “Who is the bad guy in lord of the rings?” and the passage “Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy”, a term-based system “would have difficulty retrieving such a context, while a dense retrieval system would be able to better match ‘bad guy’ with ‘villain’ and fetch the correct context” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is vocabulary mismatch?", "o": ["A question in one language and passages in another", "The question and the answering passage express the same thing with different words", "A word missing from BERT’s vocabulary"], "a": 1, "e": "Paraphrases such as “bad guy” / “villain” or “birthplace” / “grew up in” leave word counting with nothing to match <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §1<\/a>.", "h": "Same meaning, different words."},
+    {"q": "Why does BM25 do so well on copied questions in the widget?", "o": ["They reuse the passage’s own words, including the relation words, so the right passage shares the most rare words", "Copied questions are shorter", "BM25 was tuned on them"], "a": 0, "e": "Lexical overlap between question and passage is exactly what BM25 measures; the paper gives the same reason for SQuAD <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.1<\/a>.", "h": "What does BM25 count?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-dense" data-title="Dense vectors and inner products" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Dense vectors and inner products</h2>
+    <p class="lede">Multiply entry by entry, then add.</p>
+  </header>
+  <p>A <b>dense vector</b> is a list of numbers, all of them in use, such as \((0.2, -1.3, 0.7)\). DPR represents every question and every passage by a dense vector of \(d = 768\) numbers. Unlike a bag of words, no single entry means “contains the word river”; meaning is spread across all entries, and similar texts get vectors that point in similar directions.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>The <b>inner product</b> (dot product) of \(q = (q_1, \dots, q_d)\) and \(p = (p_1, \dots, p_d)\) is</p>
+  \[ q \cdot p = q^{\top} p = \sum_{i=1}^{d} q_i\, p_i = \lVert q \rVert\,\lVert p \rVert \cos\theta, \]
+  <p>where \(\lVert q \rVert = \sqrt{\sum_i q_i^2}\) is the length and \(\theta\) the angle between the vectors. Two other common similarities are the <b>cosine</b> \(\cos\theta = q \cdot p / (\lVert q \rVert \lVert p \rVert)\), which ignores length, and the negative squared <b>Euclidean (L2) distance</b>, linked to the inner product by</p>
+  \[ \lVert q - p \rVert^2 = \lVert q \rVert^2 + \lVert p \rVert^2 - 2\, q \cdot p. \]
+  <p>For a fixed question, \(\lVert q \rVert^2\) is the same for every passage, so ranking passages by \(-\lVert q - p\rVert^2\) differs from ranking by \(q \cdot p\) only through \(\lVert p \rVert^2\).</p>
+  </div>
+  <div class="widget" data-widget="vecGeom"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The similarity “needs to be decomposable”, and “most decomposable similarity functions are some transformations of Euclidean distance (L2). For instance, cosine is equivalent to inner product for unit vectors” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.1</a>. Since other similarity functions performed comparably in their ablations, the authors “choose the simpler inner product function and improve the dense passage retriever by learning better encoders” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.1</a>; App. B compares L2 directly.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the inner product of (1, 2, 3) and (4, −1, 0)?", "o": ["0", "2", "7", "10"], "a": 1, "e": "1·4 + 2·(−1) + 3·0 = 4 − 2 + 0 = 2.", "h": "Multiply matching entries, then add."},
+    {"q": "Two passage vectors point in exactly the same direction as the question vector, but one is twice as long. Which ranks higher by inner product, and which by cosine?", "o": ["The longer one by inner product; they tie by cosine", "They tie by inner product; the longer one wins by cosine", "The shorter one by both"], "a": 0, "e": "The inner product scales with length; the cosine divides it out.", "h": "\\(q \\cdot p = \\lVert q\\rVert \\lVert p\\rVert \\cos\\theta\\)."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-mips" data-title="Searching millions of vectors" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Searching millions of vectors</h2>
+    <p class="lede">Maximum inner product search.</p>
+  </header>
+  <p>Once every passage has a vector, retrieval means: given the question’s vector \(q\), find the \(k\) passage vectors with the largest inner product. This is <b>maximum inner product search</b> (MIPS). The exact way is brute force: compute all \(M\) inner products and keep the top \(k\). With \(M = 21\) million and \(d = 768\), that is 16 billion multiply-adds per question.</p>
+  <div class="widget" data-widget="mipsCost"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Brute force is simple and exact, and modern hardware does it fast, but it scales with \(M\). Libraries such as FAISS (Johnson et al., 2017) also offer approximate indexes that inspect only a small part of the collection, trading a little accuracy for a lot of speed. <a href="#ch-index">Chapter 25</a> shows the index DPR uses and a neat trick it needs.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Retrieval can be done efficiently using maximum inner product search (MIPS) algorithms (e.g., Shrivastava and Li (2014); Guo et al. (2016))” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §1</a>. At run time DPR uses FAISS, “an extremely efficient, open-source library for similarity search and clustering of dense vectors, which can easily be applied to billions of vectors” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many inner products does brute-force search compute for one question over M passages?", "o": ["M", "M²", "d", "k"], "a": 0, "e": "One inner product per stored passage vector, then the top k are kept.", "h": "One per passage."},
+    {"q": "Why can’t word search’s inverted index speed up dense search?", "o": ["Dense vectors are too short", "Every entry of a dense vector is non-zero, so there are no short per-entry lists to look up", "FAISS forbids it"], "a": 1, "e": "The inverted index exploits zeros: only passages with a non-zero entry for a query word are touched. Dense vectors have no zeros to skip.", "h": "What made the inverted index fast?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-encoders" data-title="Reading together or apart" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Reading together or apart</h2>
+    <p class="lede">Cross-encoders and bi-encoders.</p>
+  </header>
+  <p>BERT (lesson 9) reads a sequence of tokens and returns one vector per token. The first token is always [CLS], and its output vector is commonly used as a summary of the whole input. There are two ways to use BERT to judge whether a passage answers a question.</p>
+  <p>A <b>cross-encoder</b> reads them together, “[CLS] question [SEP] passage [SEP]”, so every question word can attend to every passage word. It is accurate, but it needs one full pass per (question, passage) pair: 21 million passes per question. A <b>bi-encoder</b> reads each text separately into one vector and compares vectors. Passages can be encoded in advance; a question costs one pass. Lesson 20 (<a href="../sentence_bert/">Sentence-BERT</a>) showed the same trade-off for sentence similarity.</p>
+  <div class="widget" data-widget="crossBiCost"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>DPR is a bi-encoder with one twist: the question and the passage get <em>different</em> encoders, since questions and passages are different kinds of text. The paper’s reader, in contrast, is a cross-encoder: once retrieval has narrowed the field to about 100 passages, reading each together with the question is affordable <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.1</a>.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper calls a similarity that splits into a function of the question and a function of the passage “decomposable”: it is what allows “the representations of the collection of passages” to be “pre-computed” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.1</a>. The reader’s cross-attention “is not feasible for retrieving relevant passages in a large corpus due to its non-decomposable nature” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can’t a cross-encoder be the retriever for 21 million passages?", "o": ["It needs one full network pass per (question, passage) pair, so 21 million passes per question", "It cannot read passages longer than 10 words", "It has no [CLS] token"], "a": 0, "e": "Joint reading cannot be pre-computed; every pair is a fresh pass <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §6.1<\/a>.", "h": "What can be done before the question arrives?"},
+    {"q": "What is “decomposable” about DPR’s similarity?", "o": ["It can be split across GPUs", "It is a function of a question vector and a passage vector computed separately", "It is the sum of word scores"], "a": 1, "e": "sim(q, p) = E_Q(q)ᵀE_P(p): each side is computed without seeing the other, so passage vectors can be stored <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.1<\/a>.", "h": "Look at what each encoder sees."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-softmax" data-title="From scores to probabilities" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">From scores to probabilities</h2>
+    <p class="lede">Softmax and the negative log-likelihood.</p>
+  </header>
+  <p>DPR is trained by asking: among a set of candidate passages, which one answers the question? The model gives each candidate a score; <b>softmax</b> turns the scores into probabilities that add up to 1; the <b>loss</b> is the negative logarithm of the probability given to the right one.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For scores \(s_0, s_1, \dots, s_n\), with \(s_0\) the correct candidate:</p>
+  \[ P_j = \frac{e^{s_j}}{\sum_{i=0}^{n} e^{s_i}}, \qquad L = -\log P_0 = -s_0 + \log \sum_{i=0}^{n} e^{s_i}. \]
+  <p>Its derivative with respect to each score is \(\partial L / \partial s_j = P_j - y_j\), where \(y_0 = 1\) and \(y_j = 0\) otherwise. So training lowers each wrong score in proportion to its probability and raises the right one by \(1 - P_0\).</p>
+  <p>Example: scores (2, 1, 0.5, −1). The exponentials are (7.39, 2.72, 1.65, 0.37), sum 12.12, so \(P_0 = 0.61\) and \(L = 0.50\).</p>
+  </div>
+  <div class="widget" data-widget="softmaxNll"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The loss is small only when the correct candidate stands clearly above all the others. A wrong candidate that scores nearly as high (a “hard negative”) produces a large probability and therefore a large push. That is why the choice of negatives matters so much in <a href="#ch-negatives">Chapter 18</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Scores are (3, 3) for the correct and one wrong candidate. What is the loss?", "o": ["ln 2 ≈ 0.69", "0", "3", "1"], "a": 0, "e": "Equal scores give P₀ = 0.5, and −ln 0.5 = ln 2 ≈ 0.693.", "h": "Two equal scores share the probability."},
+    {"q": "Which wrong candidate gets pushed down hardest by one gradient step?", "o": ["The one with the lowest score", "The one with the highest probability (the most confusable)", "All equally"], "a": 1, "e": "∂L/∂s_j = P_j for a wrong candidate, largest for the highest-scoring one.", "h": "Look at P_j − y_j."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-topk" data-title="Measuring a retriever" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Measuring a retriever</h2>
+    <p class="lede">Top-k retrieval accuracy.</p>
+  </header>
+  <p>A retriever returns a ranked list of passages. The paper measures it by <b>top-k retrieval accuracy</b>: the share of test questions for which at least one of the top k passages contains the answer. It is measured for k = 20 and k = 100, and plotted for every k from 1 to 100.</p>
+  <p>“Contains the answer” is tested by string matching: the passage and each accepted answer are normalised and split into tokens, and the passage passes if the answer’s token sequence appears in it. This is cheap and needs no human judgement, but it is loose: a passage can contain the answer string without supporting it.</p>
+  <div class="widget" data-widget="hasAnswerDemo"></div>
+  <div class="widget" data-widget="topkBm25"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>has_answer</code> tokenises both texts and slides the answer’s tokens along the passage <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/data/qa_validation.py#L98-L125">qa_validation.py L98–125</a>. <code>calculate_matches</code> finds, for each question, the rank of the first matching passage and counts it for every k from there on <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/data/qa_validation.py#L64-L70">L64–70</a>; <code>validate</code> divides by the number of questions <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dense_retriever.py#L123-L132">dense_retriever.py L123–132</a>.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Top-k retrieval accuracy is “the fraction of questions for which C_F contains a span that answers the question” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §2</a>; Table 2’s caption measures it “as the percentage of top 20/100 retrieved passages that contain the answer” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper Table 2</a>. The paper also notes that higher retrieval accuracy “typically leads to better final QA results” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A retriever puts an answer-bearing passage at rank 7 for a question. For which k does this question count as a success?", "o": ["Only k = 7", "Every k ≥ 7", "Every k ≤ 7"], "a": 1, "e": "Top-k accuracy asks whether any of the top k passages contains the answer, which holds once k reaches 7.", "h": "The first hit stays in every longer list."},
+    {"q": "Why is answer-string matching a loose test?", "o": ["A passage can mention the answer string without actually answering the question", "It ignores capital letters", "It needs human annotators"], "a": 0, "e": "For “where does kalo live?” with answer “portham”, a passage about someone else living in portham also passes.", "h": "Same string, different fact."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-before" data-title="Dense retrieval before DPR" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Dense retrieval before DPR</h2>
+    <p class="lede">ORQA and its extra pre-training.</p>
+  </header>
+  <p>Learned dense retrieval was not new. Discriminatively trained dense encoders had been used for web search, ad relevance and entity retrieval (Yih et al., 2011; Huang et al., 2013; Gillick et al., 2019). But for open-domain QA it was widely believed that you needed far more training data than question-passage pairs could provide. ORQA (Lee et al., 2019) addressed this with an extra pre-training task, the <b>Inverse Cloze Task</b> (ICT): hide a sentence and train the encoders to predict the block of text that contained it, which yields as many synthetic training pairs as there are sentences.</p>
+  <p>ORQA was the first dense retriever shown to beat TF-IDF/BM25 for open-domain QA. The paper names two weaknesses: “ICT pretraining is computationally intensive and it is not completely clear that regular sentences are good surrogates of questions”, and “because the context encoder is not fine-tuned using pairs of questions and answers, the corresponding representations could be suboptimal” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §1</a>.</p>
+  <div class="widget" data-widget="orqaVsDpr"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining? By leveraging the now standard BERT pretrained model and a dual-encoder architecture, we focus on developing the right training scheme using a relatively small number of question and passage pairs” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §1</a>. The answer: a properly trained DPR beats BM25 by a large margin (65.2% vs 42.9% top-5 on Natural Questions) and ORQA end to end (41.5% vs 33.3% exact match) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What extra step did ORQA need that DPR drops?", "o": ["Pre-training the encoders on the Inverse Cloze Task with synthetic sentence-passage pairs", "Pre-training BERT from scratch on Wikipedia", "Training a BM25 model"], "a": 0, "e": "DPR starts from standard BERT and trains only on real question-passage pairs <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §1<\/a>.", "h": "“Without additional pretraining.”"},
+    {"q": "Which is one of ORQA’s weaknesses named by the paper?", "o": ["It uses BM25 at run time", "Its passage encoder is not fine-tuned with question-answer pairs", "It cannot be used with FAISS"], "a": 1, "e": "ORQA fixes the passage encoder after ICT pre-training, so passage vectors may be suboptimal <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §1<\/a>.", "h": "Which encoder stayed frozen?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-dual" data-title="Two encoders" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Two encoders</h2>
+    <p class="lede">Equation (1): one vector per question, one per passage.</p>
+  </header>
+  <p>DPR has two networks. The <b>passage encoder</b> \(E_P\) maps any passage to a vector of \(d\) numbers; the <b>question encoder</b> \(E_Q\) maps any question to a vector of the same size. Both are BERT-base (uncased), and they are <em>independent</em>: they start as two copies of the same pre-trained BERT but are trained with separate weights. The score of a passage for a question is the dot product of the two vectors.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \mathrm{sim}(q, p) = E_Q(q)^{\top} E_P(p) = \sum_{i=1}^{d} E_Q(q)_i \, E_P(p)_i \qquad (1) \]
+  <p>\(E_Q(q) \in \mathbb{R}^d\) is the question’s vector, \(E_P(p) \in \mathbb{R}^d\) the passage’s, and \(^{\top}\) turns the first into a row so that the product is a single number. With \(d = 768\), one score costs 768 multiplications and 767 additions.</p>
+  </div>
+  <div class="widget" data-widget="twoTowers"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Why two encoders rather than one shared one (as in Sentence-BERT)? Questions are short and phrased as questions; passages are 100-word statements. Separate weights let each encoder specialise. The cost is twice the parameters during training; at search time only the question encoder runs.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“In this work we use two independent BERT (Devlin et al., 2019) networks (base, uncased) and take the representation at the [CLS] token as the output, so d = 768” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.1</a>. “During inference time, we apply the passage encoder E_P to all the passages and index them using FAISS (Johnson et al., 2017) offline” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.1</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>get_bert_biencoder_components</code> builds the question encoder and the context encoder as two separate <code>HFBertEncoder</code>s from the same pre-trained checkpoint <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/hf_models.py#L30-L47">hf_models.py L30–47</a>. <code>BiEncoder.forward</code> runs each on its own input and returns the two pooled outputs <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/biencoder.py#L81-L89">biencoder.py L81–89</a>; scores are a matrix product <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/biencoder.py#L33-L42">L33–42</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In DPR, do the question and passage encoders share weights?", "o": ["Yes, it is one network applied twice", "No, they are two independent BERT networks", "Only the embedding layer is shared"], "a": 1, "e": "Two independent BERT-base networks, both initialised from the same pre-trained checkpoint and then trained separately <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.1<\/a>.", "h": "“Two independent BERT networks.”"},
+    {"q": "With d = 768, how many multiplications does one sim(q, p) need?", "o": ["768", "768²", "1", "2 × 768"], "a": 0, "e": "The dot product multiplies matching entries, one per dimension, then adds them.", "h": "One per dimension."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cls" data-title="The [CLS] vector" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The [CLS] vector</h2>
+    <p class="lede">One row out of the encoder’s output.</p>
+  </header>
+  <p>BERT returns one vector per input token. DPR keeps only the vector at the first token, [CLS]. Lesson 9’s BERT also has a <b>pooler</b>, a dense layer with a tanh on top of [CLS], used for next-sentence prediction; DPR does not use it. It takes the raw last-layer [CLS] row, optionally followed by a linear projection to a smaller size (switched off by default).</p>
+  <div class="widget" data-widget="clsRow"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Because [CLS] attends to every token in every layer, its final vector can summarise the whole input. Nothing forces it to be a good summary before training; fine-tuning with the retrieval loss is what makes it one. Lesson 20 found that, for sentence similarity, averaging all token vectors worked better than [CLS]; DPR uses [CLS] and does not compare pooling choices.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>HFBertEncoder.forward</code> overwrites BERT’s pooled output with <code>sequence_output[:, 0, :]</code>, the first row <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/hf_models.py#L117-L130">hf_models.py L117–130</a>. The optional projection <code>encode_proj</code> exists only if <code>--projection_dim</code> is non-zero <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/hf_models.py#L106">L106</a>; the default is 0 <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/options.py#L39">options.py L39</a>. Questions and passages use segment id 0 for every token <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/biencoder.py#L158-L159">biencoder.py L158–159</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which output does DPR use as a text’s vector?", "o": ["The average of all token outputs", "The last-layer output at the [CLS] token, without BERT’s tanh pooler", "The pooler output used for next-sentence prediction"], "a": 1, "e": "The code takes sequence_output[:, 0, :] (hf_models.py L127), the raw [CLS] row.", "h": "Row 0 of the last layer."},
+    {"q": "What size is the vector with the default settings?", "o": ["768, BERT-base’s hidden size", "128, after a projection", "The number of tokens"], "a": 0, "e": "projection_dim defaults to 0, so no projection is applied and d = 768 <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.1<\/a>.", "h": "Is the projection on by default?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-loss" data-title="The training loss" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The training loss</h2>
+    <p class="lede">Equation (2): pick the positive among the negatives.</p>
+  </header>
+  <p>Training needs examples. Each training instance is a question \(q_i\), one passage that answers it, the <b>positive</b> \(p_i^+\), and \(n\) passages that do not, the <b>negatives</b> \(p_{i,1}^-, \dots, p_{i,n}^-\). The loss asks the model to pick the positive out of these \(n + 1\) candidates, exactly as in <a href="#ch-softmax">Chapter 12</a>, with the dot-product similarity as the score.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ L(q_i, p_i^+, p_{i,1}^-, \dots, p_{i,n}^-) = -\log \frac{e^{\mathrm{sim}(q_i, p_i^+)}}{e^{\mathrm{sim}(q_i, p_i^+)} + \sum_{j=1}^{n} e^{\mathrm{sim}(q_i, p_{i,j}^-)}} \qquad (2) \]
+  <p>The fraction is the softmax probability of the positive among the \(n + 1\) candidates; \(L\) is its negative log. \(L \to 0\) when the positive’s score is far above every negative’s; \(L = \log(n + 1)\) when all scores are equal (a model that cannot tell them apart). With \(n = 7\), that chance level is \(\log 8 \approx 2.08\).</p>
+  </div>
+  <div class="widget" data-widget="eq2One"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We optimize the loss function as the negative log likelihood of the positive passage” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.2</a>. The goal of training is “to create a vector space such that relevant pairs of questions and passages will have smaller distance (i.e., higher similarity) than the irrelevant ones” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.2</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>BiEncoderNllLoss.calc</code> computes the score matrix, applies <code>log_softmax</code> per question and takes <code>nll_loss</code> at the positive’s index, averaged over the batch <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/biencoder.py#L167-L188">biencoder.py L167–188</a>. It also counts how often the positive has the highest score, the training accuracy logged during training (L186–187).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A question has one positive and n = 31 negatives, and the model gives all 32 the same score. What is the loss?", "o": ["0", "1", "ln 32 ≈ 3.47", "31"], "a": 2, "e": "Equal scores give the positive probability 1/32, and −ln(1/32) = ln 32 ≈ 3.47.", "h": "Chance level is ln(n + 1)."},
+    {"q": "What does Eq. (2) need besides the question and its positive?", "o": ["Negative passages that do not answer the question", "The answer span inside the positive", "A BM25 score for every passage"], "a": 0, "e": "Eq. (2) is a softmax over the positive and n negatives; without negatives there is nothing to compare against <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.2<\/a>.", "h": "The denominator."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-negatives" data-title="Choosing negatives" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Choosing negatives</h2>
+    <p class="lede">Random, BM25 and gold.</p>
+  </header>
+  <p>Positives are given by the dataset (or found with the answer, <a href="#ch-positives">Chapter 23</a>). Negatives are everything else, millions of passages, and which few to put into Eq. (2) is a real choice. The paper considers three kinds. <b>Random</b>: any passage from the corpus. <b>BM25</b>: the passages BM25 ranks highest for the question that do not contain the answer, so they share many words with the question. <b>Gold</b>: positive passages of <em>other</em> training questions.</p>
+  <div class="widget" data-widget="negKinds"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A negative teaches only if the model might confuse it with the positive. A random passage is usually about something completely different and is easy to rule out after a little training. A BM25 negative shares the question’s rare words (in Tiny Wiki, the person’s name) and forces the model to read beyond word overlap. Gold negatives sit in between, and are free when they come from the same batch (<a href="#ch-inbatch">Chapter 19</a>).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“In practice, how to select negative examples is often overlooked but could be decisive for learning a high-quality encoder” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.2</a>. BM25 negatives are “top passages returned by BM25 which don’t contain the answer but match most question tokens”; gold negatives are “positive passages paired with other questions which appear in the training set” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.2</a>. The best model “uses gold passages from the same mini-batch and one BM25 negative passage” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a BM25 negative?", "o": ["A passage with a low BM25 score", "A passage BM25 ranks highly for the question that does not contain the answer", "The positive passage of another question"], "a": 1, "e": "High word overlap with the question, but no answer: the hardest kind of negative to rule out <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.2<\/a>.", "h": "Ranked high, but wrong."},
+    {"q": "Why does a random negative teach little after early training?", "o": ["It is usually about something unrelated, so the model already gives it a low score and its gradient is small", "Random passages are too short", "Random passages may contain the answer"], "a": 0, "e": "The push on a negative is its softmax probability (∂L/∂s_j = P_j); an easy negative has P_j ≈ 0.", "h": "Recall the gradient of softmax loss."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-inbatch" data-title="In-batch negatives" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">In-batch negatives</h2>
+    <p class="lede">Reuse the other questions’ positives.</p>
+  </header>
+  <p>Encoding passages is the expensive part of training. Suppose a mini-batch holds \(B\) questions, each with its positive. Encode them once: a \(B \times d\) matrix \(Q\) of question vectors and a \(B \times d\) matrix \(P\) of passage vectors. Then one matrix product gives every question’s score against every passage in the batch. For question \(i\), its own positive is the right answer and the other \(B - 1\) positives serve as negatives, at no extra encoding cost.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ S = Q P^{\top} \in \mathbb{R}^{B \times B}, \qquad S_{ij} = \mathrm{sim}(q_i, p_j). \]
+  <p>Row \(i\) holds question \(i\)’s scores against all \(B\) passages; the diagonal \(S_{ii}\) are the positives. The loss applies Eq. (2) to each row, with the diagonal as the positive and the \(B - 1\) off-diagonal entries as negatives, and averages over rows. So \(2B\) encoder passes yield \(B^2\) scored (question, passage) pairs. With \(B = 128\): 256 passes, 16,384 pairs, 127 negatives per question.</p>
+  </div>
+  <div class="widget" data-widget="inbatchMatrix"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The bigger the batch, the more negatives each question sees, and the more likely one of them is a near miss. In-batch negatives are gold negatives that come for free, but only from the same batch; drawing gold negatives from the whole training set instead (and encoding them separately) costs extra passes and, in the paper, works worse (<a href="#ch-p-t3">Chapter 48</a>).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Let Q and P be the (B×d) matrix of question and passage embeddings in a batch of size B. S = QPᵀ is a (B × B) matrix of similarity scores … In this way, we reuse computation and effectively train on B² (q_i, p_j) question/passage pairs in each batch” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.2</a>. The trick was used before in the full-batch setting (Yih et al., 2011) and for mini-batches (Henderson et al., 2017; Gillick et al., 2019) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §3.2</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The score matrix is <code>torch.matmul(q_vectors, ctx_vectors.T)</code> <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/biencoder.py#L33-L42">biencoder.py L33–42</a>. With several GPUs, <code>_calc_loss</code> gathers every GPU’s question and passage vectors (<code>all_gather_list</code>) so that the in-batch negatives span the global batch <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/train_dense_encoder.py#L408-L460">train_dense_encoder.py L408–460</a>; the README’s 8 GPUs × 16 questions give a batch of 128.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With B = 64 questions in a batch and in-batch negatives only, how many negatives does each question get?", "o": ["1", "63", "64", "4,096"], "a": 1, "e": "The other B − 1 = 63 positives of the batch <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.2<\/a>.", "h": "Every positive but its own."},
+    {"q": "How many encoder passes does in-batch training need for B questions and their positives?", "o": ["2B: B question passes and B passage passes", "B²", "B"], "a": 0, "e": "The B² scores come from one matrix product of already-computed vectors.", "h": "Scores are cheap; encodings are not."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-hard" data-title="Adding hard negatives" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Adding hard negatives</h2>
+    <p class="lede">One BM25 negative per question, shared by the batch.</p>
+  </header>
+  <p>In-batch negatives are mostly easy: in a batch of random questions, the other positives are about other topics. The paper adds, for each question, one <b>BM25 negative</b> to the batch. That makes \(2B\) passages: \(B\) positives and \(B\) BM25 negatives. Every question is scored against all \(2B\), so each BM25 negative is a hard negative for its own question and an extra in-batch negative for every other question.</p>
+  <div class="widget" data-widget="hardShare"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The widget measures where the loss comes from in a real toy batch: how much of the softmax mass that a question puts on wrong passages lands on its own BM25 negative versus on the other questions’ passages. Early in training both matter; for a trained model the own BM25 negative takes most of what is left, because it is the one that shares the question’s name.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The best configuration in Table 3 is “G.+BM25(1)”: in-batch gold negatives plus one BM25 negative per question, which “serve as negative passages for all questions in the batch” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper Table 3</a>. “We find that adding a single BM25 negative passage improves the result substantially while adding two does not help further” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.2</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>--hard_negatives</code> defaults to 1 and <code>--other_negatives</code> (random) to 0 <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/train_dense_encoder.py#L518-L521">train_dense_encoder.py L518–521</a>. Hard negatives are taken from each sample’s <code>hard_negative_ctxs</code> pool, shuffled first, then cut to the requested number <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/biencoder.py#L126-L135">biencoder.py L126–135</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With B = 128 questions, each with one positive and one BM25 negative, how many negatives does each question have?", "o": ["1", "127", "255", "256"], "a": 2, "e": "2B = 256 passages in the batch, minus its own positive: 255.", "h": "Count all passages in the batch, then remove one."},
+    {"q": "Whose question does a BM25 negative serve as a negative for?", "o": ["Only its own question", "Its own question (as a hard negative) and every other question in the batch", "No question; it is only used for evaluation"], "a": 1, "e": "All passages in the batch are scored against all questions <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 3<\/a>.", "h": "Look at the shape of S."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-batchcode" data-title="How the code builds a batch" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">How the code builds a batch</h2>
+    <p class="lede">One long list of passages, positives at fixed offsets.</p>
+  </header>
+  <p>The code does not build a square matrix. For each question in turn it appends to one list: its positive, then its “other” (random) negatives, then its hard negatives. The question vectors form a \(B \times d\) matrix and the passage list a \(B(1 + n_o + n_h) \times d\) matrix; the score matrix is their product, and the loss needs to know, for each row, which column holds that question’s positive.</p>
+  <div class="widget" data-widget="batchLayout"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This layout covers every scheme in one piece of code: in-batch only (\(n_o = n_h = 0\), a square matrix), in-batch plus hard negatives, or more random negatives. Training without in-batch negatives (Table 3’s first block) needs a different loss that only scores each question against its own group; the toy trainer in <a href="dpr.js">dpr.js</a> implements both.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>create_biencoder_input</code> takes the first positive (or a random one with <code>--shuffle_positive_ctx</code>), shuffles the negative pools, builds <code>all_ctxs = [positive_ctx] + neg_ctxs + hard_neg_ctxs</code> and records the positive’s index as the current list length <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/biencoder.py#L117-L153">biencoder.py L117–153</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "B = 3 questions, 0 other and 2 hard negatives each. At which rows are the positives?", "o": ["0, 3, 6", "0, 1, 2", "0, 2, 4"], "a": 0, "e": "Each question adds 1 + 0 + 2 = 3 passages, so positives sit at 0, 3 and 6.", "h": "Multiply the question index by the group size."},
+    {"q": "What is the shape of the score matrix for B questions with one hard negative each?", "o": ["B × B", "B × 2B", "2B × 2B"], "a": 1, "e": "B question vectors against 2B passage vectors (B positives and B hard negatives).", "h": "Rows are questions, columns passages."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-grad" data-title="What one training step does" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">What one training step does</h2>
+    <p class="lede">Gradients pull and push both encoders.</p>
+  </header>
+  <p>The loss depends on the scores, the scores on the vectors, and the vectors on the weights of both encoders. Backpropagation follows that chain. The first link is the softmax rule of <a href="#ch-softmax">Chapter 12</a>; the next links say how each vector moves.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For one row with scores \(s_j = q \cdot p_j\), probabilities \(P_j\), and \(y_j = 1\) for the positive only:</p>
+  \[ \frac{\partial L}{\partial s_j} = P_j - y_j, \qquad \frac{\partial L}{\partial q} = \sum_j (P_j - y_j)\, p_j, \qquad \frac{\partial L}{\partial p_j} = (P_j - y_j)\, q. \]
+  <p>A gradient step moves \(q\) against \(\partial L/\partial q\): towards the positive by \((1 - P^+)\,p^+\), away from each negative by \(P_j\,p_j\). Each passage vector moves too: the positive towards \(q\), each negative away from it. Those vector changes then flow back through the [CLS] row into all weights of both encoders.</p>
+  </div>
+  <div class="widget" data-widget="gradPull"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>With in-batch negatives, each passage is a negative for \(B - 1\) other questions at once, so every step pushes every passage vector away from many questions while pulling it to its own. This is why the vector space spreads out: passages about different things end up pointing in different directions.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>One <code>loss.backward()</code>, gradient-norm clipping to <code>--max_grad_norm</code>, then an optimiser step and a scheduler step <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/train_dense_encoder.py#L333-L345">train_dense_encoder.py L333–345</a>. Both encoders sit in one <code>BiEncoder</code> module, so one optimiser updates both <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/hf_models.py#L38-L43">hf_models.py L38–43</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For a negative with probability P_j = 0.4, what is ∂L/∂s_j?", "o": ["0.4", "−0.4", "−0.6", "0"], "a": 0, "e": "For a negative y_j = 0, so the derivative is P_j − 0 = 0.4: increasing its score would increase the loss.", "h": "P_j − y_j."},
+    {"q": "Which weights does one training step change?", "o": ["Only the question encoder’s", "Only the passage encoder’s", "Both encoders’"], "a": 2, "e": "The loss depends on both vectors, so gradients reach both networks.", "h": "Look at ∂L/∂q and ∂L/∂p."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-positives" data-title="Where positives come from" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Where positives come from</h2>
+    <p class="lede">Gold contexts or distant supervision.</p>
+  </header>
+  <p>Natural Questions and SQuAD come with the passage each question was written from. Its text does not line up exactly with the 100-word blocks, so the authors find the block that matches it, and drop the question if none does. TriviaQA, WebQuestions and CuratedTREC give only questions and answers. For those, the positive is the highest-ranked BM25 passage that contains the answer; if none of the top 100 does, the question is dropped. Training on such automatically found positives is called <b>distant supervision</b>.</p>
+  <div class="widget" data-widget="distantPos"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A distant positive is right by construction about one thing (it contains the answer string) and possibly wrong about everything else. In Tiny Wiki the answer string is a town or a job, which other passages mention too. The widget shows how often the distant pick is the gold passage; the paper found the difference in final accuracy small.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Because only pairs of questions and answers are provided in TREC, WebQuestions and TriviaQA, we use the highest-ranked passage from BM25 that contains the answer as the positive passage. If none of the top 100 retrieved passages has the answer, the question will be discarded” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §4.2</a>. For the Appendix A comparison on Natural Questions, the BM25 query is “the question and answer together” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper App. A</a>. Table 1 (“Train” vs the used count) shows how many questions survive, for example 58,880 of 79,168 for Natural Questions.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "For TriviaQA, how is a question’s positive passage chosen?", "o": ["By a human annotator", "The highest-ranked BM25 passage that contains the answer; the question is dropped if none of the top 100 does", "The first passage of the Wikipedia article named in the question"], "a": 1, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §4.2<\/a>: distant supervision through BM25 and answer matching.", "h": "TriviaQA gives only question and answer."},
+    {"q": "How much did distant supervision cost on Natural Questions in the paper?", "o": ["About 1 point of top-k accuracy", "About 20 points", "Nothing at all"], "a": 0, "e": "Table 5: top-20 78.1 with gold passages vs 77.1 with distant ones <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper App. A<\/a>.", "h": "Look at Table 5."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-setup" data-title="The training recipe" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The training recipe</h2>
+    <p class="lede">Batch 128, Adam, up to 40 epochs.</p>
+  </header>
+  <p>Everything above is put together with a standard fine-tuning recipe. Each batch holds 128 questions, each with its positive and one BM25 negative, so 256 passages. Adam with a learning rate of 10⁻⁵, a linear schedule with warm-up, dropout 0.1. Up to 40 epochs for the large datasets (Natural Questions, TriviaQA, SQuAD) and 100 for the small ones (WebQuestions, TREC). Both encoders start from BERT-base, uncased.</p>
+  <div class="widget" data-widget="lrSchedule"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Forty epochs is a lot by fine-tuning standards (lesson 9 fine-tuned BERT for 2 to 4). The retrieval task keeps improving because in-batch negatives change from batch to batch: each epoch pairs every question with a fresh set of 255 negatives.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We trained the question and passage encoders for up to 40 epochs for large datasets (NQ, TriviaQA, SQuAD) and 100 epochs for small datasets (TREC, WQ), with a learning rate of 10⁻⁵ using Adam, linear scheduling with warm-up and dropout rate 0.1” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5</a>. A multi-dataset encoder is trained on all datasets except SQuAD <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The README’s NQ command: 8 GPUs, <code>--batch_size 16</code> per GPU, <code>--learning_rate 2e-05</code>, <code>--warmup_steps 1237</code>, <code>--num_train_epochs 40</code>, <code>--sequence_length 256</code>, <code>--max_grad_norm 2.0</code>, “about a day” <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/README.md#L235-L258">README.md L235–258</a>. The optimiser is transformers’ AdamW (ε 1e-8, weight decay 0 by default) <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/hf_models.py#L79-L89">hf_models.py L79–89</a>; the schedule is <code>get_schedule_linear</code> <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/utils/model_utils.py#L95-L107">model_utils.py L95–107</a>. Appendix B notes the README’s setting is slightly better than the one behind Table 3.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many epochs did the paper train on Natural Questions?", "o": ["Up to 40", "1", "4", "100"], "a": 0, "e": "Up to 40 for large datasets, 100 for small ones <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5<\/a>.", "h": "NQ is a large dataset."},
+    {"q": "The README’s NQ run uses 8 GPUs with batch 16 each. What is the global batch for in-batch negatives?", "o": ["16", "128, because vectors are gathered across GPUs", "8"], "a": 1, "e": "_calc_loss gathers vectors from all GPUs, so each question sees all 128 questions’ passages.", "h": "all_gather_list."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-index" data-title="Indexing 21 million vectors" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Indexing 21 million vectors</h2>
+    <p class="lede">FAISS, and turning inner product into distance.</p>
+  </header>
+  <p>After training, the passage encoder runs once over all passages and the vectors go into a FAISS index. The simplest index (<code>IndexFlatIP</code>) stores the vectors as they are and does the exact brute-force search of <a href="#ch-mips">Chapter 10</a>. For speed the paper uses <b>HNSW</b> (hierarchical navigable small world graphs): every vector is linked to some of its near neighbours, and a search walks the graph from an entry point towards the query, inspecting only a small part of the collection.</p>
+  <p>FAISS’s HNSW index searches by Euclidean distance, not inner product. The code fixes that with one extra coordinate. Let \(\varphi = \max_p \lVert p \rVert^2\) over all passages. Each passage \(p\) is stored as \(\tilde p = (p, \sqrt{\varphi - \lVert p \rVert^2})\) and each question as \(\tilde q = (q, 0)\).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \lVert \tilde q - \tilde p \rVert^2 = \lVert q - p \rVert^2 + (\varphi - \lVert p\rVert^2) = \lVert q\rVert^2 + \lVert p\rVert^2 - 2\,q\cdot p + \varphi - \lVert p\rVert^2 = \lVert q \rVert^2 + \varphi - 2\, q \cdot p. \]
+  <p>For a fixed question, \(\lVert q\rVert^2 + \varphi\) is the same for every passage, so the passage with the smallest distance is exactly the passage with the largest inner product. Every stored \(\tilde p\) has the same length \(\sqrt{\varphi}\).</p>
+  </div>
+  <div class="widget" data-widget="hnswTrick"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“FAISS configuration: we used HNSW index type on CPU, neighbors to store per node = 512, construction time search depth = 200, search depth = 128” (footnote 10) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.4</a>. With it, DPR processes 995.0 questions per second returning the top 100, while building the index on 21 million vectors “on a single server takes 8.5 hours” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.4</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>DenseFlatIndexer</code> wraps <code>faiss.IndexFlatIP</code> <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/indexer/faiss_indexers.py#L72-L96">faiss_indexers.py L72–96</a>. <code>DenseHNSWFlatIndexer</code> computes φ as the largest squared norm, appends <code>sqrt(phi - norm)</code> to every passage and a 0 to every query <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/indexer/faiss_indexers.py#L99-L158">L99–158</a>. Because φ must be known in advance, it “needs to index all data at once”.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the HNSW index need an extra coordinate?", "o": ["FAISS’s HNSW searches by Euclidean distance, and the extra coordinate makes smallest distance equal largest inner product", "To store the passage id", "To make vectors shorter"], "a": 0, "e": "With p̃ = (p, √(φ − ‖p‖²)) and q̃ = (q, 0), ‖q̃ − p̃‖² = ‖q‖² + φ − 2q·p <a class=\"cite\" href=\"https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/indexer/faiss_indexers.py#L99-L158\">faiss_indexers.py<\/a>.", "h": "Expand the squared distance."},
+    {"q": "Without the extra coordinate, ranking by distance would favour…", "o": ["Long passage vectors", "Short passage vectors", "Nothing: the ranking is the same"], "a": 1, "e": "‖q − p‖² = ‖q‖² + ‖p‖² − 2q·p grows with ‖p‖², so short vectors get small distances unfairly.", "h": "Look at the ‖p‖² term."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-hybrid" data-title="BM25 + DPR" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">BM25 + DPR</h2>
+    <p class="lede">Two retrievers, one ranking.</p>
+  </header>
+  <p>BM25 and DPR fail differently: BM25 misses paraphrases, DPR can miss rare exact names (<a href="#ch-p-qual">Chapter 51</a>). The paper’s hybrid combines them. Take BM25’s top 2,000 passages and DPR’s top 2,000, pool them, and re-rank the pool by a weighted sum of the two scores.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \mathrm{score}(q, p) = \mathrm{BM25}(q, p) + \lambda \cdot \mathrm{sim}(q, p), \qquad \lambda = 1.1. \]
+  <p>The two scores have different units: BM25 sums IDF-weighted term factors, sim is a dot product of [CLS] vectors. \(\lambda\) sets their exchange rate and was chosen on the development set.</p>
+  </div>
+  <div class="widget" data-widget="hybridDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We obtain two initial sets of top-2000 passages based on BM25 and DPR, respectively, and rerank the union of them using BM25(q,p) + λ · sim(q,p) as the ranking function. We used λ = 1.1 based on the retrieval accuracy in the development set” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5</a>. In Table 2 the hybrid helps on some datasets (TREC, SQuAD, TriviaQA) and hurts slightly on others (Natural Questions, WebQuestions) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper Table 2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the hybrid, which passages are re-ranked?", "o": ["All 21 million", "The union of BM25’s top 2,000 and DPR’s top 2,000", "Only passages both retrievers rank in their top 20"], "a": 1, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5<\/a>: two candidate sets, pooled, then re-scored.", "h": "Two lists, joined."},
+    {"q": "Why is λ needed at all?", "o": ["BM25 scores and dot products are on different scales, so one must be converted into the other’s units", "To make the scores negative", "To count stop words"], "a": 0, "e": "λ is the exchange rate between the two scores, tuned on development data <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5<\/a>.", "h": "Units."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-reader" data-title="The reader" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The reader</h2>
+    <p class="lede">Pick a passage, then a span.</p>
+  </header>
+  <p>Retrieval hands \(k\) passages to the reader, a BERT cross-encoder that reads each passage together with the question. For every passage it predicts a <b>start</b> and an <b>end</b> position of the answer, and a <b>selection</b> score for the passage as a whole. The answer is the best span inside the passage with the highest selection score.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>Let \(\mathbf{P}_i \in \mathbb{R}^{L \times h}\) be BERT’s output for the \(i\)-th passage (read with the question), \(L\) its length and \(h\) the hidden size. With learnable vectors \(\mathbf{w}_{start}, \mathbf{w}_{end}, \mathbf{w}_{selected} \in \mathbb{R}^h\):</p>
+  \[ P_{start,i}(s) = \mathrm{softmax}(\mathbf{P}_i \mathbf{w}_{start})_s \quad (3), \qquad P_{end,i}(t) = \mathrm{softmax}(\mathbf{P}_i \mathbf{w}_{end})_t \quad (4), \]
+  \[ P_{selected}(i) = \mathrm{softmax}(\hat{\mathbf{P}}^{\top} \mathbf{w}_{selected})_i \quad (5), \qquad \hat{\mathbf{P}} = [\mathbf{P}^{[CLS]}_1, \dots, \mathbf{P}^{[CLS]}_k] \in \mathbb{R}^{h \times k}. \]
+  <p>Equations (3)–(4) are softmaxes over the \(L\) tokens of one passage; (5) is a softmax over the \(k\) passages, using each passage’s [CLS] vector. A span from \(s\) to \(t\) scores \(P_{start,i}(s) \times P_{end,i}(t)\).</p>
+  </div>
+  <div class="widget" data-widget="readerEqs"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The selection score acts as a re-ranker: it reads question and passage together, which DPR cannot do, but only over \(k\) passages. Training samples, per question, one positive and \(\tilde m - 1 = 23\) negatives from the retriever’s top 100, and maximises the marginal likelihood of all correct spans in the positive plus the log-likelihood of selecting the positive.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“During training, we sample one positive and m̃−1 negative passages from the top 100 passages returned by the retrieval system (BM25 or DPR) for each question. m̃ is a hyper-parameter and we use m̃ = 24 in all the experiments” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.1</a>. Batch size 16 for the large datasets and 4 for the small ones, on eight 32 GB GPUs <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.1</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The reader’s heads: <code>qa_outputs</code> (start and end) and <code>qa_classifier</code> (selection, on [CLS]) <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/reader.py#L32-L58">reader.py L32–58</a>. <code>compute_loss</code> adds a cross-entropy “switch” loss for passage selection to a span loss marginalised over all answer occurrences (<code>_calc_mml</code>) <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/models/reader.py#L61-L95">L61–95</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Over what does the softmax of Eq. (5) run?", "o": ["The tokens of one passage", "The k retrieved passages", "The whole vocabulary"], "a": 1, "e": "P_selected(i) is a softmax over the k passages’ [CLS] scores <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §6.1<\/a>.", "h": "“Passage selection.”"},
+    {"q": "How is the score of the span from token s to token t computed?", "o": ["P_start(s) × P_end(t)", "P_start(s) + P_end(t)", "The dot product of the question and passage vectors"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §6.1<\/a>: the product of the start and end probabilities.", "h": "Two independent softmaxes, multiplied."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code" data-title="The released code" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The released code</h2>
+    <p class="lede">Where each piece lives.</p>
+  </header>
+  <p>The paper’s code was released as facebookresearch/DPR. This book links to commit 3d99998 (30 June 2020), the version current when the paper was presented at EMNLP in November 2020. The repository is licensed CC-BY-NC 4.0, so this book links to it and quotes identifiers, but re-implements everything it runs.</p>
+  <div class="widget" data-widget="codeMap"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The repository splits the pipeline into four scripts that run one after another: train the bi-encoder, embed all passages, retrieve and validate, train the reader. Each script writes files the next one reads (checkpoints, embedding shards, retrieval results), so the expensive steps can be spread over many machines.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Entry points: <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/train_dense_encoder.py">train_dense_encoder.py</a>, <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/generate_dense_embeddings.py">generate_dense_embeddings.py</a>, <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dense_retriever.py">dense_retriever.py</a> and <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/train_reader.py">train_reader.py</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which script turns all passages into vectors?", "o": ["train_dense_encoder.py", "generate_dense_embeddings.py", "train_reader.py"], "a": 1, "e": "It runs the trained passage encoder over the corpus in shards; dense_retriever.py then indexes the shards and searches.", "h": "“Generate embeddings.”"},
+    {"q": "Why does this book re-implement DPR instead of copying the code?", "o": ["The repository’s CC-BY-NC 4.0 licence restricts reuse to non-commercial purposes; linking and re-implementing keeps the book’s own files free of that restriction", "The code does not work", "The code is not public"], "a": 0, "e": "The book cites by file and line and keeps its own implementation in dpr.js.", "h": "Look at the licence."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-world" data-title="Tiny Wiki" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Tiny Wiki</h2>
+    <p class="lede">A made-up encyclopedia small enough for a browser.</p>
+  </header>
+  <p>To watch DPR learn, this book needs a corpus where every fact is known and every question has a checkable answer. <b>Tiny Wiki</b> is such a world: 100 people and 36 towns with invented names, each with an article. A person has a job, a home town, a birth town, a pet, things they like and four friends; a town has a river, a region, a mayor and something it is known for. The facts are written as sentences in several wordings and shuffled, and each article is cut into passages of two sentences, starting with the title and [SEP], as the paper does with Wikipedia. That gives 136 articles and 560 passages.</p>
+  <div class="widget" data-widget="wikiBrowser"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Real Wikipedia passages are 100 words long and the corpus has 21 million of them; Tiny Wiki’s passages are about 20 word pieces and there are 560. What carries over is the structure: several passages per article, the answer stated in one of them, and many passages that share the same name without answering the question. The friend sentences are there on purpose: they put each person’s name into other people’s articles, as real Wikipedia mentions a person in many articles.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Names are built from syllables (“ka” + “##ro”), so the toy tokenizer splits them into word pieces as BERT splits rare names. The vocabulary has 154 word pieces, and no passage or question contains an unknown token.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The world, the passages and the questions are generated by <code>WK.world</code>, <code>WK.passages</code> and <code>WK.build</code> in <a href="wiki.js">wiki.js</a>, from a fixed seed, so every reader sees the same Tiny Wiki.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How are Tiny Wiki’s passages formed?", "o": ["Each article is cut into blocks of two sentences, each starting with the title and [SEP]", "Each sentence is its own passage, without the title", "Each article is one passage"], "a": 0, "e": "Disjoint blocks with the title prepended, the toy version of the paper’s 100-word blocks <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §4.1<\/a>.", "h": "Look at the passages of one article."},
+    {"q": "Why does Tiny Wiki include friend sentences?", "o": ["To make the vocabulary larger", "So that names also appear in other articles, which makes finding the right passage by name alone harder", "To give the reader more answers"], "a": 1, "e": "Without them, a name would occur only in its own article, and BM25 would find it trivially.", "h": "Where else does a person’s name appear?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-questions" data-title="Toy questions" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Toy questions</h2>
+    <p class="lede">Reworded and copied.</p>
+  </header>
+  <p>Each question asks for one fact: a person’s job, home town or birth town, or a town’s river or mayor. The passage that states the fact is the question’s positive. As in the paper, a retrieved passage counts as correct whenever it contains the answer string, and answers such as a town or a job also appear in other passages: 8.9 per question on average, out of 560. Questions are split by entity: the people and towns asked about in training questions are never asked about in dev or test questions, so a good test score cannot come from memorising answers. There are 774 training, 114 dev and 228 test questions.</p>
+  <p>Two styles. <b>Reworded</b> questions use templates whose words differ from the passage’s wording (“what is the birthplace of …” for “… was born in …”), like the search queries of Natural Questions. <b>Copied</b> questions take the passage’s sentence and replace the answer with a question word, like SQuAD questions written while reading the passage. The main test set is reworded; 76 copied test questions are kept apart.</p>
+  <div class="widget" data-widget="qStyles"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The copied questions share almost all their content words with the passage; the reworded ones share the name and little else. That is the difference between SQuAD and the other datasets that <a href="#ch-p-squad">Chapter 46</a> blames for BM25’s win there, built in on purpose.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are dev and test questions about people and towns not used in training questions?", "o": ["So that a good score shows the model learned to retrieve, not memorised the answers", "Because there are not enough questions", "To make BM25 weaker"], "a": 0, "e": "An entity split: nothing about a test person is ever a training target.", "h": "What could the model memorise otherwise?"},
+    {"q": "Which toy question style corresponds to SQuAD?", "o": ["Reworded", "Copied"], "a": 1, "e": "Copied questions reuse the passage’s own words, as SQuAD annotators did <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.1<\/a>.", "h": "Written while looking at the passage."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-bm25" data-title="The toy BM25 baseline" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">The toy BM25 baseline</h2>
+    <p class="lede">What word counting achieves.</p>
+  </header>
+  <p>The toy BM25 is the formula of <a href="#ch-bm25">Chapter 6</a> with the paper’s k₁ = 0.9 and b = 0.4, run over all 560 passages with a small stop-word list. On reworded test questions it reaches 39.0% top-1, 73.7% top-3 and 99.1% top-5 accuracy; on copied questions 100.0% top-1.</p>
+  <div class="widget" data-widget="toyBm25"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The gap between top-1 and top-5 is the whole story of the toy. The person’s name is rare, so BM25 finds that person’s passages almost every time (97.8% of top-1 passages are about the right entity). But a person has several passages, and with a reworded question the name is all BM25 has to go on, so which of them comes first is close to chance. Top-5 is nearly saturated, so this book reports top-1 and top-3 for the toy, where the paper reports top-20 and top-100 for 21 million passages.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Toy BM25 numbers are computed live from <code>WK.BM25</code> in <a href="wiki.js">wiki.js</a>; drag k₁ and b to see that tuning changes little here.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the toy report top-1 and top-3 rather than top-20?", "o": ["With only a few passages per person, BM25’s top-5 is already nearly perfect, so only small k separates the retrievers", "Because the toy cannot compute top-20", "Because the paper reports top-1"], "a": 0, "e": "Top-k must be compared at a k where the task is not saturated; for 560 passages that is small k.", "h": "Look at the top-5 number."},
+    {"q": "What does BM25 get right most of the time on reworded questions?", "o": ["The exact answer passage", "The entity the question is about", "The relation asked about"], "a": 1, "e": "The rare name pins down the entity; the reworded relation words do not match the passage.", "h": "Rare words get a high IDF."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-pretrain" data-title="Starting point: a pre-trained toy BERT" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Starting point: a pre-trained toy BERT</h2>
+    <p class="lede">Two copies of the same small model.</p>
+  </header>
+  <p>DPR starts both encoders from pre-trained BERT. The toy does the same: a BERT with 2 layers, 4 heads and hidden size 32 (lesson 9’s design) is pre-trained on the Tiny Wiki articles for 30,000 steps with masked language modelling and next-sentence prediction. Its weights are copied twice, into a question encoder and a passage encoder, which are then trained separately, as Eq. (1) requires.</p>
+  <div class="widget" data-widget="pretrainCurve"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Pre-training teaches the toy model which word pieces belong together, which towns sit on which rivers, and how sentences are built, without any question. On its own that does not make a retriever: used as a retriever before DPR training, the toy BERT’s [CLS] vectors put the answer passage first for only 2.6% of reworded test questions. The DPR training of the next chapters is what turns these vectors into a search space.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Pre-training uses <code>Model.pretrain</code> from <a href="bert.js">bert.js</a> (lesson 9, unchanged) and <code>WK.example</code> from <a href="wiki.js">wiki.js</a>; the script is <code>_work/pretrain.js</code>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How do the toy’s question and passage encoders start?", "o": ["As two copies of the same pre-trained toy BERT, then trained separately", "As one shared network", "From random weights"], "a": 0, "e": "Like DPR: two independent BERT networks initialised from the same pre-trained weights <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §3.1<\/a>.", "h": "Eq. (1) has E_Q and E_P."},
+    {"q": "How good is the pre-trained toy BERT as a retriever before DPR training?", "o": ["Better than BM25", "Far worse: top-1 accuracy 2.6% on reworded test questions", "Exactly as good as the trained DPR"], "a": 1, "e": "Pre-training alone does not arrange the [CLS] vectors for question-passage matching.", "h": "The vectors were never trained to match questions to passages."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-train" data-title="Training the toy DPR" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Training the toy DPR</h2>
+    <p class="lede">Eq. (2) in your browser.</p>
+  </header>
+  <p>Training follows the paper’s recipe, scaled down. Each batch holds 32 training questions; each question brings its positive and one BM25 negative, the highest-ranked BM25 passages without the answer, picked at random from the top two as the code shuffles its pools. All 2B passages are encoded, the B × 2B score matrix of <a href="#ch-inbatch">Chapter 19</a> is computed, and the loss is Eq. (2) for every row. Adam with a warm-up over the first 10% of steps and linear decay to zero, gradient clipping at 2.0 and dropout 0.1, as in the code. The stored toy DPR trained for 80 epochs with a peak learning rate of 5·10⁻³; a learning rate this large suits a tiny model, where BERT-base needs 10⁻⁵. Both were chosen on the dev set: 120 epochs at 3·10⁻³ scored 0.9 points higher on dev top-1 but took longer, and with 63 runs to train the shorter setting was kept.</p>
+  <div class="widget" data-widget="liveTrain"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Two numbers to watch. The loss falls as the positive wins more of each row’s softmax. Dev top-1 accuracy, measured by re-encoding every passage, rises more slowly at first: winning inside a batch of 64 passages is easier than winning among all 560.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The trainer is <code>DP.trainer</code> in <a href="dpr.js">dpr.js</a>: <code>DP.batch</code> builds the batch as <code>create_biencoder_input</code> does, <code>BiEncoder.loss</code> computes S and Eq. (2) as <code>BiEncoderNllLoss.calc</code> does, and <code>DP.lr</code> is <code>get_schedule_linear</code>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy’s training batch of B questions, how many passages does each question’s softmax range over?", "o": ["2B: every positive and every BM25 negative in the batch", "B", "2"], "a": 0, "e": "In-batch training with one hard negative per question gives a B × 2B matrix, as in the code’s default <a href=\"#ch-batchcode\">Chapter 21<\/a>.", "h": "Count the passages in the batch."},
+    {"q": "Why does the toy use a learning rate far above the paper’s 10⁻⁵?", "o": ["To finish faster at the cost of accuracy", "A tiny model with few parameters trains well with a larger step; 10⁻⁵ suits BERT-base fine-tuning", "The paper’s learning rate is a typo"], "a": 1, "e": "Learning rates do not transfer between models of very different sizes; the toy’s was chosen on its dev set.", "h": "How many parameters does the toy have?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-curves" data-title="The stored run" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">The stored run</h2>
+    <p class="lede">Loss, in-batch accuracy and dev accuracy.</p>
+  </header>
+  <p>The toy DPR used by every widget in this book was trained once with seed 1 and stored. Its training curves are below; the same configuration was trained with seeds 1 to 3 for the tables that follow.</p>
+  <div class="widget" data-widget="trainCurves"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The loss falls quickly over the first quarter of training and slowly after that. Early on, dev top-1 lags behind in-batch accuracy, as the previous chapter predicted. Near the end it passes it: in-batch accuracy is measured during training, with dropout on and with a BM25 negative in every row, usually another passage about the same person or town, while the dev search runs without dropout. The seed-1 run stored here ends at the dev top-1 shown in the chart; over three seeds the mean is 97.1%.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the in-batch accuracy measure?", "o": ["The share of training questions whose positive scores highest among the batch’s passages", "Top-1 accuracy on the test set", "The share of passages with the answer"], "a": 0, "e": "It is the training-time analogue of top-1 accuracy, over 2B candidates instead of the whole corpus; the code reports it as “correct predictions” per batch.", "h": "Only the batch is searched."},
+    {"q": "Why are results reported as mean ± standard deviation over seeds?", "o": ["Because the test set changes between seeds", "Because a single training run can be lucky or unlucky; several seeds show how much the result varies", "Because BM25 is random"], "a": 1, "e": "Seeds change initial dropout masks, batch order and negative sampling; the spread shows what differences are real.", "h": "What changes between seeds?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-results" data-title="Toy results" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Toy results</h2>
+    <p class="lede">DPR, BM25 and the hybrid.</p>
+  </header>
+  <p>The main toy result, the counterpart of Table 2: top-k accuracy of BM25, the toy DPR and the hybrid on the 228 reworded test questions. The hybrid reranks the union of both top-20 lists by BM25 + λ·sim, with λ chosen on dev (0.25, 0.25, 0.25 for the three seeds), as the paper chose 1.1.</p>
+  <div class="widget" data-widget="toyMain"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>On reworded questions the toy DPR puts the answer passage first for 93.0% of questions (± 3.0 over seeds), against 39.0% for BM25: the gap the paper reports at top-20 on Natural Questions, here at top-1. At top-5 BM25 is slightly ahead (99.1% against 96.9%), because it almost always has all of the right person’s passages near the top. The hybrid reaches 99.0%. In the paper the hybrid helped on some datasets and not others; in the toy BM25 and DPR make different mistakes, so the sum fixes most of what each gets wrong alone.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Top-1 accuracy on the reworded toy test set: BM25, toy DPR, hybrid?", "o": ["39.0, 93.0, 99.0", "93.0, 39.0, 99.0", "99.0, 93.0, 39.0"], "a": 0, "e": "Toy numbers, mean over seeds.", "h": "Read the table under the chart."},
+    {"q": "How is the toy hybrid’s λ chosen?", "o": ["Fixed at 1.1 as in the paper", "On the toy dev set, from a grid of values", "On the test set"], "a": 1, "e": "The paper chose λ = 1.1 on its development set <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5<\/a>; the toy does the same with its own dev set, since the toy’s score scales differ.", "h": "Never tune on test."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-copy" data-title="The toy SQuAD effect" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">The toy SQuAD effect</h2>
+    <p class="lede">When the question copies the passage.</p>
+  </header>
+  <p>Copied questions repeat the passage’s words. On them BM25 reaches 100.0% top-1, against 67.5% for the toy DPR trained on reworded questions.</p>
+  <div class="widget" data-widget="toyCopy"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The toy reproduces the SQuAD exception. BM25 sees every word of the copied question in the passage; the toy DPR, trained only on reworded questions, has never seen this style. A toy DPR trained on copied questions instead (bars marked “trained on copied”) reaches 90.3% on copied questions but only 33.6% on reworded ones: it learned to match words, the one thing BM25 already does. The training questions decide what a dense retriever learns, as the paper argues for SQuAD <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which toy retriever is best on copied questions at top-1?", "o": ["BM25", "The toy DPR trained on reworded questions"], "a": 0, "e": "100.0% against 67.5%: with full word overlap, word counting is hard to beat, as on SQuAD <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.1<\/a>.", "h": "Count shared words."},
+    {"q": "What does this toy result illustrate?", "o": ["That DPR is always worse than BM25", "That a retriever’s advantage depends on how the questions were written", "That copied questions are harder"], "a": 1, "e": "The same retrievers rank differently on reworded and copied questions.", "h": "Compare the two test sets."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-sample" data-title="Toy Figure 1" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Toy Figure 1</h2>
+    <p class="lede">How many training questions?</p>
+  </header>
+  <p>Figure 1 trained DPR on 1k to 59k questions. The toy trains on 50, 100, 200, 400 and all 774 of its training questions, with the same number of updates each time (more epochs for smaller sets), and three seeds per size.</p>
+  <div class="widget" data-widget="toySample"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>With 50 training questions the toy DPR reaches 7.6% top-1, far below BM25’s 39.0%. It passes BM25 between 100 (30.4%) and 200 (76.2%) questions, and 400 questions (90.8%) come close to all 774 (93.0%). The shape matches Figure 1: a steep rise, then a flatter one. The scale does not transfer: the paper needed about a thousand questions to pass BM25 on 21 million passages, and the toy needs a hundred or two on 560. The smallest sets also vary most between seeds (100 questions: ± 14.7).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the toy sample-size experiment, what is kept the same across sizes?", "o": ["The number of updates (smaller sets get more epochs)", "The number of epochs", "The set of training questions"], "a": 0, "e": "Equal updates separate the effect of data from the effect of training length.", "h": "Smaller sets are repeated more."},
+    {"q": "What did the paper find with 1,000 NQ questions?", "o": ["DPR was far behind BM25", "DPR already outperformed BM25"], "a": 1, "e": "“A dense passage retriever trained using only 1,000 examples already outperforms BM25” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.2<\/a>.", "h": "Figure 1."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-negs" data-title="Toy Table 3" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Toy Table 3</h2>
+    <p class="lede">Which negatives help the toy?</p>
+  </header>
+  <p>The toy repeats the ablation of Table 3: without in-batch training, each question scored against its positive and 7 negatives (random, BM25 or gold); with in-batch negatives at batch 8, 16, 32 and 64; and with one or two BM25 negatives per question on top.</p>
+  <div class="widget" data-widget="toySchemes"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Two results agree with the paper. In-batch training beats training against a fixed handful of negatives, and the gap is far larger in the toy: 25.0% top-1 at best without in-batch negatives, 93.0% with them. Adding one BM25 negative to in-batch training helps (87.1% → 93.0%), and a second does not add more (92.1%), as in the paper (65.0 against 64.5). Batch size helps up to 32 (26.6% at 8, 71.4% at 16, 87.1% at 32) and then stops (85.7% at 64, which also gets half as many updates in the same epochs).<br><br>One result disagrees. Without in-batch training the paper ranks BM25 negatives best (50.0 top-5) and gold worst (42.6); the toy reverses it: gold 25.0%, random 6.9%, BM25 5.0% top-1. The reason is visible in the entity check of <a href="#ch-t-errors">Chapter 42</a>: in Tiny Wiki the 7 BM25 negatives are mostly the same person’s other passages, so the model learns to tell one person’s passages apart and never learns to find the person. Its top-1 passage is about the right entity for only 1.0% of questions. Real Wikipedia’s BM25 negatives are more varied. In every no-in-batch run, the training accuracy against 8 candidates reached 94–99%: winning against 8 passages says little about winning against 560.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which toy configuration matches the paper’s final recipe?", "o": ["In-batch negatives plus one BM25 negative per question", "7 random negatives without in-batch training", "In-batch negatives plus two BM25 negatives"], "a": 0, "e": "The paper settles on in-batch plus one BM25 negative <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.2<\/a>; the toy’s main model uses the same.", "h": "The paper’s Table 3 bottom block."},
+    {"q": "In the toy, what does adding one BM25 negative change at top-1?", "o": ["87.1% → 93.0%", "Nothing", "93.0% → 87.1%"], "a": 0, "e": "In-batch only at batch 32 against in-batch plus one BM25 negative, toy test top-1, means over seeds.", "h": "“IB · batch 32” vs “+ 1 BM25”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-sim" data-title="Toy Table 6" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Toy Table 6</h2>
+    <p class="lede">Similarity and loss.</p>
+  </header>
+  <p>The toy repeats Appendix B’s ablation: dot product, negated squared L2 distance and cosine, each with Eq. (2)’s NLL; and the triplet loss with margin 1 for dot product and L2.</p>
+  <div class="widget" data-widget="toySimLoss"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Dot product and L2 are close (93.0% and 93.7% top-1), as in Table 6. Cosine fails almost completely (8.2%); the paper also found it worse than both <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.2</a>, though by much less. In the toy the reason is the score range: a cosine lies between −1 and 1, so with 64 passages the softmax of Eq. (2) can give the positive at most e²/(e² + 64 − 1), about 10% of the weight. The loss can never fall below about 2.25; in the toy it stalled near 3.3, where dot product falls below 0.2. A temperature (dividing scores by a small number) is the usual fix. The triplet loss works but varies wildly between seeds (dot product: 37.0% ± 30.3): it only pushes the positive one margin above one negative, which a small model can satisfy without ranking the whole corpus well. In the paper NLL and triplet were close.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The similarity functions are <code>tp.sim</code> and the triplet loss <code>tp.tripletRows</code> in <a href="dpr.js">dpr.js</a>; both are checked against finite differences.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How is L2 distance used as a similarity in Eq. (2)?", "o": ["Negated, so that closer passages get higher scores", "As is", "Squared and inverted"], "a": 0, "e": "“We negate L2 similarity scores before applying softmax” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper App. B<\/a>; the toy uses −‖q − p‖².", "h": "The softmax favours larger scores."},
+    {"q": "What margin does the triplet loss use, in the paper and the toy?", "o": ["0.1", "1", "10"], "a": 1, "e": "“The margin value of the triplet loss is set to 1” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper App. B<\/a>.", "h": "Appendix B."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-extras" data-title="Three more toy experiments" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Three more toy experiments</h2>
+    <p class="lede">Pre-training, distant positives, self-mined negatives.</p>
+  </header>
+  <p>Three questions the paper raises, tried on the toy. Does pre-training matter? (Train from random weights.) Do distantly supervised positives hurt? (Use the highest-ranked BM25 passage containing the answer, as for TriviaQA, WQ and TREC, instead of the true passage.) And do harder negatives help? (After training, mine each question’s top passages without the answer with the model itself and train on, as ANCE later did.)</p>
+  <div class="widget" data-widget="toyExtras"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p><b>From random weights:</b> 89.2% top-1 against 93.0% from the pre-trained toy BERT, and 53.1% against 67.5% on copied questions. Pre-training helps, more on the question style the model was not trained on; on a world this small the gap is modest. <b>Distant positives:</b> 91.4% against 93.0%, a small drop within the seed spread, as the paper found about a point (Table 5). <b>Self-mined negatives:</b> 96.9% ± 0.8, the best toy result and the steadiest across seeds; the later ANCE paper made the same idea work at full scale.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does the toy find distantly supervised positives?", "o": ["The highest-ranked BM25 passage that contains the answer", "A random passage of the right article", "The passage the model ranks highest"], "a": 0, "e": "The paper’s procedure for datasets without gold passages <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §4.2<\/a>.", "h": "<a href=\"#ch-positives\">Chapter 23<\/a>."},
+    {"q": "What does “self-mined” mean in the third experiment?", "o": ["Negatives chosen by BM25", "Negatives taken from the trained model’s own top results, excluding answer passages", "Random negatives"], "a": 1, "e": "The idea of ANCE (Xiong et al., 2020): the retriever being trained finds its own hardest mistakes.", "h": "Which model ranks the candidates?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-space" data-title="The passage space" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">The passage space</h2>
+    <p class="lede">What training does to the vectors.</p>
+  </header>
+  <p>Every passage is a 32-number vector. Projected onto the two directions of greatest spread, the passages of the pre-trained toy BERT and of the trained toy DPR look very different.</p>
+  <div class="widget" data-widget="embedMap"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The note under the plot measures the full 32-dimensional space. In the pre-trained toy BERT a passage’s nearest neighbour is almost always another passage of the same kind (person or town) but almost never about the same entity: the vectors record what sort of sentence a passage is, not whom it is about. After DPR training, the nearest neighbour is about the same person or town far more often (switch the encoder to compare). The training never asked for this; it follows from Eq. (2), which rewards a question about one person for finding that person’s passage, so a person’s passages end up near the questions about that person, and near each other.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the embedding map show?", "o": ["Passage vectors projected onto their two main directions (PCA)", "The full 32-dimensional space", "Question vectors only"], "a": 0, "e": "Two of 32 dimensions; distances in the plot are only approximate.", "h": "A projection."},
+    {"q": "Which dimension count does the actual search use?", "o": ["2", "All 32", "768"], "a": 1, "e": "The search compares full vectors; the plot is for reading only. The paper’s vectors have 768.", "h": "The toy’s hidden size."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-errors" data-title="Where the toy fails" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Where the toy fails</h2>
+    <p class="lede">Wrong entity or wrong passage?</p>
+  </header>
+  <p>A top-1 miss has two kinds: the passage is about the right person or town but states another fact, or it is about someone else. The two retrievers fail in different ways.</p>
+  <div class="widget" data-widget="toyErrors"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>BM25 puts a passage about the right entity first for 97.8% of reworded questions, but the right passage for only 39.0%: almost all its misses are the right person’s other passages. The toy DPR finds the right passage 93.0% of the time and the right entity 94.0% of the time, so most of its few misses are about another entity. In the stored model’s examples the wrong entity often has a name that shares word pieces with the asked one (kelham → kelton, portford → kelford): the name is split into pieces, and the vector keeps them only approximately. That is the pattern of the paper’s “Thoros of Myr” example <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper App. C</a>: a dense retriever reads meaning well but can lose a rare name that BM25 matches exactly.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What fraction of BM25’s top-1 passages are about the right entity on reworded test questions?", "o": ["97.8%", "94.0%"], "a": 0, "e": "BM25 finds the entity by its rare name; toy DPR: 94.0%.", "h": "The rare word decides."},
+    {"q": "Which paper example does the toy DPR’s typical failure resemble?", "o": ["The Irish Sea question", "The “Thoros of Myr” question"], "a": 1, "e": "A rare name that the dense vector does not capture well <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper App. C<\/a>.", "h": "Table 7, second example."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-search" data-title="Search it yourself" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · A toy DPR you can run</div>
+    <h2 class="title">Search it yourself</h2>
+    <p class="lede">Your own questions.</p>
+  </header>
+  <p>Type a question in Tiny Wiki’s words and compare the three retrievers. Try a person’s job with different wordings, a town’s river, or just a name.</p>
+  <div class="widget" data-widget="searchPlay"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Things to try: ask the same fact in a wording the templates never used; ask with only a name; ask about a pet or a liked thing, which no training question asked about. Words outside the vocabulary become [UNK], which neither retriever can use.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What happens to a word outside the toy vocabulary?", "o": ["It becomes [UNK] and carries no information", "It is spelled out letter by letter", "It is ignored by BM25 but used by DPR"], "a": 0, "e": "The toy tokenizer maps unknown words to [UNK]; real BERT would split them into known word pieces.", "h": "Look at the token line."},
+    {"q": "No training question asked about pets. What does that test?", "o": ["Nothing", "Whether the retriever generalises to a relation it was not trained on"], "a": 1, "e": "A new relation is a small out-of-domain test, like <a href=\"#ch-p-cross\">Chapter 50<\/a> on a tiny scale.", "h": "Unseen during training."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-data" data-title="The five datasets" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">The five datasets</h2>
+    <p class="lede">Table 1: questions with answers, from five sources.</p>
+  </header>
+  <p>The paper evaluates on five open-domain QA datasets, all answered from the same 21-million-passage Wikipedia. <b>Natural Questions</b> (NQ): real Google search queries, with answers marked in Wikipedia by annotators. <b>TriviaQA</b>: trivia questions with answers originally scraped from the web. <b>WebQuestions</b> (WQ): questions selected with the Google Suggest API, whose answers are entities in Freebase. <b>CuratedTREC</b>: questions from the TREC QA tracks and various web sources. <b>SQuAD v1.1</b>: questions written by annotators while reading a Wikipedia paragraph.</p>
+  <div class="widget" data-widget="t1Data"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>NQ and SQuAD come with the passage behind each question, the other three only with answers; how positives are found for each (<a href="#ch-positives">Chapter 23</a>) explains the gap between “Train” and “Train used”. WebQuestions and TREC are small (a few thousand training questions), which is why training on all datasets together (Multi) helps them most.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>NQ questions “were mined from real Google search queries and the answers were spans in Wikipedia articles identified by annotators” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §4.2</a>. Table 1 lists, for each dataset, the original training size, the number of questions actually used to train the retriever, and the dev and test sizes <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper Table 1</a>. The paper keeps SQuAD in its experiments “for providing a fair comparison to previous work”, while noting it “is not ideal because many questions lack context in absence of the provided paragraph” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §4.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many Natural Questions training questions were used to train the retriever?", "o": ["79,168", "58,880", "8,757", "3,610"], "a": 1, "e": "Of 79,168 original training questions, 58,880 had a positive passage matched in the 100-word corpus <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 1<\/a>.", "h": "The “Train used” column."},
+    {"q": "Which dataset’s questions were written by annotators looking at the passage?", "o": ["SQuAD", "Natural Questions", "TriviaQA"], "a": 0, "e": "SQuAD annotators “were presented with a Wikipedia paragraph, and asked to write questions that could be answered from the given text” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §4.2<\/a>.", "h": "The reading-comprehension benchmark."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t2" data-title="Retrieval accuracy" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Retrieval accuracy</h2>
+    <p class="lede">Table 2: DPR against BM25 on five test sets.</p>
+  </header>
+  <p>Table 2 is the paper’s central result. For each dataset it gives top-20 and top-100 accuracy for BM25, for DPR, and for the BM25 + DPR hybrid, with DPR trained either on that dataset alone (Single) or on all datasets but SQuAD (Multi).</p>
+  <div class="widget" data-widget="t2Main"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Three patterns. DPR beats BM25 everywhere except SQuAD, by the most at top-20: more of the right passages are near the very top. Multi-dataset training helps the small datasets (TREC: 79.8 → 89.1 top-20) and changes the large ones little. The hybrid helps where BM25 is strong (TREC, SQuAD) and costs a little where DPR alone is far ahead (NQ).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“With the exception of SQuAD, DPR performs consistently better than BM25 on all datasets. The gap is especially large when k is small (e.g., 78.4% vs. 59.1% for top-20 accuracy on Natural Questions)” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.1</a>. “When training with multiple datasets, TREC, the smallest dataset of the five, benefits greatly from more training examples. In contrast, Natural Questions and WebQuestions improve modestly and TriviaQA degrades slightly” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is top-20 accuracy on Natural Questions for BM25 and for (Single) DPR?", "o": ["59.1% and 78.4%", "42.9% and 65.2%", "73.7% and 85.4%"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 2<\/a>. (42.9 and 65.2 are top-5, from §1; 73.7 and 85.4 are top-100.)", "h": "Top-20, NQ column."},
+    {"q": "Which dataset benefits most from Multi training?", "o": ["Natural Questions", "CuratedTREC", "SQuAD"], "a": 1, "e": "TREC top-20 goes from 79.8 (Single) to 89.1 (Multi): with only 1,125 training questions it gains most from extra data <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 2<\/a>.", "h": "The smallest dataset."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-squad" data-title="The SQuAD exception" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">The SQuAD exception</h2>
+    <p class="lede">When the questions copy the passage.</p>
+  </header>
+  <p>SQuAD is the one dataset where BM25 beats DPR: 68.8 against 63.2 top-20, and 51.6 for the Multi model that never trained on SQuAD. The toy reproduces this with its “copied” questions (<a href="#ch-t-copy">Chapter 36</a>).</p>
+  <div class="widget" data-widget="squadGap"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The two reasons the paper gives pull in the same direction. Questions written while looking at a passage borrow its words, so word overlap is a strong signal, and BM25 measures exactly that. And with only 500+ source articles, SQuAD’s training questions cover a narrow slice of Wikipedia, so a dense retriever trained on them learns a skewed space.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We conjecture that the lower performance on SQuAD is due to two reasons. First, the annotators wrote questions after seeing the passage. As a result, there is a high lexical overlap between passages and questions, which gives BM25 a clear advantage. Second, the data was collected from only 500+ Wikipedia articles and thus the distribution of training examples is extremely biased” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.1</a>. This is also why SQuAD is left out of the Multi training set (footnote 8) <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Top-20 on SQuAD: BM25, Single DPR, and hybrid?", "o": ["68.8, 63.2, 71.5", "63.2, 68.8, 71.5", "59.1, 78.4, 76.6"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 2<\/a>: BM25 wins, the hybrid wins more.", "h": "SQuAD column, top-20."},
+    {"q": "Why does high lexical overlap favour BM25?", "o": ["BM25 is trained on SQuAD", "BM25 scores exactly the words a question shares with a passage", "Dense vectors cannot represent long passages"], "a": 1, "e": "When the question copies the passage’s words, counting shared words is a strong signal <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.1<\/a>.", "h": "What does BM25 measure?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-fig1" data-title="How much training data?" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">How much training data?</h2>
+    <p class="lede">Figure 1: 1,000 questions already beat BM25.</p>
+  </header>
+  <p>Figure 1 asks how many question-passage pairs DPR needs. It trains DPR on 1k, 10k, 20k, 40k and all 59k Natural Questions training questions and plots top-k accuracy on the NQ development set for k from 1 to 100, next to BM25. The paper reports the curves only as a plot, so this book does not reprint numbers read off it; the toy version in <a href="#ch-t-sample">Chapter 37</a> gives the same experiment with exact toy numbers.</p>
+  <div class="widget" data-widget="fig1Sizes"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This was the paper’s answer to the belief that dense retrieval needs huge amounts of labelled data: starting from pre-trained BERT, a thousand pairs are enough to beat a well-tuned BM25. The pre-training already supplies most of what the encoders need to know about language; fine-tuning only has to arrange it for retrieval.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“As is shown, a dense passage retriever trained using only 1,000 examples already outperforms BM25. This suggests that with a general pretrained language model, it is possible to train a high-quality dense retriever with a small number of question–passage pairs. Adding more training examples (from 1k to 59k) further improves the retrieval accuracy consistently” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "According to Figure 1, how many NQ training questions does DPR need to beat BM25?", "o": ["About 1,000", "About 40,000", "All 59,000"], "a": 0, "e": "“Trained using only 1,000 examples already outperforms BM25” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Fig 1<\/a>.", "h": "The smallest size in the figure."},
+    {"q": "What does the paper credit for this sample efficiency?", "o": ["The hybrid with BM25", "Starting from a general pre-trained language model (BERT)", "The HNSW index"], "a": 1, "e": "“With a general pretrained language model, it is possible to train a high-quality dense retriever with a small number of question–passage pairs” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.2<\/a>.", "h": "Where do the encoders start?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t3" data-title="Training schemes" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Training schemes</h2>
+    <p class="lede">Table 3: which negatives, from where.</p>
+  </header>
+  <p>Table 3 is the ablation that makes the paper: nine ways to choose negatives, all trained on Natural Questions and measured on its dev set. Read it in three blocks. Top: no in-batch training, each question with 7 negatives of one kind. Middle: in-batch gold negatives, with batches of 8, 32 and 128. Bottom: in-batch plus one or two BM25 negatives per question.</p>
+  <div class="widget" data-widget="t3Schemes"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Three lessons. The <em>kind</em> of negative matters little without in-batch training (top block, at k ≥ 20). Taking the same 7 gold negatives from the batch instead of the whole training set helps a lot (69.1 vs 63.1 top-20), and more in-batch negatives help further. One BM25 negative per question on top gives the biggest single jump (top-5 52.1 → 65.0 at batch 32), and a second one does not help.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We find that the choice of negatives — random, BM25 or gold passages (positive passages from other questions) — does not impact the top-k accuracy much in this setting when k ≥ 20” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.2</a>. “Effectively, in-batch negative training is an easy and memory-efficient way to reuse the negative examples already in the batch rather than creating new ones. It produces more pairs and thus increases the number of training examples … As a result, accuracy consistently improves as the batch size grows” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Table 3, what does adding one BM25 negative per question do at batch 32 (31 in-batch negatives), top-5?", "o": ["52.1 → 65.0", "65.0 → 64.5", "47.0 → 50.0"], "a": 0, "e": "Row “Gold, 31, IB” vs “G.+BM25(1), 31+32” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 3<\/a>.", "h": "Middle block to bottom block."},
+    {"q": "Why is “Gold, 7, IB” better than “Gold, 7” (no IB) even though both use 7 gold negatives?", "o": ["IB uses larger passages", "The in-batch version reuses the batch’s own positives, so it trains on more pairs per computation; the paper finds it works much better", "IB uses BM25 negatives as well"], "a": 1, "e": "The key difference “is whether the gold negative passages come from the same batch or from the whole training set” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.2<\/a>.", "h": "Where do the negatives come from?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-ablate" data-title="Positives, similarity and loss" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Positives, similarity and loss</h2>
+    <p class="lede">Tables 5 and 6: small differences.</p>
+  </header>
+  <p>Two smaller ablations in the appendix, both on the NQ dev set. Table 5 trains once on gold-context positives and once on distantly supervised ones. Table 6 replaces the dot product with the (negated) Euclidean distance and Eq. (2)’s NLL with a triplet loss of margin 1.</p>
+  <div class="widget" data-widget="t56Ablate"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Both tables say the same thing: the simple choices are fine. Distant positives cost about a point. Dot product and L2 are close, and NLL and triplet are close; nothing beats DP + NLL by a meaningful margin. That supports the paper’s conclusion that “more complex model frameworks or similarity functions do not necessarily provide additional values” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §8</a>. The main text adds that cosine is worse than both <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.2</a>; Table 6 does not include it.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We negate L2 similarity scores before applying softmax and change signs of question-to-positive and question-to-negative similarities when applying the triplet loss on dot product scores. The margin value of the triplet loss is set to 1” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper App. B</a>. Tables 5 and 6 use “a better hyper-parameter setting … documented in our code release”, hence slightly higher than Table 3 <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper App. B</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Top-20 with DP + NLL vs L2 + NLL in Table 6?", "o": ["78.1 vs 76.1", "85.0 vs 83.1", "44.9 vs 43.5"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 6<\/a>. (85.0/83.1 are top-100; 44.9/43.5 top-1.)", "h": "Top-20 column."},
+    {"q": "Which similarity does the main text say is worse than both dot product and L2?", "o": ["Triplet", "Cosine", "BM25"], "a": 1, "e": "“L2 performs comparable to dot product, and both of them are superior to cosine” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.2<\/a>.", "h": "The normalised one."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-cross" data-title="Does DPR transfer?" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Does DPR transfer?</h2>
+    <p class="lede">Trained on NQ, tested elsewhere.</p>
+  </header>
+  <p>A retriever trained on one dataset will often be used on questions from somewhere else. The paper tests this directly: DPR trained only on Natural Questions, evaluated without further training on WebQuestions and CuratedTREC.</p>
+  <div class="widget" data-widget="crossData"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Losing 3 to 5 points is the price of a mismatch in question style; the remaining gain over BM25 (15 points on both) shows that much of what DPR learns is not specific to NQ. Later benchmarks found transfer to very different kinds of text much harder, a limit discussed in <a href="#ch-limits">Chapter 55</a>.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We find that DPR generalizes well, with 3-5 points loss from the best performing fine-tuned model in top-20 retrieval accuracy (69.9/86.3 vs. 75.0/89.1 for WebQuestions and TREC, respectively), while still greatly outperforming the BM25 baseline (55.0/70.9)” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Top-20 on WebQuestions for DPR trained only on NQ?", "o": ["69.9", "75.0", "55.0"], "a": 0, "e": "69.9, against 75.0 for the best fine-tuned model and 55.0 for BM25 <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.2<\/a>.", "h": "Between BM25 and the fine-tuned model."},
+    {"q": "What does “cross-dataset generalisation” test here?", "o": ["Training on two datasets at once", "Applying a model trained on one dataset to another without further training", "Testing on the training questions"], "a": 1, "e": "NQ-trained DPR tested directly on WQ and TREC <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.2<\/a>.", "h": "Train here, test there."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-qual" data-title="What each retriever gets right" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">What each retriever gets right</h2>
+    <p class="lede">Table 7: keywords against meaning.</p>
+  </header>
+  <p>Appendix C shows two questions where the retrievers disagree. In the first, BM25 returns a passage about British Cycling because it repeats “England” and “Ireland”; DPR returns the Irish Sea passage with no question word except Ireland. In the second, the question hinges on the rare name “Thoros of Myr”: BM25 finds the passage that names him, DPR returns a passage about a different actor.</p>
+  <div class="widget" data-widget="qualTerms"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This is the trade-off in one table. BM25 is “sensitive to highly selective keywords and phrases” but blind to paraphrase; DPR captures “lexical variations or semantic relationships” but “might lack sufficient capacity to represent salient phrases which appear rarely” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper App. C</a>. The hybrid of <a href="#ch-hybrid">Chapter 26</a> is the paper’s way to get both, and the toy shows the same pattern with Tiny Wiki’s made-up names (<a href="#ch-t-errors">Chapter 42</a>).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Term-matching methods like BM25 are sensitive to highly selective keywords and phrases, while DPR captures lexical variations or semantic relationships better” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the “Thoros of Myr” example, which retriever finds the right passage?", "o": ["BM25", "DPR", "Both"], "a": 0, "e": "“The salient phrase ‘Thoros of Myr’ is critical, and DPR is unable to capture it” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper App. C<\/a>.", "h": "A rare exact name."},
+    {"q": "Why did BM25’s top passage for the Irish Sea question fail?", "o": ["It contained no question words", "It repeated the keywords England and Ireland but was about cycling", "It was too long"], "a": 1, "e": "High keyword overlap, wrong topic <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper App. C<\/a>.", "h": "What did it share with the question?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-speed" data-title="Speed" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Speed</h2>
+    <p class="lede">§5.4: fast to search, slow to index.</p>
+  </header>
+  <p>The paper profiles both retrievers on one server. Searching, DPR is far faster per question; indexing, it is far slower, because every passage must go through BERT and then into the HNSW graph.</p>
+  <div class="widget" data-widget="speedCalc"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The asymmetry decides how DPR is used. A fixed corpus that is searched often (Wikipedia, a company’s documents) pays the indexing cost once. A corpus that changes all the time is harder: every new or edited passage needs a fresh encoder pass, and the HNSW index of the code must be rebuilt because φ, the largest norm, must be known in advance.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“DPR can be made incredibly efficient, processing 995.0 questions per second, returning top 100 passages per question. In contrast, BM25/Lucene (implemented in Java, using file index) processes 23.7 questions per second per CPU thread” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.4</a>. “Computing dense embeddings on 21-million passages is resource intensive, but can be easily parallelized, taking roughly 8.8 hours on 8 GPUs. However, building the FAISS index on 21-million vectors on a single server takes 8.5 hours. In comparison, building an inverted index using Lucene is much cheaper and takes only about 30 minutes in total” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §5.4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many questions per second does DPR process with FAISS, returning the top 100?", "o": ["995.0", "23.7", "8.8"], "a": 0, "e": "<a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.4<\/a>; 23.7 is BM25 per CPU thread, 8.8 the hours to embed the corpus.", "h": "Almost a thousand."},
+    {"q": "Which step is much more expensive for DPR than for BM25?", "o": ["Searching one question", "Building the index", "Tokenising the question"], "a": 1, "e": "About 8.8 h of 8-GPU embedding plus 8.5 h of FAISS indexing, against about 30 minutes for Lucene <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §5.4<\/a>.", "h": "The one-off cost."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t4" data-title="End-to-end question answering" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">End-to-end question answering</h2>
+    <p class="lede">Table 4: better retrieval, better answers.</p>
+  </header>
+  <p>The final test plugs each retriever into the same kind of reader and measures <b>exact match</b> (EM): the share of questions whose predicted answer equals a reference answer after light normalisation (lower case, no articles or punctuation). Table 4 compares the results with earlier systems, including ORQA and REALM, which use extra pre-training.</p>
+  <div class="widget" data-widget="t4EM"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Better retrieval mostly means better answers: DPR-based systems beat BM25-based ones everywhere except SQuAD, matching Table 2. DPR also beats ORQA and REALM on NQ and TriviaQA without their extra pre-training or joint training. On the small datasets, the Multi retriever plus a reader fine-tuned from NQ gives the best results (TREC 49.4 → 50.6 with the hybrid).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Overall, our DPR-based models outperform the previous state-of-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.2</a>. ORQA and REALM “include additional pretraining tasks and employ an expensive end-to-end training regime”; DPR outperforms them on NQ and TriviaQA “simply by focusing on learning a strong passage retrieval model using pairs of questions and answers” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.2</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>Exact match uses <code>_normalize_answer</code> (lower case, remove punctuation and the articles a, an, the, fix white space) <a class="cite" href="https://github.com/facebookresearch/DPR/blob/3d99998ac80862e5d0dd1fbab90744fd310ffd27/dpr/data/qa_validation.py#L140-L159">qa_validation.py L140–159</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Exact match on NQ: BM25 + reader vs DPR + reader (Single)?", "o": ["32.6 vs 41.5", "26.5 vs 33.3", "39.0 vs 41.5"], "a": 0, "e": "Table 4, Single block <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 4<\/a>. (26.5 is the earlier BM25+BERT; 33.3 ORQA; 39.0 the hybrid.)", "h": "Single · BM25 and Single · DPR."},
+    {"q": "On how many of the five datasets does the paper set a new state of the art?", "o": ["All five", "Four", "One"], "a": 1, "e": "“Four out of the five datasets”; SQuAD’s best remains PathRetriever’s 56.5 <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §6.2<\/a>.", "h": "One dataset resists."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-e2e" data-title="The fine print of §6.2" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">The fine print of §6.2</h2>
+    <p class="lede">Joint training, k and latency.</p>
+  </header>
+  <p>Three further results. First, training the retriever and reader jointly (with the passage encoder fixed, as ORQA does) gives 39.8 EM on NQ, below the pipeline’s 41.5. Second, the reader reads up to 100 passages; k = 50 is best on NQ, and k = 10 loses only 0.7 points. Third, reading 100 passages costs little extra latency because they fit in one GPU batch.</p>
+  <div class="widget" data-widget="e2eNotes"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The joint-training result argues for simplicity: two separately trained models, each with a clear objective, did better than one model trained end to end. Appendix D gives the details: the passage encoder is frozen so that the FAISS index need not be rebuilt during training, and each question’s retriever loss uses the top 100 passages of every question in a batch of 16, 1,600 passages in all.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.2</a>. “We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA’s 5-passage setup” <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §6.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What EM does joint retriever-reader training reach on NQ?", "o": ["39.8", "41.5", "33.3"], "a": 0, "e": "Below the separately trained pipeline’s 41.5 <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §6.2<\/a>.", "h": "A little below the pipeline."},
+    {"q": "In App. D’s joint training, why is the passage encoder fixed?", "o": ["It was already perfect", "So the FAISS index does not have to be rebuilt as the model changes", "To save memory on the question encoder"], "a": 1, "e": "A fixed passage encoder keeps every stored vector valid, “without reindexing the passages during model updates” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper App. D<\/a>.", "h": "What would change if passages were re-encoded?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="Limits" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">Limits</h2>
+    <p class="lede">What DPR does not solve.</p>
+  </header>
+  <p><b>Rare names and exact strings.</b> A 768-number vector has to summarise a whole passage, and a name seen a handful of times in training may not get its own direction in that space. Appendix C’s “Thoros of Myr” example is the paper’s own admission; the toy’s made-up names show the same weakness. This is the main reason the BM25 + DPR hybrid exists.</p>
+  <p><b>Training data and transfer.</b> DPR is trained on question-passage pairs from the domain it will serve. Within Wikipedia question answering it transfers reasonably (§5.2). Later benchmarks such as BEIR (Thakur et al., 2021) found that, on very different kinds of text, a DPR trained on Natural Questions can fall behind BM25.</p>
+  <p><b>Cost of change.</b> Every passage must pass through BERT before it can be found, and the code’s HNSW index must be built in one go. A corpus that changes every minute is much easier to keep current with an inverted index.</p>
+  <p><b>One vector per passage.</b> Everything a passage says is squeezed into one vector, and the score is a single dot product. A cross-encoder reads question and passage together and is more accurate, but cannot search a large corpus. ColBERT (lesson 24) keeps one vector per token and compares them after encoding, a middle road.</p>
+  <p><b>Answer-string supervision.</b> Positives found by matching the answer string can be wrong, and top-k accuracy uses the same loose test, so both training and evaluation reward passages that merely mention the answer.</p>
+  <div class="widget" data-widget="limitsToy"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which limitation does the BM25 + DPR hybrid address most directly?", "o": ["Dense vectors can miss rare exact names that BM25 matches easily", "Indexing time", "The loose answer-matching test"], "a": 0, "e": "Combining the two scores lets BM25’s exact matches rescue cases like “Thoros of Myr” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper App. C<\/a>.", "h": "Table 7’s second example."},
+    {"q": "Why is a fast-changing corpus harder for DPR than for BM25?", "o": ["Dense vectors cannot be stored on disk", "Every new passage needs an encoder pass, and the code’s HNSW index is built in one go", "BM25 does not need an index"], "a": 1, "e": "Lucene adds documents to an inverted index cheaply; DPR needs BERT passes and, with HNSW in the code, a rebuild because φ must be known in advance.", "h": "What does adding one passage cost each system?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-after" data-title="What came after" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">What came after</h2>
+    <p class="lede">Dense retrieval became the default.</p>
+  </header>
+  <p>DPR arrived at the right moment and became the standard first stage of retrieval-augmented systems. The paper itself lists the first follow-ups <a class="cite" href="https://arxiv.org/abs/2004.04906">Paper §7</a>: ANCE (Xiong et al., 2020) re-mines hard negatives with the retriever being trained, instead of BM25, and improves on DPR; RAG (Lewis et al., 2020; lesson 22) and Fusion-in-Decoder (Izacard and Grave, 2020) put a generator on top of DPR’s passages instead of an extractive reader.</p>
+  <p>Later lessons of this collection follow the line. <a href="../rag/">RAG (lesson 22)</a> trains DPR’s question encoder together with a generator. <a href="../hyde/">HyDE (lesson 23)</a> searches with the vector of a generated fake answer instead of the question. <a href="../colbert/">ColBERT (lesson 24)</a> keeps token-level vectors. Sentence-embedding libraries and vector databases made “encode once, search by inner product” an everyday tool, and the in-batch negative loss of Eq. (2) became the default way to train them.</p>
+  <div class="widget" data-widget="afterTimeline"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does ANCE change relative to DPR’s training?", "o": ["It finds hard negatives with the dense retriever being trained instead of BM25", "It uses a cross-encoder for retrieval", "It removes negatives altogether"], "a": 0, "e": "The paper’s §7 notes Xiong et al. (2020a) “use the retrieval model trained in the previous iteration to discover new negatives”.", "h": "Where do its negatives come from?"},
+    {"q": "What does RAG put on top of DPR’s retrieved passages?", "o": ["An inverted index", "A generator that writes the answer", "A second DPR"], "a": 1, "e": "RAG (lesson 22) conditions a sequence-to-sequence generator on the retrieved passages <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §7<\/a>.", "h": "Retrieval-augmented generation."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-onepage" data-title="The paper on one page" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">The paper on one page</h2>
+    <p class="lede">Everything in one screen.</p>
+  </header>
+  <p><b>Problem.</b> Open-domain QA needs a retriever that finds, among 21 million Wikipedia passages, the few that answer a question. Word-counting retrievers (TF-IDF, BM25) fail on paraphrases; earlier dense retrievers needed expensive extra pre-training (ORQA’s ICT).</p>
+  <p><b>Model.</b> Two independent BERT-base encoders; each text’s vector is the [CLS] output, d = 768; sim(q, p) = E_Q(q)ᵀE_P(p) (Eq. 1). Passages are encoded once and indexed with FAISS.</p>
+  <p><b>Training.</b> Negative log-likelihood of the positive among negatives (Eq. 2). Negatives: the other questions’ positives in the batch (in-batch) plus one BM25 negative per question, shared across the batch. Batch 128, Adam, lr 10⁻⁵, up to 40 epochs, linear warm-up schedule, dropout 0.1.</p>
+  <p><b>Results.</b> Top-20 retrieval 78.4 vs 59.1 (BM25) on NQ; 9 to 19 points better on four of five datasets; SQuAD is the exception. 1,000 training questions already beat BM25. In-batch negatives and one BM25 negative are the decisive ingredients (Table 3); similarity and loss choices matter little (Table 6). End to end 41.5 EM on NQ, new state of the art on four of five datasets, beating ORQA and REALM without extra pre-training.</p>
+  <p><b>Costs.</b> 995 questions per second at search time; about 8.8 h on 8 GPUs to embed the corpus and 8.5 h to build the index.</p>
+  <div class="widget" data-widget="onePageQuiz"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which two ingredients does Table 3 show to be decisive?", "o": ["In-batch negatives and one BM25 hard negative per question", "Cosine similarity and the triplet loss", "Natural paragraphs and overlapping passages"], "a": 0, "e": "Moving gold negatives into the batch and adding one BM25 negative give the big jumps <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper Table 3<\/a>.", "h": "The middle and bottom blocks."},
+    {"q": "What does DPR use instead of ORQA’s ICT pre-training?", "o": ["A larger BERT", "Nothing extra: standard BERT fine-tuned on question-passage pairs", "BM25 pre-training"], "a": 1, "e": "The paper’s question was whether a better dense retriever can be trained “using only pairs of questions and passages (or answers), without additional pretraining” <a class=\"cite\" href=\"https://arxiv.org/abs/2004.04906\">Paper §1<\/a>.", "h": "The paper’s central question."}
+  ]</script></div>
+</section>
+
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The paper’s formulas and settings, and the toy’s, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ Sparse retrieval</div>
+    <p><b>IDF</b> (Lucene) \(\mathrm{idf}(t) = \ln\!\big(1 + \frac{N - n_t + 0.5}{n_t + 0.5}\big)\). <b>BM25</b> \(\sum_{t \in q} \mathrm{idf}(t)\,\frac{f_{t,p}\,(k_1 + 1)}{f_{t,p} + k_1\,(1 - b + b\,|p|/\overline{|p|})}\), with \(k_1 = 0.9\), \(b = 0.4\) in the paper. <b>Top-k accuracy</b>: the share of questions with an answer-containing passage among the top k.</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ The dense retriever</div>
+    <p><b>Eq. (1)</b> \(\mathrm{sim}(q, p) = E_Q(q)^\top E_P(p)\), each \(E\) the [CLS] output of its own BERT-base, \(d = 768\). <b>Eq. (2)</b> \(L = -\log \frac{e^{\mathrm{sim}(q_i, p_i^+)}}{e^{\mathrm{sim}(q_i, p_i^+)} + \sum_{j=1}^{n} e^{\mathrm{sim}(q_i, p_{i,j}^-)}}\). <b>In-batch</b>: \(S = QP^\top\) (B × B, or B × 2B with one BM25 negative each), loss = mean over rows of the cross-entropy with the positive’s column. <b>Hybrid</b>: \(\mathrm{BM25}(q, p) + \lambda\,\mathrm{sim}(q, p)\), \(\lambda = 1.1\), over the union of the two top-2,000 lists. <b>HNSW trick</b> (code): \(\phi = \max_i \lVert p_i\rVert^2\), stored vector \((p, \sqrt{\phi - \lVert p\rVert^2})\), query \((q, 0)\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ The reader</div>
+    <p>\(P_{\mathrm{start}}(s) = \mathrm{softmax}(P_i w_{\mathrm{start}})_s\), \(P_{\mathrm{end}}(t) = \mathrm{softmax}(P_i w_{\mathrm{end}})_t\), \(P_{\mathrm{selected}}(i) = \mathrm{softmax}(\hat P^\top w_{\mathrm{selected}})_i\) over the [CLS] rows of the k passages; span score = \(P_{\mathrm{start}} \times P_{\mathrm{end}}\); answer = best span in the best-selected passage.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 The paper’s settings</div>
+    <p>English Wikipedia, 20 December 2018 dump, 21,015,324 passages of 100 words, title + [SEP] + text. Batch 128, one BM25 negative per question, Adam, lr 10⁻⁵, linear schedule with warm-up, dropout 0.1, up to 40 epochs (NQ, TriviaQA, SQuAD) or 100 (TREC, WQ). FAISS: flat inner-product index, or HNSW with 512 neighbours, construction depth 200, search depth 128. Reader: m̃ = 24 passages per question in training, batch 16 (large datasets) or 4 (small), 8 × 32 GB GPUs. Code’s NQ command: 8 GPUs × batch 16, lr 2·10⁻⁵, 1,237 warm-up steps, 40 epochs, sequence length 256, gradient clip 2.0.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 Headline numbers</div>
+    <p>NQ top-20 / top-100: BM25 59.1 / 73.7, DPR 78.4 / 85.4, hybrid 76.6 / 83.8. Top-5 on NQ: 65.2 vs 42.9. SQuAD top-20: BM25 68.8, DPR 63.2. Table 3 (NQ dev, top-5): Gold 7 no IB 42.6 → Gold 7 IB 51.1 → Gold 127 IB 55.8 → G.+BM25(1) 31+32 65.0. Speed: 995.0 questions/s (FAISS) vs 23.7 per CPU thread (Lucene); 8.8 h on 8 GPUs to embed, 8.5 h to build the HNSW index, 30 min for Lucene. End to end, exact match on NQ: 41.5 (DPR), 32.6 (BM25), 33.3 (ORQA), 39.2 and 40.4 (REALM pre-trained on Wikipedia and on news), joint training 39.8.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ The toy’s settings</div>
+    <p>Tiny Wiki: 100 people and 36 towns, 136 articles, 560 passages of two sentences, 154 word pieces. Questions: 774 training, 114 dev, 228 reworded and 76 copied test questions, about people and towns not seen in training questions. Encoders: two copies of a toy BERT (2 layers, hidden size 32, 4 heads) pre-trained on the articles for 30,000 steps. DPR training: batch 32, in-batch negatives plus one BM25 negative per question, Adam (ε 10⁻⁸, no weight decay), peak lr 5·10⁻³ with 10% warm-up and linear decay, gradient clip 2.0, dropout 0.1, 80 epochs. Seeds 1–3 for every configuration; numbers are means over seeds unless marked. All toy results come from <code>_work/run.js</code>, <code>_work/runall.js</code> and <code>_work/pack.js</code>.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Adam; Batch; Cross-entropy; Dimension; Dot product; Embedding; Epoch; Gradient; Learning rate; Loss; Softmax; Token; Vector; Vocabulary">
+    <dt>BM25</dt><dd>A sparse ranking function that scores a passage by the question words it contains, weighting rare words more and damping repeated words and long passages.</dd>
+    <dt>Bi-encoder (dual encoder)</dt><dd>Two encoders (or one) that turn question and passage into vectors separately; the score is computed between the vectors, so passages can be encoded in advance.</dd>
+    <dt>[CLS], [SEP]</dt><dd>BERT’s special tokens: the first token, whose output vector DPR uses as the text’s embedding, and the separator, which DPR puts between a passage’s title and text.</dd>
+    <dt>Cross-encoder</dt><dd>A model that reads question and passage together and outputs one score; accurate, but every pair needs a full forward pass.</dd>
+    <dt>Dense retrieval</dt><dd>Retrieval by comparing learned, low-dimensional vectors in which every entry is used, instead of word counts.</dd>
+    <dt>Distant supervision</dt><dd>Labelling training data automatically, here by taking the highest-ranked BM25 passage that contains the answer as the positive.</dd>
+    <dt>Exact match (EM)</dt><dd>The share of questions whose predicted answer equals a reference answer after normalisation (lower case, no punctuation or articles).</dd>
+    <dt>FAISS</dt><dd>A library for fast similarity search over large sets of dense vectors, with exact (flat) and approximate (for example HNSW) indexes.</dd>
+    <dt>Gold passage</dt><dd>The passage a dataset’s annotators marked as answering a question; “gold negatives” are other questions’ gold passages.</dd>
+    <dt>Hard negative</dt><dd>A negative passage that looks relevant, such as a high-scoring BM25 passage without the answer.</dd>
+    <dt>HNSW</dt><dd>Hierarchical Navigable Small World graph: an approximate nearest-neighbour index that searches by walking a layered graph of vectors.</dd>
+    <dt>In-batch negatives</dt><dd>Using the other questions’ positive (and hard negative) passages in a training batch as negatives for each question, so one matrix product scores them all.</dd>
+    <dt>Inverse Cloze Task (ICT)</dt><dd>ORQA’s pre-training task: given a sentence, find the passage it was taken from.</dd>
+    <dt>Inverted index</dt><dd>A table from each word to the list of passages that contain it, which lets sparse retrievers skip passages with no shared words.</dd>
+    <dt>Maximum inner product search (MIPS)</dt><dd>Finding the stored vectors with the largest dot product with a query vector.</dd>
+    <dt>Open-domain question answering</dt><dd>Answering factual questions from a large text collection without being given the relevant passage.</dd>
+    <dt>Reader</dt><dd>The second stage of the system: a model that reads the retrieved passages and extracts the answer span.</dd>
+    <dt>Retriever</dt><dd>The first stage: a model that selects a small set of passages likely to contain the answer.</dd>
+    <dt>Sparse vector</dt><dd>A vector with one entry per vocabulary word, almost all zero, such as a TF-IDF or BM25 representation.</dd>
+    <dt>TF-IDF</dt><dd>Term frequency times inverse document frequency: a word weight that is high when the word is frequent in this passage and rare in the collection.</dd>
+    <dt>Top-k accuracy</dt><dd>The share of questions for which at least one of the top k retrieved passages contains the answer.</dd>
+    <dt>Triplet loss</dt><dd>A loss on a question, a positive and a negative that asks the positive’s score to exceed the negative’s by a margin.</dd>
+    <dt>Warm-up</dt><dd>Raising the learning rate from zero over the first steps of training.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-sources" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources and licences</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Vladimir Karpukhin, Barlas Oğuz, Sewon Min, Patrick Lewis, Ledell Wu, Sergey Edunov, Danqi Chen and Wen-tau Yih, “Dense Passage Retrieval for Open-Domain Question Answering”, Proceedings of EMNLP 2020, pages 6769–6781; <a href="https://arxiv.org/abs/2004.04906">arXiv:2004.04906</a>, distributed under arXiv’s non-exclusive licence. Section, table and figure numbers follow the EMNLP version.</li>
+    <li><b>The code:</b> <a href="https://github.com/facebookresearch/DPR/tree/3d99998ac80862e5d0dd1fbab90744fd310ffd27">facebookresearch/DPR</a>, commit 3d99998 (30 June 2020), Creative Commons Attribution-NonCommercial 4.0 (CC-BY-NC 4.0). The book links to files and lines and quotes only short identifiers and one-line expressions; it copies no code. Everything that runs here is re-implemented from the paper.</li>
+    <li><b>In this book:</b> <a href="dpr.js">dpr.js</a> (the bi-encoder, Eq. (2) with in-batch and hard negatives, the triplet variant, the optimiser, search and hybrid; its new autograd operations are checked against finite differences), <a href="wiki.js">wiki.js</a> (Tiny Wiki, its questions, the toy BM25 and the pre-training examples), <a href="lab.js">lab.js</a> (widget helpers), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-weights.js">toy-weights.js</a> and <a href="toy-results.js">toy-results.js</a> (the stored toy models and runs). <a href="bert.js">bert.js</a> is copied unchanged from lesson 9.</li>
+    <li><b>Cited by the paper and named in the book:</b> Lee et al. (2019), ORQA; Guu et al. (2020), REALM; Chen et al. (2017), DrQA; Robertson and Zaragoza (2009), BM25; Devlin et al. (2019), BERT; Johnson et al. (2017), FAISS; Malkov and Yashunin (2018), HNSW; Kwiatkowski et al. (2019), Natural Questions; Joshi et al. (2017), TriviaQA; Berant et al. (2013), WebQuestions; Baudiš and Šedivý (2015), CuratedTREC; Rajpurkar et al. (2016), SQuAD; Shrivastava and Li (2014) and Neyshabur and Srebro (2015), MIPS reductions; Mussmann and Ermon (2016); Ram and Gray (2012); Asai et al. (2020), PathRetriever; Xiong et al. (2020), ANCE; Lewis et al. (2020), RAG; Izacard and Grave (2020), Fusion-in-Decoder. Also named: Khattab and Zaharia (2020), ColBERT; Thakur et al. (2021), BEIR; Gao et al. (2022), HyDE.</li>
+    <li><b>In this collection:</b> <a href="../word2vec/">Word2Vec (1)</a>, <a href="../adam/">Adam (3)</a>, <a href="../transformer/">The Transformer (8)</a>, <a href="../bert/">BERT (9)</a>, <a href="../sentence_bert/">Sentence-BERT (20)</a>; next, <a href="../rag/">RAG (22)</a>, <a href="../hyde/">HyDE (23)</a> and <a href="../colbert/">ColBERT (24)</a>.</li>
+  </ul>
+  <p class="small">Figures: no figure of the paper is reproduced; Figure 1 is described in words and its experiment repeated on the toy, and all tables are redrawn as interactive charts from their printed content. Tiny Wiki, its people, towns and questions, and all toy models and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">Dense Passage Retrieval Interactive Web Book, lesson 21 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Karpukhin et al. (2020), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → this book’s model (lesson 9’s toy BERT), Tiny Wiki, DPR code, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="bert.js"></script>
+<script src="wiki.js"></script>
+<script src="dpr.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="lab.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
