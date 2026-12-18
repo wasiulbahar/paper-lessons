@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyDE · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “Precise Zero-Shot Dense Retrieval without Relevance Labels” (Gao, Ma, Lin and Callan, ACL 2023), the HyDE paper, from absolute zero: search and BM25, vectors and dense retrieval, contrastive learning without labels, language models and instructions, every equation of the method, every result of the paper with its exact numbers, and a toy HyDE you can run and retrain in your browser.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #b4532a; --accent-soft: #fbeee6; --accent-ink: #5e2610; }
+  :root[data-theme="dark"] { --accent: #f0a07a; --accent-soft: #3a2218; --accent-ink: #fbe4d8; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #f0a07a; --accent-soft: #3a2218; --accent-ink: #fbe4d8; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .widget .ok { color: #2f855a; font-weight:600; } .widget .bad { color: #c0392b; }
+  .cols2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; } @media (max-width: 700px) { .cols2 { grid-template-columns: 1fr; } }
+  .widget mark { background: #fbe7a1; color: inherit; padding: 0 2px; border-radius: 2px; } :root[data-theme="dark"] .widget mark { background: #6b5514; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .widget mark { background: #6b5514; } }
+  @media (max-width: 480px) { .katex-display > .katex { font-size: .86em; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+
+<body data-store="ai49:hyde:" data-lesson="hyde" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">HyDE</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 23</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Hypothetical Document Embeddings,<br><em>from zero.</em></h1>
+  <p class="sub">The best search engines learn what “relevant” means from people: millions of queries, each matched by hand with the documents that answer it. For a new kind of search nobody has labelled yet, that is not available, and a search model trained without labels is often worse than plain word matching. HyDE gets around the problem with two models used exactly as they were released. An instruction-following language model (InstructGPT) is asked to <em>write</em> a passage that answers the query. The passage is invented and may be wrong in its details, but it looks like a relevant document. An unsupervised encoder (Contriever) turns that fake passage into a vector, and the search returns the real documents closest to it. With no relevance labels and no training at all, this lifted Contriever from 44.5 to 61.3 nDCG@10 on TREC DL19 web search, on par with supervised retrievers, and improved it on all eleven query sets the paper tried, in English and four other languages. This book starts from “what does a search engine do?”, unpacks every equation, walks through every result of the paper with its exact numbers, and lets you run and retrain a small HyDE in your browser.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2212.10496">Luyu Gao, Xueguang Ma, Jimmy Lin and Jamie Callan, “Precise Zero-Shot Dense Retrieval without Relevance Labels”, ACL 2023, pages 1762–1777 (arXiv:2212.10496)</a>. Section, table and figure numbers follow the ACL version. The paper is under arXiv’s non-exclusive licence, so its figures are redrawn and its numbers quoted. The authors’ code is <a href="https://github.com/texttron/hyde/tree/74101c5157e04f7b57559e7da8ef4a4e5b6da82b">texttron/hyde</a>; this book links to commit 74101c5 (January 2023) and copies none of it, as the repository carries no licence. This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroHyde"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2212.10496">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">50 short chapters, 5 parts, and 54 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 23 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own, though <a href="../dpr/">Dense Passage Retrieval (lesson 21)</a> supplies the toy encyclopaedia, Tiny Wiki, and the toy encoders this book starts from, and <a href="../rag/">RAG (lesson 22)</a> the design of the toy writer.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–13. Search and rankings, BM25, vectors and inner products, dense retrieval, the contrastive loss, zero-shot transfer, Contriever, mean pooling, temperature, language models, instructions and the metrics.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 14–24. The pipeline of Figure 1, search in a document-only space, the writer and its instructions, the expected vector, averaging samples, the query as a hypothesis, the search, the dense bottleneck, what was trained on what, the released code and the cost.</span></div>
+    <div class="card"><b>Part III · The toy</b><span>Chapters 25–36. Three kinds of toy search on Tiny Wiki; a toy Contriever and a toy writer you can train in your browser; and the paper’s experiments rerun on the toy: HyDE against BM25 and supervised retrievers, right and wrong facts, the number of samples, writer size, fine-tuned encoders, corpus access, temperature, a picture of the space, and a playground.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 37–46. Every table with its exact numbers: the setup, web search, BEIR (nDCG@10 and Recall@100), Mr.TyDi, other writers, few-shot GPT-3, fine-tuned encoders, Figure 3 and an overview of all eleven query sets.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 47–49. Limits, where HyDE sits, and the paper on one page.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.2</a> link to it; numbering follows the ACL 2023 version.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>These boxes cite <a href="https://github.com/texttron/hyde/tree/74101c5157e04f7b57559e7da8ef4a4e5b6da82b">texttron/hyde</a> at commit 74101c5 by file and line. The book’s own files are <a href="hyde.js">hyde.js</a> (the toy Contriever’s mean pooling and contrastive training, the toy writer’s instructions and sampling, the HyDE vector, the query sets and the metrics, re-implemented from the paper), and from earlier lessons <a href="bert.js">bert.js</a>, <a href="wiki.js">wiki.js</a>, <a href="dpr.js">dpr.js</a> (lesson 21), <a href="t5.js">t5.js</a> and <a href="rag.js">rag.js</a> (lessons 11 and 22).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy</div><p>What is <b>exact</b>: every number about the paper’s data, models and results, from the paper. What is a <b>toy</b>: a 2-layer, 48-dimensional T5-style writer (138,016 parameters) instead of InstructGPT; lesson 21’s 2-layer toy BERT (34,396 parameters), mean-pooled and trained like Contriever, instead of Contriever; Tiny Wiki, 136 made-up articles cut into 560 passages, instead of millions of documents. The toy runs the paper’s <em>procedure</em> and shows its mechanisms, not its numbers; every toy number is marked “toy”. Where the toy disagrees with the paper, the toy chapters say so.</p></div>
+</section>
+
+<section class="chapter" id="ch-idea" data-title="The idea in one picture" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 1</div>
+    <h2 class="title">The idea in one picture</h2>
+    <p class="lede">A search engine that has never seen a single labelled example asks a language model to imagine the answer, then looks for real documents that resemble the imagined one.</p>
+  </header>
+  <p>Suppose you type <em>how long does it take to remove a wisdom tooth</em> into a search engine. The documents that answer it do not look like your question. They are passages that say things like “the procedure usually takes between 30 minutes and an hour”. A good search engine has to know that a question about duration is answered by a passage that mentions minutes, even though the two share almost no words.</p>
+  <p>Modern search engines learn this from examples: millions of questions, each paired by a person with a passage that answers it. Those pairs are called <strong>relevance labels</strong>. This paper asks what you can do when you have <em>none</em>, for a new kind of search where nobody has labelled anything yet.</p>
+  <p>Its answer is called <strong>HyDE</strong>, Hypothetical Document Embeddings. It has two steps:</p>
+  <ol><li><strong>Write.</strong> Give the query to an instruction-following language model (InstructGPT) with an instruction such as “write a passage to answer the question”. It writes a <em>hypothetical document</em>: a passage that looks like an answer. It may be wrong in its details; the paper calls it “fake”.</li><li><strong>Search with the fake.</strong> Turn the fake passage into a vector with an encoder (Contriever) that was trained, without labels, to give similar passages similar vectors. Then fetch the real passages whose vectors are closest.</li></ol>
+  <p>The fake passage and the real answer are both passages, about the same thing, in the same style. Finding real passages that resemble a passage is a problem that can be learned without labels. HyDE turns the hard problem (“which document answers this query?”) into an easy one (“which document resembles this document?”).</p>
+  <div class="widget" data-widget="heroHyde"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Think of asking a friend who knows nothing about your town where the nearest bakery is. They cannot know, but they can describe what the answer would look like: “a shop on a main street with bread in the window, open early”. You can then walk around looking for something that matches the description. The description is invented, but it is a much better search key than the bare word “bakery?”.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The abstract states both steps and the role of each model: the generated document “captures relevance patterns but is ‘fake’ and may contain hallucinations”, and the encoder’s “dense bottleneck” filters out the hallucinations <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Abstract</a>. Footnote 1 adds that “No models were trained or fine-tuned in writing this paper” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper fn 1</a>.</p></div>
+  <p>This book builds the idea up from nothing. Part I explains search, vectors, the encoders and the language models HyDE uses, and the metrics. Part II unpacks the method, equation by equation. Part III builds a working toy HyDE that you can run and retrain in your browser. Part IV goes through every result of the paper with its exact numbers, and Part V discusses its limits.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does HyDE give to the encoder in place of the query?", "o": ["The query with its spelling corrected", "A passage written by a language model that looks like an answer to the query", "A real document chosen at random from the corpus", "A list of keywords extracted from the query"], "a": 1, "e": "The language model writes a hypothetical document; the encoder turns that document, not the query, into the search vector.", "h": "Look at the first of the two steps."},
+    {"q": "Why can HyDE work without relevance labels?", "o": ["It trains a new encoder on the hypothetical documents", "Its encoder only has to judge which documents resemble each other, which can be learned without labels", "It asks people to label a few hundred queries first", "It copies the labels of MS MARCO"], "a": 1, "e": "Document–document similarity can be learned by contrastive training on raw text; the language model handles the step from query to document.", "h": "Which of the two tasks needs labels to learn?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-search" data-title="What a search engine has to do" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 2</div>
+    <h2 class="title">What a search engine has to do</h2>
+    <p class="lede">A corpus, a query, and a ranked list: the three objects of retrieval.</p>
+  </header>
+  <p>A <strong>corpus</strong> is the collection of documents you search: web pages, scientific abstracts, news stories, or, in this book’s toy, 560 short passages from a made-up encyclopaedia. A <strong>query</strong> is what the user types. A <strong>retriever</strong> takes a query and returns the documents of the corpus in order, best first: a <strong>ranking</strong>. Nobody reads past the first page, so what matters most is which documents land in the top ten.</p>
+  <p>A document is <strong>relevant</strong> to a query if it satisfies the need behind it. For a question, that is a passage containing the answer; for a claim, a passage that supports or refutes it; for a topic, a passage about the topic. Test collections record this as <strong>relevance judgements</strong>: for each test query, the list of documents that people judged relevant. They are what lets us score a ranking (<a href="#ch-metrics">Chapter 13</a> has the scores).</p>
+  <p>The paper calls this the problem of retrieval with <strong>query sets</strong> Q<sub>1</sub>, …, Q<sub>L</sub> and their corpora D<sub>1</sub>, …, D<sub>L</sub> <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.1</a>. Each set is one kind of search: web questions, scientific claims, entity lists, and so on.</p>
+  <div class="widget" data-widget="searchBasics"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A ranking is a bet: the engine puts the documents it is most sure about first. A perfect engine puts every relevant document above every irrelevant one. The widget lets you rank by hand and see how much it matters where the relevant passage lands.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s experiments use 11 query sets of this kind: web search (TREC DL19 and DL20), seven low-resource tasks from the BEIR benchmark and four languages from Mr.TyDi <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>, <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is a relevance judgement?", "o": ["A number the search engine computes for each document", "A record, made by people, of which documents satisfy a test query", "The instruction given to the language model", "The order in which documents were added to the corpus"], "a": 1, "e": "Judgements are made by annotators for test queries and are used to score rankings; HyDE never sees them.", "h": "Who decides what is relevant?"},
+    {"q": "Why do the top ten positions of a ranking matter most?", "o": ["Because people rarely look further, so that is where a good engine has to put the relevant documents", "Because only ten documents can be stored per query", "Because the corpus has only ten documents", "Because the encoder can only score ten documents"], "a": 0, "e": "The headline metric, nDCG@10, only looks at the top ten for exactly this reason.", "h": "Think about a results page."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-bm25" data-title="Matching words: BM25" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 3</div>
+    <h2 class="title">Matching words: BM25</h2>
+    <p class="lede">The strong old baseline that counts shared words, weighting rare ones more.</p>
+  </header>
+  <p>The oldest way to search is to count the words a query shares with a document. <strong>BM25</strong> refines this in three ways. Rare words count more than common ones (sharing “kelwick” says more than sharing “the”). Repeating a word helps, but with diminishing returns. And long documents are not rewarded just for being long.</p>
+  <p>For a query q and a document d, BM25 adds up one term per query word w:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \text{BM25}(q,d) = \sum_{w \in q} \text{idf}(w)\,\frac{\text{tf}(w,d)\,(k_1+1)}{\text{tf}(w,d) + k_1\big(1 - b + b\,\tfrac{|d|}{\text{avgdl}}\big)} \]
+  <ul><li><b>tf(w, d)</b>: how many times word w occurs in d.</li><li><b>idf(w)</b> = ln(1 + (N − n<sub>w</sub> + 0.5)/(n<sub>w</sub> + 0.5)): large when few of the N documents contain w (n<sub>w</sub> of them).</li><li><b>|d|/avgdl</b>: the document’s length relative to the average; <b>b</b> (0.4 here) sets how much length is penalised.</li><li><b>k<sub>1</sub></b> (0.9 here): how quickly extra repeats stop helping. The fraction can never exceed k<sub>1</sub> + 1.</li></ul>
+  <p>k<sub>1</sub> = 0.9 and b = 0.4 are the defaults of Lucene-based toolkits such as Pyserini, which the paper uses. The toy also skips a short list of stop words (“the”, “is”, “of”, …) and punctuation.</p>
+  </div>
+  <div class="widget" data-widget="bm25Explain"></div>
+  <p>BM25 has no idea what words mean. It cannot know that “born in” and “comes from” say the same thing, or that a question about a job is answered by “works as a teacher”. When the query and the answer use the same words it is very hard to beat; when they do not, it fails.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>BM25 is the paper’s “traditional heuristic-based lexical retriever”, which “has been shown to be (surprisingly) more effective than previous zero-shot methods in many cases” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>. In the paper’s tables it beats the unsupervised Contriever on most sets: on DL19, 50.6 against 44.5 nDCG@10 <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 1</a>.</p></div>
+  <p>On the toy’s question set BM25 reaches 68.9 nDCG@10 (toy): questions and passages in Tiny Wiki often share the person’s name, which BM25 latches on to.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does BM25 give more weight to rare words?", "o": ["Rare words are shorter", "A rare word shared by the query and a document is stronger evidence that they are about the same thing", "Common words are spelled wrongly more often", "The formula has no reason; it is a convention"], "a": 1, "e": "That is what idf measures: a word that appears in few documents picks out those documents.", "h": "Compare sharing “the” with sharing a person’s name."},
+    {"q": "What kind of query does BM25 handle badly?", "o": ["A query that repeats a word", "A query with a rare name in it", "A query whose answer is worded differently, with no shared words", "A very short query"], "a": 2, "e": "BM25 only counts shared words; synonyms and paraphrases score zero.", "h": "What does BM25 know about meaning?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-vectors" data-title="Text as vectors and the inner product" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 4</div>
+    <h2 class="title">Text as vectors and the inner product</h2>
+    <p class="lede">Meaning as a direction in space, similarity as a dot product.</p>
+  </header>
+  <p>A <strong>vector</strong> is a list of numbers, such as (0.3, −1.2, 0.8). With two numbers it is an arrow on a page; with 768 (Contriever’s size) it is an arrow in a space we cannot draw, but the arithmetic is the same.</p>
+  <p>The <strong>inner product</strong> (or dot product) of two vectors multiplies them entry by entry and adds the results:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \langle u, v \rangle = \sum_{i=1}^{d} u_i v_i = \lVert u\rVert\,\lVert v\rVert \cos\theta \]
+  <ul><li><b>d</b>: the number of entries (the dimension).</li><li><b>‖u‖</b>: the length of u, √⟨u, u⟩.</li><li><b>θ</b>: the angle between the arrows. Pointing the same way gives cos θ = 1, at right angles 0, opposite −1.</li></ul>
+  <p>So the inner product is large when two vectors are long and point the same way.</p>
+  </div>
+  <div class="widget" data-widget="dotProduct"></div>
+  <p>An <strong>encoder</strong> is a neural network that turns a piece of text into such a vector, an <strong>embedding</strong>. A good encoder puts texts with similar meaning on arrows that point the same way, whatever words they use. Search then becomes geometry: embed the query, embed every document, and return the documents with the largest inner products.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The trick is that the vectors of all documents can be computed once, in advance. At search time only the query is encoded, and comparing one vector with millions of stored ones is fast with the right data structure (“maximum inner product search”, MIPS).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper notes that dense retrieval’s popularity is partly due to “efficient minimum inner product search (MIPS) at very large (billion) scales” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §2</a>. HyDE keeps this machinery unchanged: it only changes where the query vector comes from.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Two vectors point in exactly opposite directions. What is the sign of their inner product?", "o": ["Positive", "Zero", "Negative", "It depends on the dimension"], "a": 2, "e": "cos θ = −1, so the product is −‖u‖‖v‖.", "h": "Use the cosine form."},
+    {"q": "Why does dense search compute every document’s vector in advance?", "o": ["So that only the query has to be encoded at search time", "Because documents change every time a query arrives", "Because the inner product cannot be computed later", "To make the vectors shorter"], "a": 0, "e": "Encoding is the slow part; the stored document vectors are reused for every query.", "h": "What changes from one search to the next?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-dense" data-title="Dense retrieval: two encoders, one space" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 5</div>
+    <h2 class="title">Dense retrieval: two encoders, one space</h2>
+    <p class="lede">Equation 1 of the paper, and what it asks of the encoders.</p>
+  </header>
+  <p>A <strong>dense retriever</strong> uses one encoder for queries and one for documents (they may be the same network) and scores a pair by the inner product of the two vectors. This is the paper’s Equation 1:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \text{sim}(q, d) = \langle \text{enc}_q(q), \text{enc}_d(d) \rangle = \langle v_q, v_d \rangle \]
+  <ul><li><b>enc<sub>q</sub></b>, <b>enc<sub>d</sub></b>: the query encoder and the document encoder, each mapping text to a d-dimensional vector.</li><li><b>v<sub>q</sub></b>, <b>v<sub>d</sub></b>: the two vectors. Documents are ranked by sim(q, d), largest first.</li></ul>
+  </div>
+  <p>The equation is short, but it asks a lot. A question (“where was kaze born ?”) and its answer (“kaze comes from gorford .”) are different kinds of text. For the inner product to be large exactly when the document answers the query, the two encoders have to agree on a shared space where “a question about X’s birthplace” lands near “a passage stating X’s birthplace”.</p>
+  <div class="widget" data-widget="denseSpace"></div>
+  <p>Lesson 21 trained exactly such a pair, Dense Passage Retrieval (DPR), on the toy encyclopaedia Tiny Wiki, using thousands of labelled question–passage pairs. On questions like the ones it was trained on it is excellent: 93.6 nDCG@10 on the toy test questions (toy).</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“The difficulty of zero-shot dense retrieval lies precisely in Equation 1: it requires learning two embedding functions (for the query and the document, respectively) into the same embedding space, where inner product captures relevance. Without relevance judgments and/or scores as training data, learning becomes difficult.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.1</a></p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>HyDE’s released code contains no encoder of its own: <a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/hyde.py#L4-L9">hyde.py lines 4–9</a> build a HyDE object from four parts, a promptor, a generator, an encoder and a searcher, all passed in from outside. The demo notebooks use Contriever through Pyserini.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In Equation 1, what has to be true for the inner product to capture relevance?", "o": ["The query and the document must have the same length", "Both encoders must map a query and the documents that answer it to nearby, aligned vectors", "The two encoders must be different networks", "The corpus must be small"], "a": 1, "e": "The equation only works if relevance shows up as geometry in a shared space, which is what training with labels normally achieves.", "h": "The paper says the difficulty lies “precisely in Equation 1”."},
+    {"q": "What did lesson 21’s DPR need in order to learn its shared space?", "o": ["Nothing but raw text", "Thousands of questions, each labelled with the passage that answers it", "A language model that writes passages", "A BM25 index"], "a": 1, "e": "DPR is a supervised retriever: its training data are relevance labels.", "h": "How was DPR trained?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-labels" data-title="Learning from labels: the contrastive loss" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 6</div>
+    <h2 class="title">Learning from labels: the contrastive loss</h2>
+    <p class="lede">How a supervised retriever is trained, and why the labels are the expensive part.</p>
+  </header>
+  <p>A supervised dense retriever learns from pairs (q, d<sup>+</sup>): a query and a passage judged relevant. It is trained so that the positive passage scores higher than other passages, the <strong>negatives</strong>. With a batch of B pairs, every other pair’s passage serves as a negative (“in-batch negatives”), and the loss is a softmax cross-entropy over the B scores, called <strong>InfoNCE</strong>:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \mathcal{L} = -\frac{1}{B}\sum_{i=1}^{B} \log \frac{\exp(\langle v_{q_i}, v_{d_i^+}\rangle / \tau)}{\sum_{j=1}^{B} \exp(\langle v_{q_i}, v_{d_j^+}\rangle / \tau)} \]
+  <ul><li><b>B</b>: the batch size; pair i’s positive is d<sub>i</sub><sup>+</sup>, the other B − 1 passages are its negatives.</li><li><b>τ</b>: the temperature (<a href="#ch-temp">Chapter 10</a>), which sharpens or flattens the softmax.</li><li>Each term is the probability the softmax gives to the right passage; the loss is the average of −log of it. It is 0 when every query picks its own passage with certainty, and log B when the model cannot tell them apart.</li></ul>
+  </div>
+  <div class="widget" data-widget="infonce"></div>
+  <p>The loss is cheap to compute. What is expensive is the data. Every pair needs a person who read the query and found a passage that satisfies it. MS MARCO, the collection most dense retrievers are trained on, is “a dataset with a large number of manually judged query-document pairs” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper lists the ways supervised dense retrieval has been improved (“negative mining”, “distillation”, “retrieval-specific pre-training” and “scaling”) and notes that “All of these methods rely on supervised contrastive learning” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>, <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §2</a>. It also notes that MS MARCO “restricts commercial use and cannot be adopted in a variety of real-world search scenarios” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In a batch of B = 32 pairs with in-batch negatives, how many negatives does each query have?", "o": ["1", "31", "32", "64"], "a": 1, "e": "Every other pair’s positive passage is a negative: B − 1 = 31.", "h": "Count the other pairs."},
+    {"q": "What is the InfoNCE loss when the model gives every passage the same score?", "o": ["0", "log B", "1", "It is undefined"], "a": 1, "e": "Each softmax probability is 1/B, so −log(1/B) = log B.", "h": "Uniform probabilities."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-zeroshot" data-title="Zero-shot: searching where nobody has labelled" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 7</div>
+    <h2 class="title">Zero-shot: searching where nobody has labelled</h2>
+    <p class="lede">What “zero-shot” means in this paper, and why transfer from MS MARCO is not enough.</p>
+  </header>
+  <p>A <strong>zero-shot</strong> retriever is one that is used on a kind of search it has never been trained for. The common way to get one is <strong>transfer</strong>: train on MS MARCO’s web questions and hope the result works on scientific claims, financial questions or entity lists. It often does not. A retriever trained on one kind of query learns that kind’s habits.</p>
+  <p>The paper sets a stricter goal. Its system must work “out of the box”: no relevance labels at all, and no access to the test queries or the test corpus while building it.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We need to fully define the encoders enc<sub>q</sub> and enc<sub>d</sub> without access to any query set Q<sub>i</sub>, document set D<sub>i</sub>, or any relevance judgment r<sub>ij</sub>.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.1</a> The paper uses “zero-shot” and “unsupervised” interchangeably: “we assume that no test-time query, document or large-scale supervision exists” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §2</a>.</p></div>
+  <p>The toy shows the transfer problem in miniature. Lesson 21’s DPR was trained only on Tiny Wiki questions. The widget scores it, BM25 and an untrained encoder on three kinds of toy search: questions (like its training data), claims (a statement to check), and lists (“who lives in kelwick ?”, with several relevant passages).</p>
+  <div class="widget" data-widget="transferGap"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy is a miniature, not a measurement of the paper’s systems. Its passages are short and repetitive, its vocabulary has a few hundred words, and BM25 is unusually strong on it because every question names a person and every passage does too. What carries over is the pattern: a supervised retriever is very good on its own kind of query and can be poor on others.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>In the paper, DPR trained on MS MARCO scores 31.8 nDCG@10 on SciFact, where BM25 scores 67.9, and 17.5 on Arguana against BM25’s 39.7 <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which of these would break the paper’s zero-shot rules?", "o": ["Using a language model trained on web text", "Using an encoder trained on raw text without labels", "Fine-tuning the encoder on the test corpus’s documents", "Writing a different instruction for each task"], "a": 2, "e": "The encoders must be defined without access to any query set, document set or relevance judgement of the test tasks.", "h": "Read the quote from §3.1."},
+    {"q": "Why does the toy DPR do badly on list queries?", "o": ["List queries are longer than its maximum length", "It was trained only on single-answer questions about one person, and list queries ask something else", "BM25 was used to train it", "List queries have no relevant passages"], "a": 1, "e": "A supervised retriever learns the habits of its training queries; “who lives in X ?” asks for people by their town, a pattern it never saw.", "h": "What was DPR trained on?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-contriever" data-title="Contriever: learning similarity from raw text" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 8</div>
+    <h2 class="title">Contriever: learning similarity from raw text</h2>
+    <p class="lede">Two random crops of one document are a positive pair; crops of different documents are negatives.</p>
+  </header>
+  <p>If you have no labels, where can positive pairs come from? Contriever’s answer: from the documents themselves. Cut two random spans (“crops”) out of the same document; they are probably about the same thing, so they should get similar vectors. Crops from different documents are negatives. Train with the InfoNCE loss of <a href="#ch-labels">Chapter 6</a>, and the encoder learns <strong>document–document similarity</strong> without anyone labelling anything.</p>
+  <div class="widget" data-widget="cropPairs"></div>
+  <p>The result is an encoder that is good at telling which passages are about the same subject, and only so-so at matching questions to answers, because nothing in its training ever showed it a question. That is exactly the gap HyDE fills.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Contriever is “trained using unsupervised contrastive learning” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>. Its backbone is BERT-base with 110M parameters <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper App. A.2</a>. The paper relies on the observation that “text (chunk) encoders pre-trained with contrastive objectives learn to encode document-document similarity into inner products” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>. HyDE uses the encoder exactly as released, and the multilingual mContriever for the non-English tasks <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy encoder in Part III is trained the Contriever way, with random crops and in-batch negatives, but on the very corpus it will search (Tiny Wiki’s articles). The real Contriever was trained on general web text and Wikipedia, not on the test corpora. <a href="#ch-t-corpus">Chapter 33</a> trains a second toy encoder on a different Tiny Wiki to see how much this matters.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Where does Contriever get its positive pairs?", "o": ["From people who label which passages are similar", "From questions and their answers", "From two random crops of the same document", "From the language model"], "a": 2, "e": "Two spans of one document are assumed to be about the same thing; no labels are needed.", "h": "What can you get from raw text alone?"},
+    {"q": "What has Contriever never seen during training?", "o": ["Documents", "Negatives", "Questions paired with their answers", "Random crops"], "a": 2, "e": "Its training is document–document; that is why its query vectors are weak on their own.", "h": "What kind of text is a query?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-pooling" data-title="From token vectors to one vector: mean pooling" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 9</div>
+    <h2 class="title">From token vectors to one vector: mean pooling</h2>
+    <p class="lede">A Transformer gives one vector per word; Contriever averages them.</p>
+  </header>
+  <p>The encoder’s backbone is a Transformer (BERT). It reads a text and returns one vector per token: each word’s vector, adjusted by every other word in the text. To get one vector for the whole text you have to combine them. DPR (lesson 21) took the vector of a special first token, [CLS]. Contriever takes the <strong>mean</strong> of all the token vectors.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ f(x) = \frac{1}{n} \sum_{t=1}^{n} h_t \]
+  <ul><li><b>h<sub>t</sub></b>: the Transformer’s output vector for token t of text x.</li><li><b>n</b>: the number of tokens.</li><li>The gradient flows back equally to every token: ∂f/∂h<sub>t</sub> = 1/n.</li></ul>
+  </div>
+  <div class="widget" data-widget="meanPool"></div>
+  <p>Mean pooling has a useful side effect for HyDE. Every word of the text contributes a little, so a passage that mentions the right person, the right kind of fact and the right style gets a vector near the real passages about that person, even if one word (say, the town) is wrong.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The toy implements mean pooling as a tape operation, <code>meanRows</code> in <a href="hyde.js">hyde.js</a>, with its backward pass. The book’s gradient check (<a href="#ch-t-encoder">Chapter 26</a>) tests it against finite differences.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A text has 8 tokens. How much does one token’s vector change the mean-pooled vector if it moves by 1 in some direction?", "o": ["By 1", "By 1/8", "By 8", "Not at all"], "a": 1, "e": "Each token contributes 1/n of its vector.", "h": "The derivative is 1/n."},
+    {"q": "Why does mean pooling help a hypothetical document with one wrong fact?", "o": ["The wrong word is only one of many tokens, so the average still lands near passages about the same subject", "Mean pooling deletes wrong words", "Mean pooling ignores names", "The encoder corrects the fact"], "a": 0, "e": "The other tokens (the person, the kind of fact, the wording) still pull the vector towards the right neighbourhood.", "h": "One word out of many."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-temp" data-title="Temperature: how sharp a softmax is" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 10</div>
+    <h2 class="title">Temperature: how sharp a softmax is</h2>
+    <p class="lede">One knob, τ, that appears twice in this paper’s story: in the encoder’s loss and in the language model’s sampling.</p>
+  </header>
+  <p>A <strong>softmax</strong> turns a list of scores into probabilities: exponentiate each and divide by the total. Dividing the scores by a <strong>temperature</strong> τ before the softmax changes how peaked the result is.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ p_i = \frac{\exp(s_i/\tau)}{\sum_j \exp(s_j/\tau)} \]
+  <ul><li><b>τ → 0</b>: all the probability goes to the largest score (the argmax).</li><li><b>τ = 1</b>: the plain softmax.</li><li><b>τ → ∞</b>: every option equally likely.</li></ul>
+  </div>
+  <div class="widget" data-widget="temperature"></div>
+  <p>In the encoder’s contrastive loss (<a href="#ch-labels">Chapter 6</a>), τ decides how hard the model is pushed to separate the positive from the negatives; Contriever uses a small one. In the language model, the same formula applied to the next-word scores decides how adventurous its writing is. HyDE samples from InstructGPT at temperature 0.7: some variety, so that several hypothetical documents differ, but not so much that they ramble.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We sample from InstructGPT using the OpenAI API with a default temperature of 0.7 for open-ended generation.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a></p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The released generator’s defaults match: <a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/generator.py#L15-L15">generator.py line 15</a> sets <code>n=8</code>, <code>max_tokens=512</code>, <code>temperature=0.7</code> and <code>top_p=1</code>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What happens to a softmax as τ grows very large?", "o": ["It picks the largest score", "It approaches equal probabilities for every option", "It becomes negative", "It is unchanged"], "a": 1, "e": "Dividing every score by a huge τ makes them all nearly 0, so all exponentials are nearly 1.", "h": "Divide by a big number."},
+    {"q": "Why does HyDE sample at 0.7 instead of always taking the most likely word?", "o": ["So that its several hypothetical documents differ and their average is not dominated by one guess", "Because temperature 0 is not allowed by the API", "To make the documents shorter", "To make the encoder faster"], "a": 0, "e": "Several different samples average out each one’s idiosyncrasies (<a href=\"#ch-average\">Chapter 18<\/a>).", "h": "HyDE writes several documents per query."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lm" data-title="Language models write one word at a time" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 11</div>
+    <h2 class="title">Language models write one word at a time</h2>
+    <p class="lede">The chain rule of probability, and sampling a document from it.</p>
+  </header>
+  <p>A <strong>language model</strong> gives a probability to every possible next word, given the text so far. Writing a document is repeated sampling: pick a word from that distribution, append it, ask again, until an end marker. The probability of a whole document is the product of its word probabilities, the <strong>chain rule</strong>:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ p(d \mid x) = \prod_{t=1}^{|d|} p(d_t \mid x, d_1, \dots, d_{t-1}) \]
+  <ul><li><b>x</b>: what the model was given (here an instruction and a query).</li><li><b>d<sub>t</sub></b>: the t-th word of the document.</li><li>The log of this, log p(d | x), is a sum of per-word log-probabilities. The released code adds these up to sort its samples.</li></ul>
+  </div>
+  <div class="widget" data-widget="writeStep"></div>
+  <p>The paper uses this formally: “g defines a probability distribution over natural language sequences based on the chain rule” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.2</a>. A hypothetical document is one sample from that distribution, and several samples are several different guesses at what a relevant document might say.</p>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>parse_response</code> in <a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/generator.py#L26-L34">generator.py lines 26–34</a> sums each sample’s token log-probabilities and sorts the samples by that sum, most likely first. The toy does the same in <code>HY.generate</code>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A three-word document has word probabilities 0.5, 0.4 and 0.5. What is its probability under the chain rule?", "o": ["1.4", "0.5", "0.1", "0.47"], "a": 2, "e": "0.5 × 0.4 × 0.5 = 0.1.", "h": "Multiply."},
+    {"q": "What does the released code do with each sample’s summed log-probability?", "o": ["Throws away the least likely samples", "Sorts the samples from most to least likely", "Weights each sample’s vector by it", "Uses it as the temperature"], "a": 1, "e": "parse_response sorts by the sum; all samples are then averaged with equal weight in hyde.py.", "h": "Read lines 26–34 of generator.py."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-instruct" data-title="Following instructions" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 12</div>
+    <h2 class="title">Following instructions</h2>
+    <p class="lede">InstructGPT: a language model further trained to do what an instruction says.</p>
+  </header>
+  <p>A plain language model continues text. Ask it “Please write a passage to answer the question” and it may continue with another instruction, a list of questions, or anything that might follow such a line on the web. An <strong>instruction-following</strong> model has been further trained on instructions paired with good responses (and, for InstructGPT, with human preference feedback), so it does what the instruction says. It also generalises to instructions it was never trained on.</p>
+  <p>That is what lets HyDE handle many kinds of search with one model: change the instruction, and the same model writes a scientific abstract, a news paragraph, a counter-argument or a passage in Korean.</p>
+  <div class="widget" data-widget="instructions"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>InstructGPT “shows that with a small amount of data, GPT-3 models can be aligned to human intents to follow instructions faithfully” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>. The paper uses the <code>text-davinci-003</code> endpoint <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper fn 2</a>, and one instruction per dataset, all listed in Appendix A.1 <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper App. A.1</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy writer is far too small to understand English instructions. It gets one special token per task instead (<a href="#ch-t-writer">Chapter 27</a>), and learns what each token means from examples on another Tiny Wiki. It shows the mechanism (one model, several tasks, switched by the instruction), not InstructGPT’s ability to follow instructions it has never seen.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does HyDE need an instruction-following model rather than a plain language model?", "o": ["Plain language models cannot write English", "A plain model continues text unpredictably; an instruction-following one writes the kind of passage the instruction asks for", "Instruction-following models are smaller", "Plain language models cannot sample at temperature 0.7"], "a": 1, "e": "The instruction is how HyDE tells the model what a relevant document looks like for each task.", "h": "What does a plain model do with “Please write a passage”?"},
+    {"q": "What changes between HyDE’s tasks?", "o": ["Only the instruction given to the language model", "The encoder", "The language model", "The search index format"], "a": 0, "e": "One InstructGPT and one Contriever serve all English tasks; only the prompt changes.", "h": "Figure 1’s caption."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-metrics" data-title="Scoring a ranking: nDCG, mAP, MRR, recall" data-part="Part I">
+  <header>
+    <div class="kicker">Foundations · 13</div>
+    <h2 class="title">Scoring a ranking: nDCG, mAP, MRR, recall</h2>
+    <p class="lede">The four numbers in the paper’s tables, computed by hand.</p>
+  </header>
+  <p>The paper reports four ways of scoring a ranking, averaged over the queries of a set. Each is between 0 and 1 (shown as a percentage).</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <ul><li><b>Recall@k</b>: the fraction of the relevant documents that appear in the top k. It ignores the order within the top k.</li><li><b>MRR</b> (mean reciprocal rank): 1/rank of the first relevant document. MRR@100 counts 0 if none is in the top 100.</li><li><b>AP</b> (average precision): at the rank of each relevant document, take the precision (relevant ones so far / rank), and average over all relevant documents. <b>mAP</b> is the mean over queries.</li><li><b>nDCG@10</b>: each relevant document in the top ten earns 1/log<sub>2</sub>(rank + 1) (with graded judgements, a gain that grows with the grade); the total (DCG) is divided by the best total possible (IDCG), so a perfect top ten scores 1.</li></ul>
+  \[ \text{nDCG@10} = \frac{\sum_{r=1}^{10} \text{gain}_r / \log_2(r+1)}{\text{IDCG@10}} \]
+  </div>
+  <div class="widget" data-widget="metricsByHand"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper uses each collection’s official metrics: mAP, nDCG@10 and Recall@1k for TREC DL19/20; nDCG@10 and Recall@100 for BEIR; MRR@100 for Mr.TyDi <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>TREC DL’s judgements are graded (several levels of relevance); the toy’s are binary, relevant or not. The toy computes nDCG with a gain of 1 for every relevant passage. The formulas are otherwise the same.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The only relevant document is at rank 2. What are MRR and nDCG@10?", "o": ["0.5 and 0.5", "0.5 and 0.63", "1 and 1", "0.5 and 0.33"], "a": 1, "e": "1/2 = 0.5; nDCG = (1/log₂3)/(1/log₂2) = 0.63.", "h": "Rank 1 would score 1/log₂2 = 1."},
+    {"q": "Which metric ignores the order inside the cut-off?", "o": ["nDCG@10", "MRR", "Recall@k", "mAP"], "a": 2, "e": "Recall@k only asks whether each relevant document made it into the top k.", "h": "Which one is a plain fraction?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-pipeline" data-title="The whole pipeline, step by step" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 14</div>
+    <h2 class="title">The whole pipeline, step by step</h2>
+    <p class="lede">Figure 1 of the paper, run on the toy: instruction, query, hypothetical documents, one vector, real documents.</p>
+  </header>
+  <p>Figure 1 of the paper shows three queries going through HyDE: a web question, a COVID-19 question and a Korean question. Each gets its own instruction (“write a passage to answer the question”, “write a scientific paper passage to answer the question”, “write a passage in Korean to answer the question in detail”). InstructGPT writes a hypothetical document, Contriever encodes it, and the nearest real documents come back. The generated documents contain made-up details (the figure’s wisdom-tooth passage says “between 30 minutes and two hours”), but the real documents they lead to are on topic.</p>
+  <p>The widget runs the same five steps on the toy, one at a time, so you can see every intermediate object.</p>
+  <div class="widget" data-widget="pipelineSteps"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“HyDE serves all types of queries without changing the underlying InstructGPT and Contriever/mContriever models.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Fig. 1</a> The paper calls the method a decomposition of dense retrieval “into two tasks: a generative task performed by an instruction-following language model and a document-document similarity task performed by a contrastive encoder” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>.</p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Notice what is <em>not</em> in the pipeline: no score between the query and a document is ever learned. The paper points this out: “query-document similarity scores are no longer explicitly modeled or computed” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>. The only similarity computed is between the hypothetical documents and the real ones.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which step of HyDE compares the query itself with the real documents?", "o": ["Step 1, writing", "Step 2, encoding", "Step 3, averaging", "None of them, unless the query is added as one more hypothesis (Equation 8)"], "a": 3, "e": "The search vector is built from the hypothetical documents; the query only enters the vector if Eq. 8 is used.", "h": "What does the encoder receive?"},
+    {"q": "What does Figure 1 vary between its three examples?", "o": ["The instruction, and with it the kind of document written", "The encoder’s weights", "The search index format", "The number of documents retrieved"], "a": 0, "e": "The models are fixed; each task has its own instruction (and the Korean task uses mContriever, the multilingual encoder).", "h": "Look at the green boxes in the figure."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-factor" data-title="Search in a document-only space" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 15</div>
+    <h2 class="title">Search in a document-only space</h2>
+    <p class="lede">Equations 2 and 3: one contrastive encoder f for every document, real or hypothetical.</p>
+  </header>
+  <p>HyDE’s first move is to drop the query encoder. It sets the document encoder to an unsupervised contrastive encoder and calls it f:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ f = \text{enc}_d = \text{enc}_{\text{con}} \qquad (2) \]
+  \[ v_d = f(d) \quad \forall d \in D_1 \cup D_2 \cup \dots \cup D_L \qquad (3) \]
+  <ul><li><b>enc<sub>con</sub></b>: a contrastive encoder such as Contriever, trained only on document crops.</li><li><b>v<sub>d</sub></b>: the vector of each real document, computed once for every corpus.</li><li>The same f is used for every task: “This unsupervised contrastive encoder will be shared by all incoming documents.”</li></ul>
+  </div>
+  <p>If f is good at document–document similarity, then the hard part is only getting from a query to something that looks like a document. The widget measures this on the toy. For one query, it scores every passage against f(query) and against f(hypothetical document), and shows where the relevant passage falls among all 560.</p>
+  <div class="widget" data-widget="docSpace"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“HyDE circumvents the aforementioned learning challenge by performing search in a document-only embedding space that captures document-document similarity. This can be easily learned using unsupervised contrastive learning techniques.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.2</a></p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does HyDE use as its query encoder?", "o": ["A second contrastive encoder trained on queries", "InstructGPT’s hidden states", "No separate query encoder: the query is turned into a document, which f encodes", "BM25"], "a": 2, "e": "g turns the query into documents and the shared f encodes them; enc_q as a learned function disappears.", "h": "Equations 2–5."},
+    {"q": "Why is it enough for f to be good at document–document similarity?", "o": ["Because both sides of the comparison, hypothetical and real, are documents", "Because queries and documents are the same length", "Because f is retrained for every task", "Because the corpus has no questions in it"], "a": 0, "e": "Once the query has been replaced by a document, the comparison is document against document.", "h": "What does the inner product compare?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-generate" data-title="The writer: g(q, INST)" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 16</div>
+    <h2 class="title">The writer: g(q, INST)</h2>
+    <p class="lede">Equation 4, the instructions of Appendix A.1, and what the paper means by a “fake” document.</p>
+  </header>
+  <p>The second ingredient is an instruction-following language model, InstructLM. Give it a query q and an instruction INST, and it writes:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ g(q, \text{INST}) = \text{InstructLM}(q, \text{INST}) \qquad (4) \]
+  <ul><li><b>INST</b>: a short instruction, one per dataset (“write a paragraph that answers the question”, “… a scientific paper passage to support or refute the claim”, …).</li><li><b>g</b>: not a deterministic function but a distribution: each call samples a different document.</li></ul>
+  </div>
+  <p>The paper is blunt about what comes out. The document “is not real. In fact, it can and is likely to be ungrounded factually, suffering from hallucinations”. That is accepted. It only has to “capture relevance patterns”: be the <em>kind</em> of document that would answer the query <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.2</a>.</p>
+  <div class="widget" data-widget="promptTable"></div>
+  <p>The instructions differ in two ways: the <em>form</em> of the document (a scientific passage, a news passage, a counter-argument, a Wikipedia passage) and the <em>language</em> (Mr.TyDi’s instruction names the language). Everything else stays the same.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Figure 2 shows three real outputs of InstructGPT <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Fig. 2</a>: an answer to “what is wifi vs bluetooth”, a Japanese passage about the first submarine cable, and a passage claiming that SARS-CoV-2 “can remain stable on surfaces for up to nine days”. The last one is a good example of a hypothetical document: specific, confident, and not necessarily true.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The released prompts are in <a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/promptor.py#L1-L38">promptor.py lines 1–38</a>, and <code>build_prompt</code> (<a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/promptor.py#L46-L64">lines 46–64</a>) fills in the query. They are worded slightly differently from Appendix A.1 (the widget marks the differences), and the code has no Climate-FEVER prompt.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the paper require of the hypothetical document?", "o": ["That every fact in it is true", "That it is copied from the corpus", "That it captures relevance patterns: looks like a document that would be relevant", "That it is shorter than the query"], "a": 2, "e": "“We only require the ‘fake’ document to capture relevance patterns.” <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §3.2<\/a>", "h": "The paper calls it fake on purpose."},
+    {"q": "What varies between the instructions in Appendix A.1?", "o": ["The form of the document asked for, and for Mr.TyDi the language", "The temperature", "The number of documents", "The encoder"], "a": 0, "e": "Scientific passage, financial article passage, news passage, counter-argument, Wikipedia passage, or a passage in Swahili, Korean, Japanese or Bengali.", "h": "Compare the lines in the table."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-expect" data-title="The expected vector" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 17</div>
+    <h2 class="title">The expected vector</h2>
+    <p class="lede">Equation 5: the query vector as the average encoding over everything the writer might write.</p>
+  </header>
+  <p>Because g is a distribution, f(g(q, INST)) is a random vector: each sample gives a different one. HyDE’s query vector is its expected value:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \mathbb{E}[v_{q_{ij}}] = \mathbb{E}\big[f(g(q_{ij}, \text{INST}_i))\big] \qquad (5) \]
+  <ul><li><b>q<sub>ij</sub></b>: the j-th query of query set i, with that set’s instruction INST<sub>i</sub>.</li><li><b>𝔼</b>: the average over all documents g could write, each weighted by its probability.</li><li>The paper assumes “the distribution of v<sub>q<sub>ij</sub></sub> is uni-modal”: the encoded samples form one cloud, so its centre is a sensible summary.</li></ul>
+  </div>
+  <p>Why the uni-modal assumption matters: if the writer’s samples fell into two separate clouds (say, half about one person and half about another), their average would sit between the clouds, near neither. The widget shows this with points you can drag between one cloud and two.</p>
+  <div class="widget" data-widget="expectation"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Formally, g defines a probability distribution over natural language sequences based on the chain rule. In this paper, we simply consider the expectation, assuming the distribution of v<sub>q<sub>ij</sub></sub> is uni-modal.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.2</a></p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can the expected value in Equation 5 not be computed exactly?", "o": ["Because f is not differentiable", "Because it averages over every document the writer could produce, far too many to enumerate", "Because the corpus is too large", "Because InstructGPT has no probabilities"], "a": 1, "e": "It is estimated by sampling a handful of documents (Equations 6–7).", "h": "How many different documents can a language model write?"},
+    {"q": "When does averaging the samples’ vectors give a poor query vector?", "o": ["When the samples all agree", "When the samples fall into separate clouds, so their average lies between them", "When the temperature is 0.7", "When the documents are long"], "a": 1, "e": "That is exactly the case the uni-modal assumption rules out.", "h": "Drag the points into two clouds."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-average" data-title="Estimating it by sampling" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 18</div>
+    <h2 class="title">Estimating it by sampling</h2>
+    <p class="lede">Equations 6 and 7: write N documents and average their vectors.</p>
+  </header>
+  <p>The expectation is estimated the usual way, by sampling. Write N documents d̂<sub>1</sub>, …, d̂<sub>N</sub> and average their vectors:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \hat v_{q_{ij}} = \frac{1}{N}\sum_{\hat d_k \sim g(q_{ij}, \text{INST}_i)} f(\hat d_k) \qquad (6) \]
+  \[ \phantom{\hat v_{q_{ij}}} = \frac{1}{N}\sum_{k=1}^{N} f(\hat d_k) \qquad (7) \]
+  <ul><li><b>d̂<sub>k</sub> ∼ g(·)</b>: the k-th sampled hypothetical document.</li><li><b>N</b>: the number of samples; the released code uses 8.</li><li>Equation 7 just rewrites Equation 6 with an index k instead of the “sampled from” notation.</li></ul>
+  </div>
+  <p>Averaging does two things. Details that change from sample to sample (a made-up town in one, a different made-up town in the next) pull the vector in different directions and partly cancel. Details that every sample shares (the person’s name, the kind of fact asked for) add up. The average keeps what the samples agree on.</p>
+  <div class="widget" data-widget="averageN"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>OpenAIGenerator</code> asks for <code>n=8</code> completions in one API call (<a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/generator.py#L15-L15">generator.py line 15</a>, passed on at <a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/generator.py#L40-L52">lines 40–52</a>). <code>HyDE.encode</code> encodes each one and takes <code>np.mean</code> (<a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/hyde.py#L19-L27">hyde.py lines 19–27</a>).</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper does not report results for different N; the 8 comes from the released code. The toy measures the effect of N in <a href="#ch-t-n">Chapter 30</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does averaging several samples help when each one has some wrong details?", "o": ["Different wrong details point in different directions and partly cancel, while shared correct ones add up", "The average deletes every wrong word", "The encoder only reads the first sample", "Averaging makes the vector longer"], "a": 0, "e": "Averaging keeps what the samples agree on.", "h": "What do eight different guesses have in common?"},
+    {"q": "How many hypothetical documents does the released code write per query?", "o": ["1", "4", "8", "16"], "a": 2, "e": "n = 8 in generator.py’s defaults.", "h": "generator.py line 15."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-withq" data-title="The query as one more hypothesis" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 19</div>
+    <h2 class="title">The query as one more hypothesis</h2>
+    <p class="lede">Equation 8: add f(q) to the average.</p>
+  </header>
+  <p>The paper also considers putting the query itself into the average, as if it were one more hypothetical document:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \hat v_{q_{ij}} = \frac{1}{N+1}\Big[\sum_{k=1}^{N} f(\hat d_k) + f(q_{ij})\Big] \qquad (8) \]
+  <ul><li>The query gets weight 1/(N + 1): with N = 8, one ninth of the vector.</li><li>Every hypothetical document also gets 1/(N + 1), so the query counts exactly as much as one of them.</li></ul>
+  </div>
+  <p>Including the query is a hedge. If the writer drifts off topic, the query’s own vector pulls the average back. But f was never trained on queries, so f(q) can also pull it away from the relevant passages. Which effect wins is an empirical question; the widget measures it on the toy for one query, and <a href="#ch-t-n">Chapter 30</a> over all of them.</p>
+  <div class="widget" data-widget="withQuery"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We also consider the query as a possible hypothesis” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.2</a>. The paper gives the formula but does not say which variant its tables use.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The released code always includes the query: <code>for c in [query] + hypothesis_documents</code> in <a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/hyde.py#L21-L21">hyde.py line 21</a>. So the code implements Equation 8.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With N = 4 hypothetical documents and Equation 8, what weight does the query get?", "o": ["1/4", "1/5", "1/2", "4/5"], "a": 1, "e": "1/(N + 1) = 1/5.", "h": "The query is one more hypothesis."},
+    {"q": "Which equation does the released hyde.py implement?", "o": ["Equation 7, documents only", "Equation 8, documents plus the query", "Equation 1, the query only", "Neither; it uses a weighted sum"], "a": 1, "e": "It encodes [query] + hypothesis_documents and takes the mean.", "h": "Line 21 of hyde.py."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-sim" data-title="Searching with the vector" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 20</div>
+    <h2 class="title">Searching with the vector</h2>
+    <p class="lede">Equation 9: an ordinary inner-product search, with the HyDE vector in place of the query vector.</p>
+  </header>
+  <p>The last step is ordinary dense retrieval. The HyDE vector is compared with every stored document vector:</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \text{sim}(q_{ij}, d) = \langle \hat v_{q_{ij}}, v_d \rangle \quad \forall d \in D_i \qquad (9) \]
+  <ul><li><b>v̂</b>: the HyDE vector of Equation 7 or 8.</li><li><b>v<sub>d</sub></b>: the stored vector of document d (Equation 3).</li><li>The documents with the largest inner products are returned.</li></ul>
+  </div>
+  <p>Nothing about the index changes. The same corpus vectors serve plain Contriever and HyDE; only the query vector is built differently. That is why the paper can compare the two so directly: “HyDE uses Contriever and mContriever as encoders and therefore shares the exact same embedding spaces with them. The only difference is how the query vector is built.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a></p>
+  <div class="widget" data-widget="searchTop"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>HyDE.search</code> passes the vector to the searcher with <code>k=10</code> (<a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/hyde.py#L29-L31">hyde.py lines 29–31</a>); <code>e2e_search</code> chains all the steps (<a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/hyde.py#L34-L39">lines 34–39</a>). The searcher is a Pyserini index of the corpus’s Contriever vectors.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What has to change in a Contriever index to use HyDE?", "o": ["Nothing; only the query vector is computed differently", "Every document must be re-encoded with InstructGPT", "The index must store the hypothetical documents", "The vectors must be normalised"], "a": 0, "e": "Same encoder, same corpus vectors; that is why HyDE and Contriever share “the exact same embedding spaces”.", "h": "§4.1, Compared Systems."},
+    {"q": "How many results does the released code return by default?", "o": ["1", "10", "100", "1000"], "a": 1, "e": "search(hyde_vector, k=10).", "h": "hyde.py line 29."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-bottleneck" data-title="The dense bottleneck" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 21</div>
+    <h2 class="title">The dense bottleneck</h2>
+    <p class="lede">Why a passage with a wrong fact still finds the right document.</p>
+  </header>
+  <p>The hypothetical document may say that kaze was born in gorford when the corpus says portton. Why does that not send the search to passages about gorford? The paper’s answer is the <strong>dense bottleneck</strong>: the encoder squeezes a whole passage into one vector of a few hundred numbers, so it cannot keep every detail. It keeps what it has learned matters for telling documents apart, and some details are lost.</p>
+  <p>The widget lets you change one word of a hypothetical document and watch the effect. Replace the town with a wrong one, or remove the person’s name, and see how far the vector moves and where the relevant passage ends up.</p>
+  <div class="widget" data-widget="bottleneck"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Here, we expect the encoder’s dense bottleneck to serve as a lossy compressor, where the extra (hallucinated) details are filtered out from the embedding.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a> And in §3.2: “the encoder function f serves as a lossy compressor that outputs dense vectors, where extra details are filtered and left out of the vector. It further ‘grounds’ the hypothetical vector to the actual corpus and real documents.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.2</a></p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>“Filtered out” is the paper’s expectation, not a measured property. In the toy, a wrong town still moves the vector. The relevant passage usually stays near the top because the name and the wording outweigh one word, not because the encoder ignores the town. <a href="#ch-t-facts">Chapter 29</a> measures how much a wrong fact costs.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does a hypothetical document with a wrong fact still lead to the right passage, according to the paper?", "o": ["The encoder looks the fact up and corrects it", "The encoder compresses the passage into one vector and cannot keep every detail, so the shared subject dominates", "The wrong fact is removed by the language model", "BM25 re-ranks the results"], "a": 1, "e": "The lossy compression keeps the subject and form and loses some specifics.", "h": "What is a bottleneck?"},
+    {"q": "What happens to the vector when one word of the document is changed?", "o": ["Nothing at all", "It moves a little; how much depends on how much the encoder relies on that word", "It becomes the zero vector", "It is replaced by the query vector"], "a": 1, "e": "Mean pooling and attention spread each word’s influence; one word moves the vector, but usually not far.", "h": "Try it in the widget."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-nolabels" data-title="What was trained on what" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 22</div>
+    <h2 class="title">What was trained on what</h2>
+    <p class="lede">No model was trained for this paper. Every ability comes from somewhere else.</p>
+  </header>
+  <p>It is worth being precise about where each of HyDE’s abilities comes from, because none of them comes from relevance labels.</p>
+  <ul><li><b>InstructGPT</b> learned language from web text, and learned to follow instructions from instruction–response data and human feedback. It was never trained on the test queries or their judgements.</li><li><b>Contriever</b> learned document–document similarity from random crops of unlabelled text. It never saw a query.</li><li><b>HyDE itself</b> has no parameters at all. It is a recipe: write, encode, average, search.</li></ul>
+  <div class="widget" data-widget="whoSawWhat"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Building HyDE requires no supervision and no new model is trained in this work: both the generative model and the contrastive encoder are used ‘out of the box’ without any adaptation or modification.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a> “Critically, here we offload relevance modeling from the representation learning model to an NLG model that generalizes significantly more easily, naturally, and effectively” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §3.2</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy has to train its two models (there is no toy InstructGPT to download), so the widget lists what each was trained on. It keeps the paper’s rule that matters: neither the toy writer nor the toy encoder ever sees a test query or a relevance judgement on the searched corpus.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many parameters does HyDE add on top of its two models?", "o": ["None", "One per query set", "One vector per document", "110 million"], "a": 0, "e": "HyDE is a procedure; all parameters belong to InstructGPT and Contriever, used as released.", "h": "Footnote 1."},
+    {"q": "According to the paper, where does relevance modelling move to?", "o": ["Into the encoder", "Into the language model, which writes examples of relevant documents", "Into the index", "Into BM25"], "a": 1, "e": "“we offload relevance modeling from the representation learning model to an NLG model”.", "h": "§3.2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code" data-title="The released code, line by line" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 23</div>
+    <h2 class="title">The released code, line by line</h2>
+    <p class="lede">texttron/hyde at the paper’s time: four small classes.</p>
+  </header>
+  <p>The authors’ repository is small. At commit 74101c5 (25 January 2023) it has three modules in <code>src/hyde</code>, a <code>setup.py</code> and two notebooks. The book links to it and copies none of it (the repository carries no licence file).</p>
+  <ul><li><b>promptor.py</b>: the instruction templates and <code>Promptor.build_prompt(query)</code>.</li><li><b>generator.py</b>: <code>OpenAIGenerator</code> (n = 8, temperature 0.7, max_tokens 512, stop at three newlines, logprobs = 1) and <code>CohereGenerator</code>, each returning a list of texts.</li><li><b>hyde.py</b>: the <code>HyDE</code> class, which glues a promptor, a generator, an encoder and a searcher together.</li></ul>
+  <p>The widget runs the toy’s version of each call in the order <code>e2e_search</code> makes them and prints what each one returns.</p>
+  <div class="widget" data-widget="codeTrace"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>e2e_search</code> (<a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/hyde.py#L34-L39">hyde.py lines 34–39</a>): build the prompt, generate the hypothesis documents, encode the query together with them, and search with k = 10. The OpenAI call retries on failure only if <code>wait_till_success</code> is set (<a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/generator.py#L36-L59">generator.py lines 36–59</a>). The Cohere generator makes n separate calls, one document each (<a class="cite" href="https://github.com/texttron/hyde/blob/74101c5157e04f7b57559e7da8ef4a4e5b6da82b/src/hyde/generator.py#L81-L106">lines 81–106</a>).</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The repository’s later versions changed <code>generator.py</code> to the chat API. This book cites the January 2023 version, the one from the time of the paper, and checks every line number at that commit.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which class of the released code holds the instruction templates?", "o": ["Promptor", "Generator", "HyDE", "Searcher"], "a": 0, "e": "promptor.py defines the templates and build_prompt.", "h": "The file name says it."},
+    {"q": "How does CohereGenerator get its n documents?", "o": ["One API call with n = 8", "n separate API calls, one document each", "It reuses OpenAI’s documents", "It does not; it returns one document"], "a": 1, "e": "Its generate method loops n times.", "h": "generator.py lines 81–106."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-cost" data-title="What HyDE costs" data-part="Part II">
+  <header>
+    <div class="kicker">The method · 24</div>
+    <h2 class="title">What HyDE costs</h2>
+    <p class="lede">One language-model call per query, before the search can start.</p>
+  </header>
+  <p>Plain dense retrieval costs one encoder pass per query and an index lookup. HyDE adds, before either, a language model writing N documents of up to 512 tokens each, and then N + 1 encoder passes instead of one. Writing is by far the slowest step: a language model produces one token at a time.</p>
+  <div class="widget" data-widget="costCalc"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper lists this as its first limitation: “Our HyDE method relies on real-time generation from LLMs and therefore may not be suitable for tasks that demand high throughput or low latency.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Limitations</a></p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The cost is per query, not per document. The index is built once with the ordinary encoder, exactly as for Contriever. HyDE’s cost grows with the number of searches, not with the size of the corpus.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which step dominates HyDE’s cost per query?", "o": ["Building the index", "The inner-product search", "Generating the hypothetical documents, one token at a time", "Encoding the query"], "a": 2, "e": "Writing N documents of hundreds of tokens takes far longer than N + 1 encoder passes.", "h": "Run the toy timing."},
+    {"q": "Does HyDE make indexing the corpus more expensive?", "o": ["Yes, every document must be rewritten", "No, the corpus is encoded once with the plain encoder, as for Contriever", "Yes, it doubles the index size", "Only for multilingual corpora"], "a": 1, "e": "Only the query side changes.", "h": "Equation 3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-world" data-title="A small world to search" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 25</div>
+    <h2 class="title">A small world to search</h2>
+    <p class="lede">Tiny Wiki, and three kinds of search on it: questions, claims and lists.</p>
+  </header>
+  <p>The paper’s experiments need billions of parameters and millions of documents. To see HyDE work, and break, in your browser, this part builds a complete toy version of it. The toy keeps every piece of the method: a corpus, query sets with relevance judgements, an encoder trained without labels, an instruction-following writer, Equations 7–9, and the same metrics.</p>
+  <p>The corpus is <strong>Tiny Wiki</strong>, the made-up encyclopaedia of lesson 21: 136 short articles about made-up people and towns, cut into 560 passages of about two sentences (“kaze grew up in portton . by trade , kaze is a teacher .”). Every fact is invented, so no model can know it from anywhere else. The three query sets cover the test people and towns:</p>
+  <ul><li><b>Questions</b> (228): lesson 21’s test questions, reworded so they share few words with the answer (“where was kaze born ?”). One relevant passage each. The stand-in for web search (DL19/20).</li><li><b>Claims</b> (76): a fact stated true or false in words the passages do not use (“the birthplace of momi is wilmere .”). The relevant passage is the one that settles it, either way. The stand-in for SciFact and Climate-FEVER.</li><li><b>Lists</b> (80): “who lives in kelwick ?”, “who works as a baker ?”. Every passage that names such a person is relevant, 3.8 on average. The stand-in for DBPedia’s entity search.</li></ul>
+  <div class="widget" data-widget="querySets"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy’s relevance judgements are computed from the made-up world, not made by people, and are binary. The query sets are small, so differences of a point or two between systems are noise; the toy chapters report the mean and standard deviation over 3 training seeds.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the toy use a made-up encyclopaedia?", "o": ["So that no model can know its facts from anywhere else, and every fact a model states can be checked", "Because real encyclopaedias are too short", "Because HyDE only works on invented text", "To make the writer’s job easier"], "a": 0, "e": "Tiny Wiki’s facts are invented, so the toy can count exactly how often a hypothetical document is right.", "h": "What does “made-up” guarantee?"},
+    {"q": "Which toy query set stands in for DBPedia’s entity search?", "o": ["Questions", "Claims", "Lists", "None"], "a": 2, "e": "“who lives in kelwick ?” asks for entities (people), with several relevant passages.", "h": "Several relevant answers per query."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-encoder" data-title="A toy Contriever" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 26</div>
+    <h2 class="title">A toy Contriever</h2>
+    <p class="lede">Lesson 21’s toy BERT, mean-pooled and trained on crops of articles, with no queries and no labels.</p>
+  </header>
+  <p>The toy encoder f starts from lesson 21’s toy BERT: 2 layers, 32 dimensions, 34,396 parameters, pre-trained with masked-word prediction on Tiny Wiki’s text. It is then trained the Contriever way (<a href="#ch-contriever">Chapter 8</a>): two random crops of the same article are a positive pair, crops of other articles in the batch are negatives, and the loss is InfoNCE (<a href="#ch-labels">Chapter 6</a>) with temperature τ = 0.2. The text is mean-pooled (<a href="#ch-pooling">Chapter 9</a>). Training runs 4000 steps of 32 pairs. It never sees a question.</p>
+  <div class="widget" data-widget="encCurve"></div>
+  <p>After training, the query vector alone finds the relevant passage well on questions: 59.1 ± 1.1 nDCG@10 (toy). But a hand-made passage stating the true answer, encoded by the same f, does better: 71.0 ± 2.3. That gap is what HyDE is after: f is better at matching passages to passages than questions to passages.</p>
+  <div class="widget" data-widget="liveContrastive"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Two toy choices differ from the real Contriever. The toy is trained on crops of the corpus it will search, not on separate web text. And τ = 0.2 was picked from probes at 0.05, 0.2 and 1: after 2,000 steps τ = 1 gave the best query vectors and τ = 0.2 the best passage vectors, and after 4,000 steps τ = 0.2 was best at both. <a href="#ch-t-corpus">Chapter 33</a> trains the same recipe on a different Tiny Wiki to show how much reading the corpus matters.</p></div>
+  <p>The book’s training code is new, so its gradients are checked against finite differences, here and in <code>_work/gradcheck.js</code> (largest relative error 5.4·10⁻⁸).</p>
+  <div class="widget" data-widget="gradCheck"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the toy Contriever see during training?", "o": ["Questions and their relevant passages", "Pairs of random crops of Tiny Wiki articles", "The writer’s hypothetical documents", "BM25 scores"], "a": 1, "e": "Crop pairs only; no question and no relevance label.", "h": "Contriever’s recipe."},
+    {"q": "Why is a passage stating the true answer a better search key than the question for this encoder?", "o": ["The encoder learned passage–passage similarity, and a passage is the kind of text it was trained on", "Passages are always longer than questions", "The question contains the answer", "The encoder cannot read questions at all"], "a": 0, "e": "That gap is the whole motivation for HyDE (<a href=\"#ch-factor\">Chapter 15<\/a>).", "h": "What was f trained to compare?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-writer" data-title="A toy writer" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 27</div>
+    <h2 class="title">A toy writer</h2>
+    <p class="lede">A small encoder-decoder taught to write passages for three instructions, on a different Tiny Wiki.</p>
+  </header>
+  <p>The toy writer g is lesson 22’s toy T5 design: 2 encoder and 2 decoder layers, 48 dimensions, 138,016 parameters. Nothing this small can read English instructions, so each instruction is a single token: one for “answer the question”, one for “verify the claim”, one for “write about one answer to the list question”. The writer learns what each token asks for from 1568 examples of (instruction, query, relevant passage) built on <strong>another Tiny Wiki</strong> (seed 7). That world has the same people and towns, but every fact is different.</p>
+  <p>This is the toy’s version of InstructGPT’s situation. The writer has learned what relevant passages look like for each instruction, and the names of things, but it does not know the searched corpus’s facts. When it writes “kaze was born in gorford”, the town is a guess from its own world.</p>
+  <div class="widget" data-widget="writerPlay"></div>
+  <div class="widget" data-widget="liveWriter"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s writer was never trained for search either: “since neither our generative model nor our encoder model has learned any knowledge for search tasks, we can use any test collection to assess HyDE’s capability” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The toy’s instruction data are relevance labels, but from a different world, so the toy writer has seen labelled examples of the <em>form</em> of search and never the searched corpus’s queries or judgements. InstructGPT learned the form from its instruction tuning in a similar way. The toy writer is also much less general: it knows three instructions, not any instruction.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is the toy writer trained on a different Tiny Wiki?", "o": ["So that, like InstructGPT, it knows what relevant passages look like but not the searched corpus’s facts", "Because the searched corpus is too small to train on", "To make it write in a different language", "So that it never names the corpus’s people"], "a": 0, "e": "Same names, different facts: its drafts have the right form and usually the wrong details.", "h": "Compare with a language model writing about a topic it half knows."},
+    {"q": "How does the toy tell the writer which task it is doing?", "o": ["With an English sentence", "With one special token per instruction", "With the encoder’s vector", "It cannot; there is one task"], "a": 1, "e": "A toy this small cannot read English instructions, so each instruction is a token it learned from examples.", "h": "Look at the instructions widget in Part I."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-main" data-title="The toy’s main result" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 28</div>
+    <h2 class="title">The toy’s main result</h2>
+    <p class="lede">HyDE against its own encoder, BM25 and supervised retrievers, on three kinds of search.</p>
+  </header>
+  <p>Now every piece runs together. For each test query the writer drafts N = 8 passages at temperature 0.7, the toy Contriever encodes them and the query, and the average (Equation 8, as in the released code) searches the 560 passages.</p>
+  <div class="widget" data-widget="mainTable"></div>
+  <p>On <b>questions</b> HyDE lifts its encoder from 59.1 ± 1.1 to 63.3 ± 2.3 nDCG@10 (toy), still below BM25 (68.9) and far below lesson 21’s supervised DPR (93.6), which was trained on thousands of Tiny Wiki questions of exactly this kind. On <b>claims</b> HyDE lifts its encoder from 57.5 ± 1.4 to 62.9 ± 2.1; here the supervised DPR, trained only on questions, falls to 52.4, the transfer gap of <a href="#ch-zeroshot">Chapter 7</a>. On <b>lists</b> nothing dense works: the encoder alone scores 2.6 ± 0.4, HyDE 2.7 ± 0.9, DPR 1.5, while BM25 reaches 62.5.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Where the toy agrees with the paper: HyDE improves its own unsupervised encoder on questions and claims, with no labels for the searched corpus. Where it disagrees: in the paper HyDE beats BM25 by a wide margin on web search and on six of seven BEIR sets, and improves DBPedia’s entity search; in the toy HyDE closes part of the gap to BM25 on questions and claims but stays below it, and does not help lists at all. Tiny Wiki is unusually kind to BM25 (every query names a person or town that its relevant passage repeats), and the toy encoder cannot do lists (<a href="#ch-t-facts">Chapter 29</a> shows why).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On toy questions, how does HyDE compare with its own encoder and with BM25?", "o": ["It improves its encoder by a few points but stays below BM25", "It is worse than its encoder", "It beats BM25 by 20 points", "It beats the supervised DPR"], "a": 0, "e": "See the table: a gain over the encoder, still below BM25, far below DPR.", "h": "Read the questions column."},
+    {"q": "Why does the supervised toy DPR do poorly on claims?", "o": ["Claims are in another language", "It was trained only on questions, and claims are worded differently", "It has never seen Tiny Wiki", "Claims have no relevant passages"], "a": 1, "e": "The transfer gap: a supervised retriever is good on its own kind of query.", "h": "What was DPR trained on?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-facts" data-title="Wrong facts, right neighbourhood" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 29</div>
+    <h2 class="title">Wrong facts, right neighbourhood</h2>
+    <p class="lede">How often the drafts are right, and how much it matters.</p>
+  </header>
+  <p>Because Tiny Wiki is made up, the toy can check every draft. The writer names the query’s person in 100.0% of its drafts for test questions, but states the true answer in only 3.1% of them: roughly the rate of guessing one of Tiny Wiki’s towns or jobs at random. The drafts are almost all wrong. They still help.</p>
+  <div class="widget" data-widget="factsChart"></div>
+  <p>The chart separates the two things a hypothetical document can get right. A hand-made passage with the right <em>form</em> and a wrong answer already beats the question (63.8 ± 1.8 against 59.1 ± 1.1). The writer’s drafts, which are mostly wrong, do about as well (64.3 ± 2.9 with Equation 7). A passage with the right form <em>and</em> the right answer does best (71.0 ± 2.3). So most of HyDE’s gain on toy questions comes from the form, as the paper argues, and a correct fact would add more on top: the toy encoder’s bottleneck filters a wrong fact only partly.</p>
+  <div class="widget" data-widget="examplesTable"></div>
+  <p><strong>Why lists fail.</strong> A list query (“who lives in kelwick ?”) has no person in it. The writer has to invent one (“teku has a house in kelwick”), and the toy encoder, trained on crops of articles that are each about one person, has learned that the person’s name is what matters most. The invented name sends the search to the invented person’s passages. The detail that HyDE needs the encoder to filter out is the one this encoder weighs most. The paper’s Contriever, trained on real web text, does not have this weakness on DBPedia (36.8 against 29.2 nDCG@10 <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 2</a>).</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s claim is that the generated document “is not real, can contain factual errors, but is ‘like’ a relevant document”, and that the encoder’s bottleneck filters the hallucinated details <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a>. The toy supports the first half fully (wrong drafts help) and the second half partly (a wrong answer still costs points, and a wrong name costs everything on lists).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The toy writer’s drafts state the true answer only a few percent of the time. Why do they still help?", "o": ["They have the form of a relevant passage: the right person, the right kind of fact, passage wording", "The encoder corrects the facts", "The wrong answers happen to be in the relevant passage", "They do not help"], "a": 0, "e": "The right form puts the vector in the right neighbourhood even with a wrong detail.", "h": "Compare the wrong-answer passage with the query."},
+    {"q": "Why does HyDE fail on toy list queries?", "o": ["The writer refuses to write for lists", "Lists have no relevant passages", "The draft must invent a person, and the toy encoder weighs the person’s name above everything else", "BM25 is used instead"], "a": 2, "e": "The hallucinated detail is the one this encoder relies on most, so the bottleneck cannot filter it.", "h": "What does the draft for “who lives in kelwick ?” have to make up?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-n" data-title="How many drafts, and the query" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 30</div>
+    <h2 class="title">How many drafts, and the query</h2>
+    <p class="lede">Equations 7 and 8 measured on the toy.</p>
+  </header>
+  <p>The released code writes 8 drafts and includes the query in the average (Equation 8). The paper does not report what happens with fewer drafts, or without the query. The toy can measure both.</p>
+  <div class="widget" data-widget="nCurve"></div>
+  <p>With one draft HyDE already gets all of its gain on toy questions (64.8 ± 2.0 at N = 1, 64.3 ± 2.9 at N = 8, Eq. 7); on claims more drafts add about a point (62.4 ± 2.2 → 63.5 ± 3.1). The toy writer’s drafts for one query are much alike, so averaging more of them changes little. Adding the query (Eq. 8: 63.3 ± 2.3) does not help the toy on questions: the toy encoder’s query vectors are weaker than its draft vectors, so mixing one in pulls the average slightly away from the relevant passages. A single greedy draft plus the query scores 61.5 ± 1.3.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The paper gives Equation 8 as an option and the code always uses it; neither reports a comparison. On the toy, Eq. 7 and Eq. 8 are within about a point of each other on every set, well inside the seed-to-seed spread, so the choice matters little here. With a stronger query encoder (lesson 21’s DPR in <a href="#ch-t-ft">Chapter 32</a>) including the query helps: 92.5 → 93.5 on questions and 88.8 → 90.6 on claims (toy, mean of 3 seeds).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On toy questions, where does most of HyDE’s gain appear?", "o": ["Already at N = 1; more drafts add nothing more on average", "Only at N = 8", "Only with the query included", "Nowhere"], "a": 0, "e": "Compare the N = 1 and N = 8 points: 64.8 ± 2.0 and 64.3 ± 2.9.", "h": "Read the solid line."},
+    {"q": "Why can adding f(q) to the average hurt?", "o": ["Because the query is longer than the drafts", "Because f was never trained on queries, so f(q) can point away from the relevant passages", "Because Eq. 8 divides by zero", "It cannot hurt"], "a": 1, "e": "f(q) is the weakest of the N + 1 vectors for an encoder trained only on passages.", "h": "Which vector is the encoder worst at?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-writers" data-title="Bigger and better-read writers" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 31</div>
+    <h2 class="title">Bigger and better-read writers</h2>
+    <p class="lede">The toy’s version of Table 4.</p>
+  </header>
+  <p>Table 4 of the paper swaps the writer and finds that larger instruction-following models help more. The toy repeats the experiment with four writers: 16-, 32- and 48-dimensional writers instruction-tuned from scratch, and a 48-dimensional writer that started from lesson 22’s generator. That generator was pre-trained on the searched Tiny Wiki’s own text, so it has read the facts.</p>
+  <div class="widget" data-widget="writerLadder"></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The 16-dimensional writer never fits its instruction data (final loss 1.23 nats per token, against 0.43 and 0.13), and its drafts make search <em>worse</em> than the query alone: 51.8 ± 4.9 on questions against 59.1 ± 1.1. The 32- and 48-dimensional writers both help and are close (62.7 ± 2.3 and 63.3 ± 2.3). The writer that has read the corpus states the true answer twice as often (6.3% of drafts against 3.1%), but at a few percent that changes little: 63.8 ± 2.2 against 63.3 ± 2.3. The direction matches Table 4 (a better writer helps); what the toy adds is that a writer too weak to produce passage-like text can hurt. The paper’s Table 4 differences (44.5 → 48.9 → 53.8 → 61.3 nDCG@10 on DL19) come from writers that differ by billions of parameters and in their training; the toy’s writers differ by a few tens of thousands.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What extra knowledge does the fourth toy writer have?", "o": ["It was pre-trained on the searched corpus’s own text before instruction tuning", "It saw the test questions", "It is four times larger", "It uses the encoder"], "a": 0, "e": "Lesson 22’s generator learned Tiny Wiki’s text by span corruption, so it can recall some true facts.", "h": "Where did lesson 22’s generator come from?"},
+    {"q": "In the paper’s Table 4, which writer gives the best DL19 nDCG@10?", "o": ["Flan-T5", "Cohere", "InstructGPT", "They tie"], "a": 2, "e": "61.3, against 53.8 and 48.9 <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Table 4<\/a>.", "h": "Part IV has the table."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-ft" data-title="HyDE on supervised encoders" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 32</div>
+    <h2 class="title">HyDE on supervised encoders</h2>
+    <p class="lede">The toy’s version of Table 6.</p>
+  </header>
+  <p>The paper adds HyDE to two supervised encoders, Contriever-ft and GTR-XL, and finds smaller gains than on the unsupervised one (Table 6). The toy has two supervised encoders: a <b>toy Contriever-ft</b>, the toy Contriever fine-tuned on Tiny Wiki’s 774 training questions with their relevant passages, and lesson 21’s <b>toy DPR</b>. For DPR the drafts are encoded with its passage encoder, since they are passages.</p>
+  <div class="widget" data-widget="ftTable"></div>
+  <p>On questions, where both supervised encoders were trained, HyDE changes little: toy Contriever-ft 63.7 ± 1.2 → 65.3 ± 0.3, toy DPR 93.6 → 93.5 ± 0.5. On claims, which the supervised encoders were not trained for, the drafts help a lot: the toy DPR goes from 52.4 to 90.6 ± 1.3. A claim is not a question, but a draft is a passage, and DPR’s passage encoder is good at passages.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“HyDE with fine-tuned encoders is not the intended usage”, and “Access to supervision (to fine-tune the encoders) naturally diminishes the impact of our approach” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §5.3</a>. The toy matches this on the queries the encoders were trained for, and adds a case the paper does not test: a supervised encoder used on a different kind of query.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On toy questions, why does HyDE add little to the toy DPR?", "o": ["DPR was trained on exactly this kind of question, so its query vectors are already very good", "DPR cannot encode drafts", "The drafts are in another language", "HyDE is switched off for DPR"], "a": 0, "e": "Supervision on the same kind of query leaves little for HyDE to add.", "h": "What was DPR trained on?"},
+    {"q": "Why do drafts help the toy DPR so much on claims?", "o": ["Claims are easier than questions", "The drafts turn a claim, which DPR was not trained on, into a passage, which its passage encoder handles well", "DPR was retrained on claims", "BM25 was mixed in"], "a": 1, "e": "HyDE moves the query into the document space, where a supervised encoder is strong regardless of the query type.", "h": "What kind of text is a draft?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-corpus" data-title="Does the encoder need to have read the corpus?" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 33</div>
+    <h2 class="title">Does the encoder need to have read the corpus?</h2>
+    <p class="lede">Training the toy Contriever on another Tiny Wiki.</p>
+  </header>
+  <p>The paper insists on a strict zero-shot setup: “we also do not assume access to the test corpora during training” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §2</a>. The toy Contriever of <a href="#ch-t-encoder">Chapter 26</a> broke that rule: it was trained on crops of the very articles it searches. Here the same recipe is trained on crops of another Tiny Wiki (seed 7), and compared.</p>
+  <div class="widget" data-widget="corpusTable"></div>
+  <p>The encoder that never read the searched corpus is a few points worse with the query alone (56.2 ± 2.0 against 59.1 ± 1.1 on questions), and with HyDE the difference disappears (63.9 ± 0.3 against 63.3 ± 2.3): the drafts are passages, the kind of text both encoders learned on. Tiny Wikis share their vocabulary, names and sentence patterns, so what the encoder learns on one transfers to another. Real corpora differ far more from each other, which is part of why the paper’s rule matters.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the second toy encoder never see?", "o": ["The searched Tiny Wiki’s text", "Any text at all", "The names of people and towns", "Crop pairs"], "a": 0, "e": "It is trained on crops of another Tiny Wiki, so it has no access to the test corpus, as the paper requires.", "h": "Seed 7."},
+    {"q": "Why does the toy encoder transfer so well between Tiny Wikis?", "o": ["Because the facts are the same", "Because the worlds share vocabulary, names and sentence patterns; only the facts differ", "Because it was fine-tuned on questions", "Because HyDE retrains it"], "a": 1, "e": "Real corpora differ much more than two Tiny Wikis.", "h": "What changes between seeds?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-temp" data-title="Sampling temperature" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 34</div>
+    <h2 class="title">Sampling temperature</h2>
+    <p class="lede">How adventurous should the writer be?</p>
+  </header>
+  <p>The paper samples at temperature 0.7 “for open-ended generation” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a> and does not vary it. The widget varies it on the toy, live: at τ = 0 the writer always writes its single most likely passage, so all 8 drafts are the same; at high τ the drafts wander.</p>
+  <div class="widget" data-widget="tempSweep"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Temperature trades two things. Low τ gives the writer’s best guess, eight times over, so there is nothing to average. High τ gives varied drafts whose shared parts survive the average (<a href="#ch-average">Chapter 18</a>), but also drafts that drift off topic. A middle value is a reasonable default.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "At τ = 0, what does averaging 8 drafts achieve?", "o": ["It removes all errors", "Nothing beyond one draft: all 8 are the same greedy passage", "It doubles the score", "It is not allowed"], "a": 1, "e": "Greedy decoding is deterministic.", "h": "What does τ = 0 mean for sampling?"},
+    {"q": "What temperature does the paper use?", "o": ["0", "0.3", "0.7", "1.5"], "a": 2, "e": "“a default temperature of 0.7 for open-ended generation” <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §4.1<\/a>.", "h": "§4.1, Implementation."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-pca" data-title="A picture of the space" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 35</div>
+    <h2 class="title">A picture of the space</h2>
+    <p class="lede">The toy’s Figure 3, drawn with PCA.</p>
+  </header>
+  <p>Figure 3 of the paper shows, with t-SNE, that HyDE vectors sit closer to the relevant documents than query vectors do. The toy can draw the same picture, and also measure the distances exactly in the full 32-dimensional space, so the picture can be checked.</p>
+  <div class="widget" data-widget="pcaPlot"></div>
+  <p><strong>PCA</strong> (principal component analysis) finds the two directions along which the points vary most and projects every point onto them. Unlike t-SNE it is linear and deterministic: the same points always give the same picture, and a point’s position is a weighted sum of its coordinates. It can hide structure that lies outside the two directions, which is why the widget also reports the true distances.</p>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>On toy questions and claims the HyDE vector is usually closer to the relevant passage than the query vector is, as in Figure 3. On list queries it often is not: the picture shows the HyDE vector next to the invented person’s passages (<a href="#ch-t-facts">Chapter 29</a>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does PCA differ from t-SNE?", "o": ["PCA is a fixed linear projection that gives the same picture every time; t-SNE optimises a layout that keeps neighbours close and changes with the seed", "PCA is random and t-SNE is not", "They are the same method", "PCA only works in two dimensions"], "a": 0, "e": "That is why the toy uses PCA for a repeatable picture and t-SNE (in Part IV) to show how Figure 3 was made.", "h": "Which one has a seed?"},
+    {"q": "Why does the widget report distances in the full space?", "o": ["Because the picture is always exact", "Because a 2-D picture can hide or distort distances, and the full-space numbers check it", "Because PCA cannot compute distances", "For decoration"], "a": 1, "e": "A projection loses information; the numbers say whether the picture tells the truth.", "h": "32 dimensions onto 2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-live" data-title="Try it yourself" data-part="Part III">
+  <header>
+    <div class="kicker">The toy · 36</div>
+    <h2 class="title">Try it yourself</h2>
+    <p class="lede">Type a query and watch HyDE, the encoder and BM25 search Tiny Wiki.</p>
+  </header>
+  <p>Type any query in Tiny Wiki’s vocabulary. Pick the instruction: answer a question, verify a claim, or answer a list question. The writer drafts 8 passages and the widget shows the top results of BM25, the toy Contriever with your query, and HyDE side by side.</p>
+  <div class="widget" data-widget="playground"></div>
+  <p>Things to try: a question about a person (“what is the job of momi ?”); a claim, true or false (“kaze is a farmer .”); a list question (“who works as a baker ?”) to see the failure of <a href="#ch-t-facts">Chapter 29</a> for yourself; and a query with words Tiny Wiki does not know, which the widget drops.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the playground, why is nothing marked relevant?", "o": ["Because a typed query has no relevance judgements, so the toy cannot score it", "Because HyDE found nothing", "Because BM25 is switched off", "Because the encoder failed"], "a": 0, "e": "Relevance judgements exist only for the prepared test queries.", "h": "Who decides what is relevant?"},
+    {"q": "What happens to words that are not in Tiny Wiki’s vocabulary?", "o": ["They are guessed", "They are dropped before searching, and the widget lists them", "They crash the page", "They are sent to the writer only"], "a": 1, "e": "The toy models only know Tiny Wiki’s few hundred words and word pieces.", "h": "Try a word like “computer”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-setup" data-title="The experimental setup" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 37</div>
+    <h2 class="title">The experimental setup</h2>
+    <p class="lede">Two models used as released, eleven query sets, and the systems HyDE is compared with.</p>
+  </header>
+  <p><strong>HyDE’s models.</strong> InstructGPT through the OpenAI API (the <code>text-davinci-003</code> endpoint), sampled at temperature 0.7. Contriever for the English tasks and mContriever for the non-English ones, both as released by their authors. Retrieval runs in the Pyserini toolkit <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>, <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper fn 2</a>.</p>
+  <p><strong>Query sets.</strong> TREC DL19 and DL20, web questions over the MS MARCO passage corpus. Seven low-resource sets from BEIR: SciFact, Arguana, TREC-COVID, FiQA, DBPedia, TREC-NEWS and Climate-FEVER. Four languages from Mr.TyDi: Swahili, Korean, Japanese and Bengali. Each collection is scored with its official metric <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>.</p>
+  <p><strong>Compared systems.</strong> Without relevance labels: BM25 and Contriever (or mContriever). With labels, as references: DPR and ANCE, fine-tuned on MS MARCO (numbers from the BEIR paper); for Mr.TyDi, mDPR and MS MARCO fine-tuned mBERT and XLM-R; and Contriever-ft and mContriever-ft, the fine-tuned versions of HyDE’s own encoder, which the paper calls “empirical upper bounds” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>.</p>
+  <div class="widget" data-widget="corporaSizes"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Systems that use the test documents for training are left out: “Additional models that assume access to test documents (except MS MARCO) are not considered as the setup differs from ours.” The paper acknowledges that labels on the test documents “can boost performance compared to zero-shot systems”, but “at the cost of the system’s agility and generality” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the paper call Contriever-ft an “empirical upper bound”?", "o": ["It is HyDE’s own encoder after a full supervised training pipeline, the best that labels can buy with that encoder", "It is the largest model in the paper", "It was trained on the test sets", "It uses InstructGPT"], "a": 0, "e": "Contriever-ft adds retrieval-specific pre-training and several rounds of MS MARCO fine-tuning to the same encoder.", "h": "§4.1, Compared Systems."},
+    {"q": "Which encoder does HyDE use on the Mr.TyDi tasks?", "o": ["Contriever", "mContriever, the multilingual variant", "mBERT", "GTR"], "a": 1, "e": "English tasks use Contriever, non-English ones mContriever, “as designed by Izacard et al.”.", "h": "§4.1, Implementation."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-web" data-title="Web search: TREC DL19 and DL20" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 38</div>
+    <h2 class="title">Web search: TREC DL19 and DL20</h2>
+    <p class="lede">Table 1: HyDE against BM25, Contriever and three supervised retrievers.</p>
+  </header>
+  <p>TREC DL19 and DL20 are web search test collections “based on the MS MARCO dataset” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.1</a>, searching its 8.84 million documents <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper App. A.3</a>. They are the home turf of the supervised systems: DPR, ANCE and Contriever-ft were all fine-tuned on MS MARCO’s training questions.</p>
+  <div class="widget" data-widget="table1"></div>
+  <p>The pattern in Table 1 is the paper’s central result. Contriever alone is worse than BM25 (44.5 against 50.6 nDCG@10 on DL19). The same Contriever with HyDE query vectors jumps to 61.3, far above BM25, and close to the supervised systems (DPR 62.2, Contriever-ft 62.1). On Recall@1k HyDE is the best system of all on DL19 (88.0) <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 1</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“HyDE brings sizable improvements to Contriever across the board for both precision-oriented and recall metrics. While unsupervised Contriever can underperform the lexical BM25 approach, HyDE outperforms BM25 by large margins.” “On DL20, HyDE gets around 10% lower mAP and nDCG@10 than Contriever-ft but similar Recall@1k.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.2</a></p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper reads ANCE’s profile (higher nDCG@10, lower recall than HyDE) as a sign that it “may be biased to a subset of queries and/or relevant documents” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On DL19, how much does HyDE improve Contriever’s nDCG@10?", "o": ["From 50.6 to 61.3", "From 44.5 to 61.3", "From 24.0 to 41.8", "From 62.1 to 67.4"], "a": 1, "e": "Contriever 44.5, HyDE 61.3 <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Table 1<\/a>; 24.0 → 41.8 is mAP.", "h": "Use the nDCG@10 column."},
+    {"q": "On which DL19 metric is HyDE better than every supervised system in Table 1?", "o": ["mAP", "nDCG@10", "Recall@1k", "None"], "a": 2, "e": "88.0, against 76.9 (DPR), 75.5 (ANCE) and 83.6 (Contriever-ft).", "h": "Compare the third column."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-beir" data-title="Low-resource tasks: BEIR (nDCG@10)" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 39</div>
+    <h2 class="title">Low-resource tasks: BEIR (nDCG@10)</h2>
+    <p class="lede">Table 2, top half: seven different kinds of search.</p>
+  </header>
+  <p>The seven BEIR sets differ in almost everything: scientific claims (SciFact), arguments (Arguana), COVID-19 papers (TREC-COVID), financial questions (FiQA), entities (DBPedia), news (TREC-NEWS) and climate claims checked against Wikipedia (Climate-FEVER). None has a large training set, which is why they are called low-resource. Supervised systems trained on MS MARCO have to transfer.</p>
+  <div class="widget" data-widget="table2ndcg"></div>
+  <p>HyDE improves Contriever on all seven. The largest jump is TREC-COVID, from 27.3 to 59.3 nDCG@10. HyDE beats BM25 on six of the seven. On TREC-COVID it is 0.2 points below (59.3 against 59.5) <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 2</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“HyDE is only outperformed by BM25 on one dataset, TREC-COVID, but by a tiny margin on nDCG@10; in comparison, the underlying Contriever model alone underperforms by more than 50%.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.3</a></p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Against supervised systems: “Our approach generally shows better performance than ANCE and DPR, even though the two models are fine-tuned on MS MARCO, and ANCE additionally leverages hard-negative mining techniques.” Contriever-ft keeps “non-trivial performance advantages on FiQA and DBPedia”, which the authors attribute to “the under-specification of the instructions; more elaborate prompts may help” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On which BEIR set does BM25 beat HyDE on nDCG@10?", "o": ["SciFact", "Arguana", "TREC-COVID", "Climate-FEVER"], "a": 2, "e": "59.5 against 59.3 <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Table 2<\/a>.", "h": "“a tiny margin”."},
+    {"q": "How do the authors explain Contriever-ft’s lead on FiQA and DBPedia?", "o": ["Contriever-ft is larger", "The instructions for those tasks may be under-specified", "FiQA and DBPedia are in other languages", "HyDE was not run on them"], "a": 1, "e": "“more elaborate prompts may help” <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §4.3<\/a>.", "h": "§4.3, second paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-recall" data-title="Low-resource tasks: Recall@100" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 40</div>
+    <h2 class="title">Low-resource tasks: Recall@100</h2>
+    <p class="lede">Table 2, bottom half: does the relevant document make it into the top hundred?</p>
+  </header>
+  <p>nDCG@10 measures the top of the ranking. Recall@100 measures something else: whether the relevant documents are anywhere in the first hundred. That matters when a second-stage reranker reads the top hundred and reorders them. A document missing from the hundred can never be recovered.</p>
+  <div class="widget" data-widget="table2recall"></div>
+  <p>HyDE’s recall gains are as broad as its nDCG gains: it improves Contriever on all seven sets, and on Climate-FEVER from 44.1 to 53.0. TREC-COVID is the exception in the other direction: HyDE’s Recall@100 (41.4) is far above Contriever’s (17.2) but below BM25’s (49.8) <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 2</a>.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A large jump in nDCG@10 with a smaller jump in recall means HyDE mostly reorders documents that Contriever already found. A large jump in recall means it finds documents that Contriever missed altogether. TREC-COVID has both: Contriever’s query vectors were simply pointing in the wrong place.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does Recall@100 matter if people only read the top ten?", "o": ["Because rerankers reorder the top hundred, and a document outside it is lost for good", "Because it is the official metric of every collection", "Because nDCG@10 cannot be computed without it", "It does not matter"], "a": 0, "e": "First-stage retrieval feeds a reranker; recall sets the ceiling.", "h": "Think of a two-stage system."},
+    {"q": "On TREC-COVID, which system has the highest Recall@100 among the unsupervised ones?", "o": ["HyDE", "Contriever", "BM25", "They tie"], "a": 2, "e": "BM25 49.8, HyDE 41.4, Contriever 17.2 <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Table 2<\/a>.", "h": "Read the TREC-COVID column of the lower half."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-multi" data-title="Other languages: Mr.TyDi" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 41</div>
+    <h2 class="title">Other languages: Mr.TyDi</h2>
+    <p class="lede">Table 3: Swahili, Korean, Japanese and Bengali.</p>
+  </header>
+  <p>Mr.TyDi asks questions in a language and searches that language’s Wikipedia. HyDE uses the same InstructGPT, instructed to “write a passage in Korean” (or Swahili, Japanese, Bengali), and the multilingual mContriever. The metric is MRR@100.</p>
+  <div class="widget" data-widget="table3"></div>
+  <p>HyDE improves mContriever in all four languages, most in Japanese (19.5 → 30.7). It beats BM25 in Swahili, Korean and Japanese, but not in Bengali (41.3 against 41.8). The gap to the fine-tuned mContriever-ft is large in Swahili (41.7 against 51.2) <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 3</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The authors name two causes. The small multilingual encoder “gets saturated as the number of languages scales”, while the language model “faces the opposite issue: with languages not as high resource as English or French, the LLMs are over-parameterized and hence under-trained”. They “hypothesize this is because the non-English languages we considered are under-trained in both pre-training and instruction-learning stages” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §4.4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In which language does BM25 beat HyDE on Mr.TyDi?", "o": ["Swahili", "Korean", "Japanese", "Bengali"], "a": 3, "e": "Bengali: BM25 41.8, HyDE 41.3 <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Table 3<\/a>.", "h": "Compare the two unsupervised rows."},
+    {"q": "What does the paper blame for the gap between HyDE and mContriever-ft?", "o": ["The metric", "Both models are under-trained on these languages", "The instructions were in English", "The corpora are too small"], "a": 1, "e": "“under-trained in both pre-training and instruction-learning stages” <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §4.4<\/a>.", "h": "§4.4."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-llms" data-title="Other writers" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 42</div>
+    <h2 class="title">Other writers</h2>
+    <p class="lede">Table 4: Flan-T5, Cohere and InstructGPT as g.</p>
+  </header>
+  <p>How much does HyDE depend on the writer? Table 4 swaps InstructGPT for two other instruction-following models: Flan-T5-xxl (11 billion parameters, open) and Cohere’s command-xlarge-20221108 (52 billion, at the time experimental). The encoder stays the unsupervised Contriever.</p>
+  <div class="widget" data-widget="table4"></div>
+  <p>Every writer helps. Ranked by DL19 nDCG@10: Contriever alone 44.5, with Flan-T5 48.9, with Cohere 53.8, with InstructGPT 61.3 <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 4</a>. Bigger writers help more, though the paper is careful about why.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Generally, we observe that all models bring improvements to the unsupervised Contriever, with larger models bringing bigger improvements. At the time of our work, the Cohere model was still experimental, without much detail available. We can only tentatively hypothesize that training techniques may have also played some role in the performance differences.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §5.1</a> Model sizes come from the HELM website <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper fn 3</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>Table 4’s caption says “nDCG@10”, but the table has both mAP and nDCG@10 columns. The widget shows both, as printed.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With which writer does HyDE reach the highest DL20 nDCG@10 in Table 4?", "o": ["Flan-T5", "Cohere", "InstructGPT", "Cohere and InstructGPT tie"], "a": 2, "e": "InstructGPT 57.9, Cohere 53.8, Flan-T5 52.9 <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Table 4<\/a>.", "h": "Last column."},
+    {"q": "What does the paper conclude about why the writers differ?", "o": ["Larger models help more, and training techniques may also play a role; it can only hypothesise", "Only size matters", "Only the training data matters", "The differences are noise"], "a": 0, "e": "The Cohere model’s details were not public, so the paper hedges.", "h": "§5.1."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-fewshot" data-title="A writer that does not follow instructions" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 43</div>
+    <h2 class="title">A writer that does not follow instructions</h2>
+    <p class="lede">Table 5: InstructGPT against GPT-3 with three examples.</p>
+  </header>
+  <p>What if you only have a plain language model, one that continues text rather than following instructions? The paper tries base GPT-3 with <strong>in-context learning</strong>: the prompt contains three real query–document examples from the task’s training data, then the new query, and the model continues the pattern.</p>
+  <div class="widget" data-widget="table5"></div>
+  <p>The result is mixed. On SciFact the few-shot GPT-3 helps less than InstructGPT (65.9 against 69.1), but on FiQA (27.9 against 27.3) and DBPedia (40.5 against 36.8) it does better <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 5</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Here, the few-shot model performs less stably: it brings a small improvement on Scifact but can outperform InstructGPT on FiQA and DBPedia.” The setup “may be a useful setup when one doesn’t have access to an instruction-tuned language model of the desired size and/or language.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §5.2</a></p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The three examples come from each dataset’s training set, so this variant uses a little task data. That is why the paper only ran it on “three BEIR datasets that come with training examples” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §5.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On which dataset does 3-shot GPT-3 beat InstructGPT by the most?", "o": ["SciFact", "FiQA", "DBPedia", "None"], "a": 2, "e": "DBPedia 40.5 against 36.8; FiQA only 27.9 against 27.3 <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Table 5<\/a>.", "h": "Compare the last two rows."},
+    {"q": "How does a base language model know what kind of document to write, without instructions?", "o": ["It is fine-tuned on the task", "The prompt shows it three examples of queries with relevant documents, and it continues the pattern", "It uses Contriever’s vectors", "It copies a document from the corpus"], "a": 1, "e": "In-context learning <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §5.2<\/a>.", "h": "“three examples”."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-ft" data-title="HyDE on top of supervised encoders" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 44</div>
+    <h2 class="title">HyDE on top of supervised encoders</h2>
+    <p class="lede">Table 6: does HyDE still help when the encoder has been fine-tuned with labels?</p>
+  </header>
+  <p>HyDE is meant for the case with no labels. But one can ask: if the encoder has already been fine-tuned on MS MARCO, does replacing its query vector with a HyDE vector still help? Table 6 tests Contriever-ft (110M parameters) and GTR-XL (1.2B, a T5-based supervised retriever).</p>
+  <div class="widget" data-widget="table6"></div>
+  <p>It helps both, by less than it helps the unsupervised encoder. Contriever-ft gains 5.3 nDCG@10 on DL19 (62.1 → 67.4) and almost nothing on DL20 (63.2 → 63.5). GTR-XL gains 2.3 on DL19 (69.6 → 71.9) and 0.1 on DL20 <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Table 6</a>.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“To begin, we emphasize that HyDE with fine-tuned encoders is not the intended usage”. GTR-XL gains less, “presumably because it has not been contrastively pre-trained to explicitly learn document-document similarity” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §5.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does HyDE help GTR-XL less than Contriever-ft, according to the paper?", "o": ["GTR-XL is smaller", "GTR-XL was not contrastively pre-trained on document–document similarity", "GTR-XL does not use inner products", "GTR-XL saw the test queries"], "a": 1, "e": "HyDE relies on f being good at document–document similarity <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §5.3<\/a>.", "h": "What does HyDE need from the encoder?"},
+    {"q": "How much does HyDE add to Contriever-ft’s DL19 mAP?", "o": ["0.3", "3.7", "6.9", "17.8"], "a": 2, "e": "41.7 → 48.6 <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Table 6<\/a>.", "h": "First column."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-fig3" data-title="Seeing it: Figure 3" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 45</div>
+    <h2 class="title">Seeing it: Figure 3</h2>
+    <p class="lede">t-SNE pictures of where the query, the HyDE vector and the relevant documents sit.</p>
+  </header>
+  <p>Figure 3 plots, for one TREC-COVID query and one DBPedia query, the Contriever vectors of nearby documents squashed down to two dimensions with <strong>t-SNE</strong>. Relevant documents are blue, the query vector green, the HyDE vectors red. In both pictures the red points sit inside or next to the blue cluster and the green point is further away <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Fig. 3</a>.</p>
+  <p>t-SNE is a way to draw high-dimensional points on a page. It places the points so that points that were close neighbours in the original space stay close, without trying to preserve large distances. The widget runs a small t-SNE on the toy’s own vectors (the HyDE vector, the query vector, the relevant passage and its neighbours), so you can see how such a picture is made.</p>
+  <div class="widget" data-widget="tsne"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“In each plot, we can see that the vectors generated by HyDE (red points) are closer to the clusters of relevant document vectors (blue points) than the original query vectors (green points).” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §5.4</a> The two queries were picked at random <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §5.4</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>A t-SNE picture shows neighbourhoods, not distances: two clusters far apart on the page may not be far apart in the original space, and each run gives a different picture. The widget’s seed control shows this. <a href="#ch-t-pca">Chapter 35</a> plots the same toy vectors with PCA, which is exact and repeatable.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does t-SNE try to preserve?", "o": ["All pairwise distances exactly", "Which points are close neighbours of which", "The length of every vector", "The order of the documents in the ranking"], "a": 1, "e": "It keeps local neighbourhoods; large distances on the page mean little.", "h": "Change the seed and compare."},
+    {"q": "In Figure 3, which points are closer to the relevant documents?", "o": ["The HyDE vectors (red)", "The query vectors (green)", "They are equally close", "Neither; both are far away"], "a": 0, "e": "That is the point of the figure <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §5.4<\/a>.", "h": "Read the caption."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-overview" data-title="All eleven query sets at once" data-part="Part IV">
+  <header>
+    <div class="kicker">The paper’s results · 46</div>
+    <h2 class="title">All eleven query sets at once</h2>
+    <p class="lede">How much HyDE adds to its own encoder, and how much of the supervised gap it closes.</p>
+  </header>
+  <p>The tables are easier to read side by side. For each of the 11 query sets, the widget computes HyDE’s gain over the encoder it uses (Contriever or mContriever) and how much of the gap between that encoder and its fine-tuned version (Contriever-ft or mContriever-ft) the gain closes, using each set’s headline metric.</p>
+  <div class="widget" data-widget="overview"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s summary: HyDE “significantly outperforms the previous state-of-the-art Contriever-only zero-shot model on 11 query sets, covering tasks like web search, question answering, fact verification and in languages like Swahili, Korean, Japanese and Bengali.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §1</a></p></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>A closed gap above 100% means HyDE beat the fine-tuned encoder on that set; below 0% would mean it hurt. Several BEIR sets are above 100%, and no set is below 0%.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On how many of the 11 query sets does HyDE improve its own unsupervised encoder on the headline metric?", "o": ["7", "9", "11", "4"], "a": 2, "e": "Every gain is positive (see the widget).", "h": "Look for a negative bar."},
+    {"q": "What does “closes 100% of the gap” mean?", "o": ["HyDE matches the fine-tuned encoder on that set", "HyDE scores 100", "HyDE doubles the encoder’s score", "HyDE retrieves every relevant document"], "a": 0, "e": "The gap is fine-tuned minus unsupervised; closing all of it means reaching the fine-tuned score.", "h": "gain ÷ gap."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="Limits" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · 47</div>
+    <h2 class="title">Limits</h2>
+    <p class="lede">Speed, the writer’s preferences, and what the writer does not know.</p>
+  </header>
+  <p><strong>Latency.</strong> Every query waits for a language model to write several documents before the search can start (<a href="#ch-cost">Chapter 24</a>). The paper names this first, and suggests that cheaper hardware and model compression may help, and that HyDE can be used early on while relevance data is collected for a faster supervised retriever <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Limitations</a>.</p>
+  <p><strong>Bias.</strong> The writer has preferences. Whatever it tends to write about, the search will tend to find. The paper: “as with most contemporary LLMs, HyDE may prefer certain content in its generation and therefore bias the final search results.” It adds that, unlike an opaque embedding, a written document can be read, so its biases may be easier to spot, and that prompts can steer it <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper Limitations</a>.</p>
+  <p>The toy shows the mechanism. Its writer learned on another Tiny Wiki, and when it does not know a fact it falls back on the towns, jobs and names it wrote most often. The widget counts which towns appear in its hypothetical documents, against how often each town appears in the corpus it searches.</p>
+  <div class="widget" data-widget="biasProbe"></div>
+  <p><strong>Knowledge.</strong> HyDE never needs the writer to be right, but it does need the writer to know what a relevant document looks like. For a query about something the writer has never heard of (a new product, a private document collection, a language it barely knows), the hypothetical document may have the wrong form, not just wrong details. The multilingual results (<a href="#ch-p-multi">Chapter 41</a>) and the paper’s remark about under-specified instructions (<a href="#ch-p-beir">Chapter 39</a>) both point at this.</p>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>HyDE trades one dependency for another. A supervised retriever depends on labels for the task. HyDE depends on a language model that already knows, from its general training, what documents for the task look like. For common kinds of search that is a good trade; for very specialised ones it may not be.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can the writer’s preferences bias HyDE’s results?", "o": ["The search returns documents that resemble what the writer wrote, so whatever it tends to write about gets found more", "The writer edits the corpus", "The encoder is retrained on the writer’s documents", "The writer chooses the metric"], "a": 0, "e": "The hypothetical documents decide where in the space HyDE searches.", "h": "The search vector comes from the writer’s documents."},
+    {"q": "According to the paper, what is one advantage of HyDE over a plain dense retriever when it comes to bias?", "o": ["It has no bias", "The intermediate document is readable text, so its bias may be easier to uncover than an opaque embedding’s", "It uses BM25 to remove bias", "It is trained to be unbiased"], "a": 1, "e": "“typical dense retrieval systems rely on opaque embeddings, where their biases may be more difficult to properly uncover and mitigate” <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper Limitations<\/a>.", "h": "What can you read in HyDE that you cannot read in Contriever?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-after" data-title="Where HyDE sits" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · 48</div>
+    <h2 class="title">Where HyDE sits</h2>
+    <p class="lede">Earlier ideas it echoes, and how it is used.</p>
+  </header>
+  <p><strong>Before HyDE.</strong> Expanding a query with extra words to help a search engine is an old idea in information retrieval (“pseudo-relevance feedback” adds words from the top results of a first search). Doc2Query (Nogueira et al., 2019) went the other way, expanding each <em>document</em> with questions a model predicts it could answer. And a line of work the paper cites under automatic labelling uses language models to write training data (synthetic questions for real documents) and then trains a retriever on it <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §2</a>. HyDE differs from all of these: it writes a document for the <em>query</em>, at search time, and trains nothing.</p>
+  <p><strong>The conclusion’s proposal.</strong> The paper suggests a life cycle for a search system. Start with HyDE, which needs no labels. As search logs and relevance data accumulate, train a supervised retriever and roll it out. Keep HyDE for “novel, unexpected, or emerging queries” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §6</a>.</p>
+  <p><strong>After.</strong> Writing a hypothetical answer before retrieving became a standard step in retrieval-augmented generation toolkits, where it is usually called simply “HyDE”. Later work such as Query2doc (Wang, Yang and Wei, 2023) also appended the generated passage to the query for BM25, rather than only encoding it.</p>
+  <div class="widget" data-widget="lifecycle"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“At the very beginning of building a search system, serving queries using HyDE offers performance comparable to a fine-tuned model, which no other relevance-free model can offer. As search logs grow and relevance data accumulate, a supervised dense retriever can be gradually trained and then rolled out.” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §6</a> The authors also hope the idea extends “to more sophisticated tasks like multi-hop retrieval/QA and conversational search” <a class="cite" href="https://arxiv.org/abs/2212.10496">Paper §6</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does HyDE differ from Doc2Query?", "o": ["HyDE writes a document for the query at search time; Doc2Query writes questions for each document in advance", "HyDE trains a new retriever; Doc2Query does not", "They are the same method", "Doc2Query uses an instruction-following model"], "a": 0, "e": "Opposite directions: query → document at search time, against document → queries at indexing time.", "h": "Which side gets expanded, and when?"},
+    {"q": "In the paper’s proposed life cycle, what is HyDE still used for once a supervised retriever is trained?", "o": ["Nothing; it is switched off", "Novel, unexpected or emerging queries the supervised retriever was not trained for", "Indexing new documents", "Labelling queries"], "a": 1, "e": "“HyDE can remain useful for novel, unexpected, or emerging queries” <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §6<\/a>.", "h": "§6, last paragraph."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-onepage" data-title="The paper on one page" data-part="Part V">
+  <header>
+    <div class="kicker">Discussion · 49</div>
+    <h2 class="title">The paper on one page</h2>
+    <p class="lede">Everything in one screen.</p>
+  </header>
+  <p><strong>Problem.</strong> Dense retrieval needs a query encoder and a document encoder that agree on a space where the inner product measures relevance (Equation 1). Learning that needs relevance labels. Without them, an unsupervised encoder like Contriever is often worse than BM25.</p>
+  <p><strong>Idea.</strong> Do not encode the query. Ask an instruction-following language model to write documents that would answer it (Equation 4), encode those with the unsupervised encoder f (Equations 2–3), average them, optionally with the query (Equations 6–8), and search the corpus with the average (Equation 9). Relevance is handled by the writer; the encoder only judges document–document similarity, which it learned without labels. Wrong details are tolerated: the encoder’s bottleneck and the average over samples blur them.</p>
+  <p><strong>Results.</strong> InstructGPT + Contriever, no training: DL19 nDCG@10 44.5 → 61.3, near supervised DPR (62.2) and Contriever-ft (62.1); gains on all seven BEIR sets and all four Mr.TyDi languages; bigger writers help more; HyDE adds a little even to fine-tuned encoders.</p>
+  <p><strong>Limits.</strong> One language-model call per query; the writer’s biases carry into the results; it depends on the writer knowing what relevant documents look like.</p>
+  <div class="widget" data-widget="recap"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is the one thing HyDE changes in a dense retriever?", "o": ["The document vectors", "The index structure", "How the query vector is built", "The similarity function"], "a": 2, "e": "Same encoder and index; the query vector comes from hypothetical documents.", "h": "§4.1, Compared Systems."},
+    {"q": "Which model in HyDE handles relevance?", "o": ["The instruction-following language model, by writing examples of relevant documents", "The contrastive encoder", "BM25", "The index"], "a": 0, "e": "Relevance modelling is offloaded to the writer <a class=\"cite\" href=\"https://arxiv.org/abs/2212.10496\">Paper §3.2<\/a>.", "h": "Who knows what an answer looks like?"}
+  ]</script></div>
+</section>
+
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The paper’s formulas and settings, and the toy’s, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ The method</div>
+    <p><b>Dense retrieval</b> (1) \(\text{sim}(q,d) = \langle \text{enc}_q(q), \text{enc}_d(d)\rangle\). <b>HyDE</b>: (2) \(f = \text{enc}_d = \text{enc}_{\text{con}}\); (3) \(v_d = f(d)\) for every document; (4) \(g(q, \text{INST}) = \text{InstructLM}(q, \text{INST})\); (5) \(\mathbb{E}[v_{q_{ij}}] = \mathbb{E}[f(g(q_{ij}, \text{INST}_i))]\), assumed uni-modal; (6–7) \(\hat v_{q_{ij}} = \frac{1}{N}\sum_{k=1}^{N} f(\hat d_k)\), \(\hat d_k \sim g(q_{ij}, \text{INST}_i)\); (8) \(\hat v_{q_{ij}} = \frac{1}{N+1}\big[\sum_{k} f(\hat d_k) + f(q_{ij})\big]\); (9) \(\text{sim}(q_{ij}, d) = \langle \hat v_{q_{ij}}, v_d\rangle\).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ The pieces</div>
+    <p><b>InfoNCE</b> \(-\frac{1}{B}\sum_i \log \frac{\exp(\langle a_i, b_i\rangle/\tau)}{\sum_j \exp(\langle a_i, b_j\rangle/\tau)}\). <b>Mean pooling</b> \(f(x) = \frac{1}{n}\sum_t h_t\). <b>Temperature sampling</b> \(p_i \propto p_i^{1/\tau}\). <b>Chain rule</b> \(\log p(d \mid x) = \sum_t \log p(d_t \mid x, d_{1:t-1})\). <b>BM25</b> \(\sum_{w \in q} \text{idf}(w)\, \frac{\text{tf}\,(k_1+1)}{\text{tf} + k_1(1 - b + b\,|d|/\text{avgdl})}\). <b>nDCG@10</b> \(\sum_{r \le 10} \text{gain}_r / \log_2(r+1)\), divided by its ideal value.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 The paper’s settings</div>
+    <p>Writer: InstructGPT, the <code>text-davinci-003</code> endpoint, temperature 0.7; one instruction per dataset (Appendix A.1). Encoders: Contriever (BERT-base, 110M) for English, mContriever for the four Mr.TyDi languages, used as released. Pyserini for retrieval. No model trained or fine-tuned. Code defaults (texttron/hyde, 74101c5): n = 8 documents, max_tokens 512, top_p 1, stop at a triple newline; the query is included in the average (Eq. 8); k = 10 results.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 Headline numbers</div>
+    <p>DL19 nDCG@10: BM25 50.6, Contriever 44.5, <b>HyDE 61.3</b>, DPR 62.2, ANCE 64.5, Contriever-ft 62.1; DL19 Recall@1k: HyDE 88.0 (best). DL20 nDCG@10: HyDE 57.9 vs Contriever 42.1. BEIR nDCG@10, HyDE vs Contriever: SciFact 69.1 / 64.9, Arguana 46.6 / 37.9, TREC-COVID 59.3 / 27.3, FiQA 27.3 / 24.5, DBPedia 36.8 / 29.2, TREC-NEWS 44.0 / 34.8, Climate-FEVER 22.3 / 15.5. Mr.TyDi MRR@100, HyDE vs mContriever: sw 41.7 / 38.3, ko 30.6 / 22.3, ja 30.7 / 19.5, bn 41.3 / 35.3. Writers on DL19 nDCG@10: Flan-T5 48.9, Cohere 53.8, InstructGPT 61.3. On fine-tuned encoders, DL19 nDCG@10: Contriever-ft 62.1 → 67.4, GTR-XL 69.6 → 71.9.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ The toy’s settings</div>
+    <p>Corpus: Tiny Wiki (lesson 21, seed 21), 136 articles, 560 passages. Query sets on its test people and towns: 228 questions (one relevant passage each), 76 claims worded unlike the passages (one relevant passage), 80 list questions (on average 3.8 relevant passages). Encoder f: lesson 21’s toy BERT (2 layers, 32 dimensions, 34,396 parameters), mean-pooled, trained 4000 steps on batches of 32 pairs of random article crops (10–50% of an article, 10% word deletion), InfoNCE with in-batch negatives, τ = 0.2, Adam, peak lr 10⁻³. Toy Contriever-ft: the same encoder fine-tuned on 774 Tiny Wiki training questions, τ = 0.2, lr 5·10⁻⁴, 20 epochs. Writer g: a 2+2-layer T5-style model, 48 dimensions (138,016 parameters), instruction-tuned from scratch on 1568 (instruction token, query, relevant passage) examples from another Tiny Wiki (seed 7), batch 16, lr 2·10⁻³, 10 epochs; smaller writers with 32 and 16 dimensions; a variant started from lesson 22’s pre-trained generator. HyDE: N = 8 samples at temperature 0.7, query included (Eq. 8) unless marked. Seeds 1–3; numbers are mean ± standard deviation over seeds. All toy results come from <code>_work/run.js</code>, <code>_work/eval.js</code>, <code>_work/runall.js</code> and <code>_work/pack.js</code>.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Adam; Batch; Cross-entropy; Embedding; Epoch; Gradient; Learning rate; Logit; Loss; Probability distribution; Softmax; Token; Vector; Vocabulary">
+    <dt>BEIR</dt><dd>A benchmark of diverse retrieval tasks used to test search models outside the domain they were trained on.</dd>
+    <dt>BM25</dt><dd>A word-overlap ranking function that weights rare words more and damps repeated words and long documents.</dd>
+    <dt>Contrastive learning</dt><dd>Training an encoder so that positive pairs get higher similarity than negatives, here with the InfoNCE loss.</dd>
+    <dt>Contriever</dt><dd>An encoder trained without labels by contrastive learning on random crops of documents; HyDE’s f.</dd>
+    <dt>Corpus</dt><dd>The collection of documents a retriever searches.</dd>
+    <dt>Crop</dt><dd>A random contiguous span of a document; two crops of one document form a positive pair in Contriever’s training.</dd>
+    <dt>Dense bottleneck</dt><dd>The paper’s name for the encoder’s compression of a whole passage into one vector, which it expects to drop hallucinated details.</dd>
+    <dt>Dense retrieval</dt><dd>Search by the inner product of learned vectors for the query and each document.</dd>
+    <dt>DPR</dt><dd>Dense Passage Retrieval (lesson 21): two BERT encoders trained on labelled question–passage pairs.</dd>
+    <dt>Hallucination</dt><dd>Fluent generated text that is not supported by, or contradicts, the facts.</dd>
+    <dt>Hypothetical document</dt><dd>A passage written by a language model to answer a query; it looks relevant but may be wrong.</dd>
+    <dt>In-batch negatives</dt><dd>Using the other pairs’ positives in a training batch as negatives for each pair.</dd>
+    <dt>In-context learning</dt><dd>Steering a language model with examples placed in its prompt, without training it.</dd>
+    <dt>InfoNCE</dt><dd>A softmax cross-entropy loss that asks each item to pick its own positive out of a batch.</dd>
+    <dt>Instruction following</dt><dd>A language model’s ability, from extra training, to do what a written instruction asks.</dd>
+    <dt>MAP</dt><dd>Mean average precision: precision averaged over the ranks of the relevant documents, then over queries.</dd>
+    <dt>Mean pooling</dt><dd>Averaging a Transformer’s token vectors into one vector for the whole text.</dd>
+    <dt>MIPS</dt><dd>Maximum inner product search: finding the stored vectors with the largest dot product with a query vector.</dd>
+    <dt>MRR</dt><dd>Mean reciprocal rank: 1 / the rank of the first relevant document, averaged over queries.</dd>
+    <dt>nDCG@10</dt><dd>Normalised discounted cumulative gain at 10: relevance in the top ten weighted by 1/log₂(rank + 1), divided by the best possible.</dd>
+    <dt>Recall@k</dt><dd>The fraction of a query’s relevant documents found in the top k.</dd>
+    <dt>Relevance judgement</dt><dd>A person’s record that a document satisfies a test query.</dd>
+    <dt>Temperature</dt><dd>A divisor of the scores before a softmax: small makes it peaked, large makes it flat.</dd>
+    <dt>t-SNE</dt><dd>A way to draw high-dimensional points in 2-D that keeps close neighbours close.</dd>
+    <dt>Zero-shot retrieval</dt><dd>Search on a task without any relevance labels or training data for it.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-sources" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources and licences</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Luyu Gao, Xueguang Ma, Jimmy Lin and Jamie Callan, “Precise Zero-Shot Dense Retrieval without Relevance Labels”, Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (ACL 2023), Volume 1: Long Papers, pages 1762–1777; <a href="https://arxiv.org/abs/2212.10496">arXiv:2212.10496</a>, distributed under arXiv’s non-exclusive licence. Sections, tables, figures, footnotes and Appendix A follow the ACL version.</li>
+    <li><b>The code:</b> <a href="https://github.com/texttron/hyde/tree/74101c5157e04f7b57559e7da8ef4a4e5b6da82b">texttron/hyde</a>, commit 74101c5 (25 January 2023), the version from the time of the paper: <code>src/hyde/hyde.py</code>, <code>promptor.py</code>, <code>generator.py</code> and the demo notebooks. The repository has no licence file, so the book only links to files and lines and quotes short identifiers and default values; everything that runs here is re-implemented from the paper.</li>
+    <li><b>In this book:</b> <a href="hyde.js">hyde.js</a> (mean pooling with its gradient, the toy Contriever’s crops and contrastive loss, the toy Contriever-ft, the writer’s instructions, sampling and instruction tuning, the query sets, the HyDE vector and the metrics; gradients checked against finite differences in <code>_work/gradcheck.js</code>), <a href="lab.js">lab.js</a> (widget helpers), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-weights.js">toy-weights.js</a> and <a href="toy-results.js">toy-results.js</a> (stored toy models and runs). <a href="bert.js">bert.js</a>, <a href="wiki.js">wiki.js</a> and <a href="dpr.js">dpr.js</a> come unchanged from lesson 21; <a href="t5.js">t5.js</a>, <a href="rag.js">rag.js</a> and <a href="ui.js">ui.js</a> unchanged from lesson 22.</li>
+    <li><b>Cited by the paper and named in the book:</b> Izacard et al. (2021), Contriever; Ouyang et al. (2022), InstructGPT; Brown et al. (2020), GPT-3; Karpukhin et al. (2020), DPR; Xiong et al. (2021), ANCE; Ni et al. (2022), GTR; Wei et al. (2022), FLAN; Thakur et al. (2021), BEIR; Bajaj et al. (2016), MS MARCO; Craswell et al. (2020, 2021), TREC DL; Zhang et al. (2021), Mr.TyDi; Lin et al. (2021), Pyserini; Johnson et al. (2021), billion-scale similarity search; Wang et al. (2022) and Dai et al. (2023), automatic labelling. Also named: Robertson and Zaragoza (2009), BM25; van der Maaten and Hinton (2008), t-SNE; Nogueira et al. (2019), Doc2Query; Wang, Yang and Wei (2023), Query2doc.</li>
+    <li><b>In this collection:</b> <a href="../bert/">BERT (9)</a>, <a href="../gpt3/">GPT-3 (10)</a>, <a href="../t5/">T5 (11)</a>, <a href="../dpr/">DPR (21)</a>, <a href="../rag/">RAG (22)</a>; next, <a href="../colbert/">ColBERT (24)</a>.</li>
+  </ul>
+  <p class="small">Figures: no figure of the paper is reproduced; Figure 1 is run live on the toy, Figure 2’s examples are described in words, Figure 3 is described and its method (t-SNE) rerun on the toy’s own vectors, and all tables are redrawn as interactive charts from their printed content. Tiny Wiki, its people, towns and queries, and all toy models and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">HyDE Interactive Web Book, lesson 23 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Gao et al. (2023), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → lesson 21’s toy BERT, Tiny Wiki and DPR, lesson 11’s toy T5 and lesson 22’s generator helpers, this book’s HyDE code, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="bert.js"></script>
+<script src="wiki.js"></script>
+<script src="dpr.js"></script>
+<script src="t5.js"></script>
+<script src="rag.js"></script>
+<script src="hyde.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="lab.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
