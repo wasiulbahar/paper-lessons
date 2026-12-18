@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG · Interactive Web Book · Modern AI in 49 Papers</title>
+<meta name="description" content="An interactive web book that teaches “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks” (Lewis et al., 2020) from absolute zero: parametric and non-parametric memory, language models and encoder-decoders, the DPR retriever, latent variables and marginalisation, RAG-Sequence and RAG-Token, their gradients, decoding, the index, every result of the paper with its exact numbers, and a toy RAG you can train in your browser.">
+<link rel="icon" href="../cover.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  :root { --accent: #5b4bb7; --accent-soft: #ecebfa; --accent-ink: #2f2670; }
+  :root[data-theme="dark"] { --accent: #a99cf0; --accent-soft: #211d3a; --accent-ink: #e4e0fb; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #a99cf0; --accent-soft: #211d3a; --accent-ink: #e4e0fb; } }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .widget svg { max-width: 100%; height: auto; }
+  .widget canvas { max-width: 100%; }
+  table.data th, .mtab th { text-transform: none; letter-spacing: 0; }
+  .widget code { font-size: 12px; }
+  .widget select { max-width: 100%; min-width: 0; }
+  .widget input[type="text"] { box-sizing: border-box; }
+  .widget .controls, .widget .controls > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 600px) { .widget select { max-width: calc(100vw - 130px); } }
+  .callout code { overflow-wrap: anywhere; }
+  .mtab td.num, .mtab th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mtab tr.hi td { background: var(--accent-soft); }
+  .mtab td { white-space: nowrap; }
+  .widget button:disabled { opacity: .55; cursor: default; }
+  .widget .ok { color: #2f855a; font-weight:600; } .widget .bad { color: #c0392b; }
+  .cols2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; } @media (max-width: 700px) { .cols2 { grid-template-columns: 1fr; } }
+  .widget mark { background: #fbe7a1; color: inherit; padding: 0 2px; border-radius: 2px; } :root[data-theme="dark"] .widget mark { background: #6b5514; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .widget mark { background: #6b5514; } }
+  @media (max-width: 480px) { .katex-display > .katex { font-size: .86em; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+
+<body data-store="ai49:rag:" data-lesson="rag" data-theme-key="ai49:theme">
+
+<div class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <a class="brand" href="#top"><span class="mark">RAG</span><span>Interactive Web Book</span></a>
+  <a class="icon-btn home-link" href="../" title="Modern AI in 49 Papers">← 49 Papers</a>
+  <div class="spacer"></div>
+  <div class="progress-wrap" title="Chapters marked as read"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="progress-label" id="progressLabel"></span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">◐</button>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Contents"></nav>
+<main>
+
+<!-- ============================================================ COVER -->
+<div class="hero" id="top">
+  <div class="eyebrow">Modern AI in 49 Papers · Lesson 22</div>
+  <div class="lesson-strip" id="lessonStrip"></div>
+  <h1>Retrieval-Augmented Generation,<br><em>from zero.</em></h1>
+  <p class="sub">A language model that has read Wikipedia keeps much of it in its weights, and can answer questions from memory. But nobody can read that memory, nobody can correct one fact in it without retraining, and when a fact is missing the model still answers, fluently and wrongly. Retrieval-Augmented Generation gives a generator a second memory it can read: an index of 21 million Wikipedia passages. For every input a retriever (DPR, lesson 21) fetches a handful of passages, a generator (BART) reads each one, and the model averages its predictions over the passages, weighting each by how relevant the retriever thinks it is. Both parts are trained together from input–output pairs alone; nobody says which passage was the right one. The result set a new state of the art in open-domain question answering, wrote more factual Jeopardy questions than BART, and could be updated about new world leaders by swapping its index, without any training. This book starts from “what does a language model remember?”, unpacks every formula, walks through every result of the paper with its exact numbers, and lets you train a small RAG in your browser.</p>
+  <p class="meta">Based on <a href="https://arxiv.org/abs/2005.11401">Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman Goyal, Heinrich Küttler, Mike Lewis, Wen-tau Yih, Tim Rocktäschel, Sebastian Riedel and Douwe Kiela, “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks”, NeurIPS 2020 (arXiv:2005.11401)</a>. Section and table numbers follow the NeurIPS version; the appendices are those of arXiv v4. The paper is under arXiv’s non-exclusive licence, so its figures are redrawn and its numbers quoted. The authors’ released implementation is the RAG port in <a href="https://github.com/huggingface/transformers/tree/818878dc881a32c949844f734af5a8ce25385660/examples/rag">HuggingFace Transformers</a> (Apache 2.0); this book links to v3.5.0 (commit 818878d, November 2020) and copies none of it. This book is an independent educational companion, not an official publication of the authors.</p>
+  <div class="hero-demo"><div class="widget" data-widget="heroRag"></div></div>
+  <div class="btn-row">
+    <a class="btn primary" href="#ch-idea">Start reading →</a>
+    <a class="btn" id="resumeBtn" href="#">Resume where you left off</a>
+    <a class="btn" href="https://arxiv.org/abs/2005.11401">The paper</a>
+  </div>
+</div>
+
+<section class="chapter" id="ch-howto" data-title="How to read this book" data-part="Front matter" data-nonum>
+  <header>
+    <div class="kicker">Front matter</div>
+    <h2 class="title">How to read this book</h2>
+    <p class="lede">55 short chapters, 5 parts, and 56 things you can poke.</p>
+  </header>
+  <p>This book assumes you know <strong>nothing</strong> about machine learning. Every new idea arrives with a picture or a widget, and every formula is unpacked symbol by symbol. It is lesson 22 of <a href="../">Modern AI in 49 Papers</a> and it stands on its own, though <a href="../t5/">T5 (lesson 11)</a> supplies the toy generator and <a href="../dpr/">Dense Passage Retrieval (lesson 21)</a> the toy retriever and Tiny Wiki, the made-up encyclopaedia the toy reads.</p>
+  <div class="roadmap">
+    <div class="card"><b>Part I · Foundations</b><span>Chapters 1–13. Knowledge-intensive tasks, knowledge in weights and in an index, the chain rule, encoder-decoders and teacher forcing, BART and span corruption, the DPR retriever, latent variables, log-sum-exp, the top-K approximation, earlier systems and the metrics.</span></div>
+    <div class="card"><b>Part II · The method</b><span>Chapters 14–29. The pipeline of Figure 1, the retriever’s distribution, what the generator reads, RAG-Sequence and RAG-Token, when they differ, posteriors, gradients, the fixed index, the training recipe, both decoders, the index’s memory, parameter counts, retrieval collapse and the released code.</span></div>
+    <div class="card"><b>Part III · The toy</b><span>Chapters 30–42. Three toy tasks on Tiny Wiki; a toy generator pre-trained with span corruption; a toy RAG trained live in your browser; and the paper’s experiments rerun on the toy: closed book against RAG, frozen and BM25 retrievers, learning to retrieve from scratch, the number of passages, two-fact questions, posteriors per token, fact verification and index hot-swapping.</span></div>
+    <div class="card"><b>Part IV · The paper’s results</b><span>Chapters 43–51. Every table with its exact numbers: the datasets, open-domain QA, generation and fact verification, example outputs, human judgements, diversity, retrieval ablations, hot-swapping and FEVER evidence.</span></div>
+    <div class="card"><b>Part V · Discussion</b><span>Chapters 52–54. Limits, what came after, and the paper on one page.</span></div>
+  </div>
+  <h3>Signposts</h3>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Plain-language pictures of what is going on.</p></div>
+  <div class="callout math"><div class="ct">∑ The math</div><p>The precise statement, with every symbol explained.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Where the idea appears, with numbers and words taken directly from the paper. Tags like <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2</a> link to it; numbering follows the NeurIPS version, appendices arXiv v4.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>These boxes cite <a href="https://github.com/huggingface/transformers/tree/818878dc881a32c949844f734af5a8ce25385660">huggingface/transformers</a> at commit 818878d by file and line. The book’s own files are <a href="rag.js">rag.js</a> (the retrievers, RAG-Sequence and RAG-Token with exact gradients, both decoders, the toy tasks, re-implemented from the paper), <a href="t5.js">t5.js</a> (lesson 11’s toy T5, the generator), and from lesson 21 <a href="dpr.js">dpr.js</a>, <a href="wiki.js">wiki.js</a> and <a href="bert.js">bert.js</a> (Tiny Wiki, BM25, the toy BERT encoders).</p></div>
+  <p>Widgets have a title, a one-line instruction, then controls. Your progress (chapters you mark as read, light/dark choice) is remembered in your own browser only.</p>
+  <div class="callout warn"><div class="ct">⚠ About the toy</div><p>What is <b>exact</b>: every number about the paper’s data, models and results, from the paper. What is a <b>toy</b>: a 2-layer, 48-dimensional T5-style generator (138,016 parameters) instead of BART-large; lesson 21’s toy DPR instead of BERT-base encoders; Tiny Wiki, 136 made-up articles cut into 560 passages instead of 21 million; 774 made-up training questions. The toy runs the paper’s <em>procedure</em> and shows its mechanisms, not its numbers; every toy number is marked “toy”. Where the toy disagrees with the paper, the toy chapters say so.</p></div>
+</section>
+
+<section class="chapter" id="ch-idea" data-title="The idea in one page" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">The idea in one page</h2>
+    <p class="lede">Look it up, then write the answer.</p>
+  </header>
+  <p>A language model such as T5 (lesson 11) or GPT-3 (lesson 10) can answer “who wrote The Sun Also Rises?” without looking anything up: during pre-training it read so much text that the fact ended up stored in its weights. That store has three problems. It cannot be read: nobody can point to the weights that hold the fact. It cannot be corrected: changing one fact means training again. And when the fact is missing, the model still writes something fluent, which is often wrong.</p>
+  <p>Retrieval-Augmented Generation (RAG) gives the model a second memory it can read. For each input, a <b>retriever</b> (DPR, lesson 21) finds the K passages of Wikipedia whose vectors best match the input. A <b>generator</b> (BART, an encoder-decoder like T5) reads the input together with one passage at a time and writes the output word by word. RAG does not pick one passage: it treats “which passage” as unknown and averages the generator’s predictions over the K passages, each weighted by how likely the retriever thinks it is.</p>
+  <div class="widget" data-widget="heroRag"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The paper calls the two stores <b>parametric memory</b> (knowledge in the weights of BART) and <b>non-parametric memory</b> (the index of Wikipedia passages, which can be read, edited and swapped). RAG trains both parts together on input/output pairs only, without ever being told which passage was the right one: the retriever learns from whether its passages helped the generator.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We endow pre-trained, parametric-memory generation models with a non-parametric memory through a general-purpose fine-tuning approach which we refer to as retrieval-augmented generation (RAG)” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §1</a>. RAG sets the state of the art on three open-domain QA datasets at the time: 44.5 exact match on Natural Questions against 41.5 for DPR’s extractive system and 36.6 for T5-11B with special pre-training <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper Table 1</a>.</p></div>
+  <p>This book builds it from zero. Part I covers what RAG combines: knowledge-intensive tasks, the two kinds of memory, language models and encoder-decoders, the retriever of lesson 21, latent variables and how to sum them out, and the metrics. Part II goes through the method with the released code: the two RAG models, their gradients, decoding, and the index. Part III trains a toy RAG on Tiny Wiki, the made-up encyclopaedia of lesson 21, and repeats the paper’s experiments on it. Part IV gives every result of the paper with its exact numbers, and Part V covers the limits.</p>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does RAG’s retriever give the generator?", "o": ["The answer, copied from Wikipedia", "The K passages whose vectors best match the input, each with a probability", "A single passage chosen by a human annotator", "New weights for the generator"], "a": 1, "e": "The retriever returns the top K documents and a distribution p_η(z|x) over them; the generator conditions on each <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2<\/a>.", "h": "Several passages, each weighted."},
+    {"q": "In the paper’s words, what is the non-parametric memory?", "o": ["BART’s weights", "The dense vector index of Wikipedia", "The training data", "The beam search"], "a": 1, "e": "“We refer to the document index as the non-parametric memory” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.2<\/a>; the generator’s parameters are the parametric memory <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.3<\/a>.", "h": "Which memory has no trained weights?"},
+    {"q": "How does RAG learn which passages to retrieve?", "o": ["From labels that mark the gold passage for each question", "From the output likelihood alone: passages that help the generator get more weight", "It does not: the retriever is never changed"], "a": 1, "e": "“We jointly train the retriever and generator components without any direct supervision on what document should be retrieved” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "What supervision does the paper say it does not use?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-kitasks" data-title="Knowledge-intensive tasks" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Knowledge-intensive tasks</h2>
+    <p class="lede">Tasks a person would need to look up.</p>
+  </header>
+  <p>The paper targets <b>knowledge-intensive tasks</b>: tasks that a person could not reasonably do without an external source of knowledge. Answering “what is the capital of Peru?” needs a fact; summarising a paragraph does not.</p>
+  <p>It evaluates four kinds. <b>Open-domain question answering</b>: a short question, a short answer, no passage given (Natural Questions, TriviaQA, WebQuestions, CuratedTrec). <b>Abstractive question answering</b>: a full-sentence answer (MS-MARCO). <b>Question generation</b>: from an answer such as “The World Cup”, write a Jeopardy clue that leads to it. <b>Fact verification</b>: decide whether a claim is supported or refuted by Wikipedia (FEVER).</p>
+  <div class="widget" data-widget="kiTasks"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>What the four have in common is that the input alone does not contain what is needed. One model and one recipe handle all four: the output is always a string of tokens, even for FEVER, whose output is a single token standing for the class.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Knowledge-intensive tasks are “tasks that humans could not reasonably be expected to perform without access to an external knowledge source” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §1</a>. For FEVER, the class labels are mapped “to single output tokens” and the model is trained “with claim-class pairs” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §3.4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which task is knowledge-intensive in the paper’s sense?", "o": ["Answering “who is the president of Peru?” with no passage given", "Correcting the grammar of a sentence", "Translating a sentence word by word"], "a": 0, "e": "The answer depends on a fact about the world that the input does not contain <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §1<\/a>.", "h": "Could you do it without looking anything up?"},
+    {"q": "How does RAG handle FEVER, a classification task?", "o": ["With a separate classifier head and no generator", "By generating one token that stands for the class", "By retrieving the label from Wikipedia"], "a": 1, "e": "FEVER labels are mapped to single output tokens <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §3.4<\/a>; with a one-token target the two RAG models coincide <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.1<\/a>.", "h": "Everything is generation."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-param" data-title="Knowledge in the weights" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Knowledge in the weights</h2>
+    <p class="lede">What a pre-trained model remembers.</p>
+  </header>
+  <p>Pre-training a language model means asking it, millions of times, to predict missing or next words of real text. To fill “Hemingway’s debut novel, ___, was published in 1926”, the cheapest strategy is to have learnt the title. So facts end up stored in the weights, and the model can be asked about them directly: Roberts et al. (2020) fine-tuned T5 on question/answer pairs with no passage at all, a set-up called <b>closed-book</b> question answering.</p>
+  <p>The widget asks the toy generator of this book, pre-trained on Tiny Wiki’s articles with T5’s span corruption (lesson 11) and never fine-tuned, to fill in one fact of an article.</p>
+  <div class="widget" data-widget="paramProbe"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Closed-book models work better the bigger they are, because more parameters store more facts: T5-11B reaches 34.5 exact match on Natural Questions. But the store is opaque and frozen. To update a fact, the model must be trained again, and nothing marks a confident wrong answer as wrong.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §1</a>, but “they cannot easily expand or revise their memory, can’t straightforwardly provide insight into their predictions, and may produce ‘hallucinations’” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §1</a>. T5-11B closed-book scores 34.5 on NQ, and 36.6 with salient span masking (SSM) pre-training <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper Table 1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is closed-book question answering?", "o": ["Answering from a book chosen by the user", "Answering from the model’s weights only, with no retrieved text", "Answering with the help of a retriever but no generator"], "a": 1, "e": "Closed-book models “generate answers, but which do not exploit retrieval, instead relying purely on parametric knowledge” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §3.1<\/a>.", "h": "The book is closed."},
+    {"q": "Which of these is a downside the paper names for parametric-only models?", "o": ["They cannot easily revise their memory", "They cannot generate text", "They need a document index"], "a": 0, "e": "The introduction lists: no easy expansion or revision, no insight into predictions, hallucinations <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §1<\/a>.", "h": "Think about changing one fact."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-nonparam" data-title="Knowledge in an index" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Knowledge in an index</h2>
+    <p class="lede">A memory you can read and edit.</p>
+  </header>
+  <p>The other way to store knowledge is to keep the text itself. A <b>non-parametric</b> memory is a collection of documents plus a way to find the right ones. It is called non-parametric because its size is not fixed by a set of weights: adding a document adds memory without training anything.</p>
+  <p>RAG’s memory is Wikipedia from December 2018, cut into 21 million passages of 100 words, each stored as a vector by DPR’s passage encoder. Reading it means retrieving passages; editing it means changing the text and recomputing the vectors of the changed passages.</p>
+  <div class="widget" data-widget="nonparamEdit"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The paper lists two properties that weights do not have. The memory is <b>human-readable</b>: one can look at the passages the model used. And it is <b>human-writable</b>: one can change a passage and the model’s answer follows, without retraining. Part III tests the second claim on the toy (index hot-swapping).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“A key feature of our memory is that it is comprised of raw text rather distributed representations, which makes the memory both (i) human-readable, lending a form of interpretability to our model, and (ii) human-writable, enabling us to dynamically update the model’s memory by editing the document index” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §5</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is the document index called non-parametric memory?", "o": ["It stores knowledge as text, outside any trained weights; adding documents needs no training", "Because it has no numbers in it", "Because it is not used at test time"], "a": 0, "e": "The index holds vectors of raw text passages; the trained parameters are the encoders and the generator <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.2<\/a>, <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper App. G<\/a>.", "h": "Where is the knowledge kept?"},
+    {"q": "What does “human-writable” mean for RAG’s memory?", "o": ["People can write new training data", "Editing the documents changes what the model knows, without retraining", "The model writes Wikipedia articles"], "a": 1, "e": "The memory can be updated “by editing the document index” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §5<\/a>.", "h": "Change the text, change the answer."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lm" data-title="Probability of a sentence" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Probability of a sentence</h2>
+    <p class="lede">One token at a time.</p>
+  </header>
+  <p>A generator assigns a probability to every possible output y = (y₁, …, y_N), a sequence of N tokens. It does so one token at a time, each conditioned on the input x and on the tokens before it. The <b>chain rule of probability</b> turns these N small predictions into the probability of the whole sequence.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ p(y \mid x) \;=\; \prod_{i=1}^{N} p(y_i \mid x,\, y_{1:i-1}) \]
+  <p>Here \(y_i\) is the i-th output token and \(y_{1:i-1}\) the tokens before it (nothing, for i = 1). Each factor is a softmax over the whole vocabulary. Products of many numbers below 1 become tiny, so in practice one adds logarithms: \(\log p(y \mid x) = \sum_i \log p(y_i \mid x, y_{1:i-1})\).</p>
+  </div>
+  <div class="widget" data-widget="chainRule"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>RAG’s generator is such a model with one more input: the retrieved passage z. The paper writes its factors as \(p_\theta(y_i \mid x, z, y_{1:i-1})\), where θ are the generator’s parameters. Everything in Part II is about how to combine these factors across several passages.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The generator “generates a current token based on a context of the previous i−1 tokens \(y_{1:i-1}\), the original input x and a retrieved passage z” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The generator gives an output tokens probabilities 0.5, 0.4 and 0.9. What is p(y|x)?", "o": ["1.8", "0.18", "0.9", "0.5"], "a": 1, "e": "Multiply: 0.5 × 0.4 × 0.9 = 0.18.", "h": "The chain rule multiplies."},
+    {"q": "Why do implementations add log-probabilities instead of multiplying probabilities?", "o": ["Products of many small numbers underflow; sums of logarithms stay in range", "Logarithms are faster to compute than products", "Because probabilities can be negative"], "a": 0, "e": "log of a product is the sum of the logs, and sums of moderate negative numbers are safe in floating point.", "h": "What happens to 0.1²⁰⁰ in a computer?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-seq2seq" data-title="Encoder and decoder" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Encoder and decoder</h2>
+    <p class="lede">Read the input once, write the output token by token.</p>
+  </header>
+  <p>An <b>encoder-decoder</b> (sequence-to-sequence) transformer has two stacks. The <b>encoder</b> reads the whole input with attention in both directions and turns each input token into a vector. The <b>decoder</b> writes the output: at step i it attends to the tokens it has written so far (never to later ones) and, through <b>cross-attention</b>, to all of the encoder’s vectors, then gives a probability to every vocabulary token.</p>
+  <p>During training the decoder is fed the true previous tokens (<b>teacher forcing</b>) and the loss is the <b>cross-entropy</b>: minus the log-probability of each true token, summed over the target.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \mathcal{L}(x, y) \;=\; -\log p_\theta(y \mid x) \;=\; -\sum_{i=1}^{N} \log p_\theta(y_i \mid x, y_{1:i-1}) \]
+  <p>One forward pass computes all N factors at once, because the true previous tokens are known. At test time they are not: the decoder generates one token, appends it, and runs again.</p>
+  </div>
+  <div class="widget" data-widget="teacherForce"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>RAG feeds the encoder the input and one passage, concatenated. Cross-attention is how the decoder reads the passage while writing. Nothing in the generator is changed for RAG: the trick is in how its outputs for K different passages are combined.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The toy generator is lesson 11’s toy T5 (<a href="t5.js">t5.js</a>): pre-norm blocks, relative position buckets, cross-attention in every decoder block, an output layer tied to the embeddings. <code>Model.loss</code> computes the teacher-forced cross-entropy; <code>Model.greedy</code> decodes.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In teacher forcing, what does the decoder see at step i?", "o": ["The true target tokens y₁ … y_{i−1}", "Its own previous predictions", "The whole target, including y_i"], "a": 0, "e": "Training feeds the true prefix, so all N positions are computed in one pass; generation has to feed back its own outputs.", "h": "Teacher = the true answer."},
+    {"q": "How does the decoder read the passage that RAG concatenates to the input?", "o": ["Through the retriever’s vectors", "Through cross-attention to the encoder’s output vectors", "It does not read it; only the encoder does"], "a": 1, "e": "The encoder turns the concatenated input into vectors; every decoder block attends to them.", "h": "Which attention crosses from decoder to encoder?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-bart" data-title="BART, the generator" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">BART, the generator</h2>
+    <p class="lede">A pre-trained denoising encoder-decoder.</p>
+  </header>
+  <p>RAG’s generator is <b>BART-large</b> (Lewis et al., 2020): an encoder-decoder transformer with about 400 million parameters, pre-trained to repair corrupted text. The corruption mixes several noising functions: masking spans, deleting tokens, shuffling sentences. Fine-tuned, BART was then the strongest model of its size on summarisation and question answering.</p>
+  <p>T5 (lesson 11) is the same kind of model with a different corruption: it replaces spans by sentinel tokens and generates only the missing spans. The toy of this book uses T5’s corruption, because lesson 11 already explains it.</p>
+  <div class="widget" data-widget="spanCorrupt"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Why a pre-trained generator? Pre-training on Wikipedia-like text gives the generator both a parametric memory and the ability to copy and rephrase what it reads. RAG fine-tunes it, and its retriever, on each task.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We use BART-large [32], a pre-trained seq2seq transformer [58] with 400M parameters. To combine the input x with the retrieved content z when generating from BART, we simply concatenate them” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2.3</a>. Appendix G counts 406M trainable parameters for BART-large <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. G</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>The released code accepts other generators too: the RAG classes take any encoder-decoder, and the code notes where T5 differs from BART (T5 has no start token) <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L926-L928">modeling_rag.py L926–928</a>. The toy’s T5-style generator is therefore a supported variant, not BART itself.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How is BART pre-trained?", "o": ["To predict the next word only", "To reconstruct text from a corrupted version (masked spans, deletions, shuffled sentences)", "On question/answer pairs"], "a": 1, "e": "BART is pre-trained with a denoising objective and several noising functions <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.3<\/a>.", "h": "Denoising."},
+    {"q": "How does RAG give BART the retrieved passage?", "o": ["It concatenates the passage and the input into one encoder input", "It adds the passage vector to the decoder’s output", "It retrieves inside BART’s attention layers"], "a": 0, "e": "“We simply concatenate them” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.3<\/a>.", "h": "The simplest possible way."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-retriever" data-title="The retriever, from lesson 21" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">The retriever, from lesson 21</h2>
+    <p class="lede">Vectors for questions and passages.</p>
+  </header>
+  <p>RAG’s retriever is DPR (lesson 21). A <b>question encoder</b> q(x) and a <b>document encoder</b> d(z), both BERT-base, each turn a text into a vector of 768 numbers, the output at the [CLS] token. A passage’s score for an input is the dot product d(z)ᵀq(x). The top K passages are found by <b>maximum inner product search</b> (MIPS) over the stored vectors of all 21 million passages.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ p_\eta(z \mid x) \;\propto\; \exp\!\big(d(z)^{\top} q(x)\big), \qquad d(z) = \mathrm{BERT}_d(z),\quad q(x) = \mathrm{BERT}_q(x) \]
+  <p>η stands for the retriever’s parameters. “∝” means “proportional to”: exponentiate the scores and divide by their sum, a softmax. In practice the sum runs only over the K retrieved passages; Part II shows how.</p>
+  </div>
+  <div class="widget" data-widget="retrieverRecap"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>RAG starts from DPR’s trained encoders, which were trained with gold passages on Natural Questions and TriviaQA. During RAG training the question encoder keeps learning, from the generator’s signal alone. The document encoder, and with it the 21 million stored vectors, stays fixed.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“The retrieval component p_η(z|x) is based on DPR [26]. DPR follows a bi-encoder architecture” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2.2</a>. “We use a pre-trained bi-encoder from DPR to initialize our retriever and to build the document index. This retriever was trained to retrieve documents which contain answers to TriviaQA [24] questions and Natural Questions [29]” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2.2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does p_η(z|x) ∝ exp(d(z)ᵀq(x)) say?", "o": ["A passage’s probability grows exponentially with its dot-product score", "A passage’s probability equals its score", "Every passage has the same probability"], "a": 0, "e": "The scores are turned into probabilities by a softmax <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.2<\/a>.", "h": "exp, then normalise."},
+    {"q": "Which encoder does RAG keep fixed during training?", "o": ["The question encoder", "The document encoder (and so the index)", "Both", "Neither"], "a": 1, "e": "Updating BERT_d would require rebuilding the index; RAG keeps it fixed and fine-tunes only BERT_q and BART <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "Which one produced 21 million stored vectors?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-latent" data-title="Latent variables" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Latent variables</h2>
+    <p class="lede">Sum over what you do not know.</p>
+  </header>
+  <p>A <b>latent variable</b> is a quantity that matters for a prediction but is never observed. In RAG it is the passage z: the training data says “this question, this answer”, never “this passage”. The way to handle an unknown is to consider every value it could take, weight each by its probability, and add: this is <b>marginalisation</b>.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ p(y \mid x) \;=\; \sum_{z} p(z \mid x)\, p(y \mid x, z) \]
+  <p>\(p(z \mid x)\) is the <b>prior</b>: how likely passage z is before seeing the answer. \(p(y \mid x, z)\) is the <b>likelihood</b> of the answer given that passage. After seeing y, Bayes’ rule gives the <b>posterior</b></p>
+  \[ p(z \mid x, y) \;=\; \frac{p(z \mid x)\, p(y \mid x, z)}{\sum_{z'} p(z' \mid x)\, p(y \mid x, z')}, \]
+  <p>the share of p(y|x) that passage z contributed.</p>
+  </div>
+  <div class="widget" data-widget="mixture"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The posterior is the training signal for the retriever. If the answer is likely given passage 2 and unlikely given passage 1, the posterior moves weight to passage 2. Training pushes the prior p(z|x) toward that posterior, so the retriever learns which passages help, without labels. <a href="#ch-grad">Chapter 21</a> derives this exactly.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“To train the retriever and generator end-to-end, we treat the retrieved document as a latent variable. We propose two models that marginalize over the latent documents in different ways to produce a distribution over generated text” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Prior 0.6 and 0.4 for two passages; likelihoods of the answer 0.1 and 0.5. What is p(y|x)?", "o": ["0.6", "0.26", "0.3", "0.05"], "a": 1, "e": "0.6 × 0.1 + 0.4 × 0.5 = 0.06 + 0.20 = 0.26.", "h": "Weight each likelihood by its prior."},
+    {"q": "In the same example, what is the posterior of the second passage?", "o": ["0.4", "0.5", "About 0.77"], "a": 2, "e": "0.20 / 0.26 ≈ 0.77: the answer is much likelier under the second passage, so it takes most of the posterior.", "h": "Its share of 0.26."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-lse" data-title="Log-sum-exp" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Log-sum-exp</h2>
+    <p class="lede">Adding probabilities that are stored as logarithms.</p>
+  </header>
+  <p>Generators produce log-probabilities, and a whole answer’s log-probability can be −40 or less: exp(−40) is about 4·10⁻¹⁸, and exp(−800) is 0 in double precision. To add probabilities that are stored as logarithms, one uses <b>log-sum-exp</b> with a shift.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \log \sum_k e^{a_k} \;=\; m + \log \sum_k e^{a_k - m}, \qquad m = \max_k a_k \]
+  <p>After the shift the largest term is e⁰ = 1, so nothing overflows and the biggest term never underflows. RAG-Sequence uses it once per example, over the K passages: \(a_z = \log p_\eta(z \mid x) + \sum_i \log p_\theta(y_i \mid x, z, y_{1:i-1})\).</p>
+  </div>
+  <div class="widget" data-widget="lseDemo"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The released code calls <code>logsumexp</code> over the passage dimension: <code>ll = ll.logsumexp(1)  # logsumexp over docs</code> in RAG-Sequence’s loss <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L960">modeling_rag.py L960</a>, and <code>torch.logsumexp(log_prob_sum, dim=1)</code> in RAG-Token’s <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L1088">L1088</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "log-sum-exp of −1000 and −1001?", "o": ["About −999.69", "−2001", "−1000.5", "It cannot be computed"], "a": 0, "e": "m = −1000; −1000 + log(1 + e⁻¹) = −1000 + 0.313 = −999.687.", "h": "Shift by the maximum."},
+    {"q": "Why not compute log(exp(a) + exp(b)) directly?", "o": ["It gives a different answer", "exp of a large negative number underflows to 0, and log(0) is −∞", "It is slower"], "a": 1, "e": "The shifted form computes the same value without underflow.", "h": "Try exp(−800)."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-topk" data-title="A top-K approximation" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">A top-K approximation</h2>
+    <p class="lede">21 million terms, five kept.</p>
+  </header>
+  <p>The sum over z should run over all 21 million passages, each needing a pass of the generator. That is impossible. RAG keeps only the K passages with the highest retriever score and treats the rest as zero. If the retriever’s softmax puts almost all its mass on a few passages, the error is small.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \sum_{z \in \text{all}} p_\eta(z \mid x)\, p_\theta(y \mid x, z) \;\approx\; \sum_{z \in \text{top-}K(p_\eta(\cdot \mid x))} p_\eta(z \mid x)\, p_\theta(y \mid x, z) \]
+  <p>In the code, the softmax is taken over the K retrieved scores only, so the K weights add up to 1: the top-K prior is renormalised.</p>
+  </div>
+  <div class="widget" data-widget="topkMass"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The approximation is good when the retriever is confident and right, and harmless when a passage outside the top K would have had low likelihood anyway. It hurts when the useful passage sits just outside the top K: Part III varies K at test time to see how much.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>RAG-Sequence’s p(y|x) is written with “≈” and a sum over “z ∈ top-k(p(·|x))” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2.1</a>. The paper trains with k ∈ {5, 10} and sets k for test time on dev data <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §3</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>doc_logprobs = torch.nn.functional.log_softmax(doc_scores, dim=1)</code> normalises over the retrieved documents only <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L940">modeling_rag.py L940</a>; the default is <code>n_docs=5</code> <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/configuration_rag.py#L94">configuration_rag.py L94</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the code, what do the K weights p_η(z|x) add up to?", "o": ["1: the softmax is over the K retrieved scores only", "Less than 1: the rest belongs to unretrieved passages", "K"], "a": 0, "e": "log_softmax over doc_scores of shape (batch, K) renormalises the top K.", "h": "Look at the dimension of the softmax."},
+    {"q": "When is the top-K approximation poor?", "o": ["When the retriever is confident and right", "When a passage that would make the answer likely ranks just below K", "When K is large"], "a": 1, "e": "Then a large term of the true sum is dropped.", "h": "What does the sum lose?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-before" data-title="Before RAG" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">Before RAG</h2>
+    <p class="lede">Extractive readers, REALM and closed-book models.</p>
+  </header>
+  <p>Three lines of work led to RAG. <b>Retrieve-and-extract</b> systems (DrQA, 2017; ORQA, 2019; DPR, 2020) retrieve passages and point to an answer span inside one of them: answers must appear word for word. <b>REALM</b> (Guu et al., 2020) and ORQA trained a retriever together with a masked language model through a latent passage, as RAG does, but only for extractive question answering, and REALM needed a special pre-training. <b>Closed-book</b> models (T5, GPT-3) generate answers from their weights alone.</p>
+  <p>RAG combines a pre-trained retriever with a pre-trained generator, so neither needs special pre-training, and it generates instead of extracting.</p>
+  <div class="widget" data-widget="beforeTimeline"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“REALM [20] and ORQA [31], two recently introduced models that combine masked language models [8] with a differentiable retriever, have shown promising results, but have only explored open-domain extractive question answering” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §1</a>. RAG “enjoys strong results without expensive, specialized ‘salient span masking’ pre-training” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What limited REALM and ORQA, in the paper’s account?", "o": ["They only covered extractive open-domain question answering", "They had no retriever", "They could not be trained end to end"], "a": 0, "e": "Both “have only explored open-domain extractive question answering” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §1<\/a>.", "h": "What kind of answers?"},
+    {"q": "What can a generating model do that an extractive reader cannot?", "o": ["Search Wikipedia faster", "Produce an answer that is not written word for word in any passage", "Avoid the retriever"], "a": 1, "e": "An extractive reader can only point to a span; a generator writes the answer and can combine clues <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.1<\/a>.", "h": "Extract versus write."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-metrics" data-title="How the outputs are scored" data-part="Part I">
+  <header>
+    <div class="kicker">Part I · Foundations</div>
+    <h2 class="title">How the outputs are scored</h2>
+    <p class="lede">Exact match, BLEU, ROUGE and accuracy.</p>
+  </header>
+  <p><b>Exact match</b> (EM) compares a predicted answer with the reference answers after normalisation: lower case, punctuation and the articles “a”, “an”, “the” removed, spaces collapsed. A prediction scores 1 if it equals any reference. <b>BLEU-1</b> counts how many of the predicted words appear in the reference (precision, with a penalty for short outputs). <b>ROUGE-L</b> uses the longest common subsequence of the two sentences, a recall-oriented score. <b>Q-BLEU-1</b> is a BLEU variant for questions that gives more weight to matching entities. <b>Label accuracy</b> is the share of correct classes.</p>
+  <div class="widget" data-widget="metricsDemo"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Exact match is strict: “the pound sterling” and “Pound sterling” match after normalisation, “pound” does not. This rewards extractive systems, whose answers are spans of the passage, and is a hard test for a generator that writes answers freely.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>normalize_answer</code> and <code>exact_match_score</code> in the example scripts <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/examples/rag/utils.py#L181-L214">examples/rag/utils.py L181–214</a>.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>For Jeopardy question generation the paper uses “the SQuAD-tuned Q-BLEU-1 metric [42]. Q-BLEU is a variant of BLEU with a higher weight for matching entities and has higher correlation with human judgment for question generation than standard metrics” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §3.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Prediction “The Pound sterling.”, reference “pound sterling”. Exact match?", "o": ["1: after normalisation both are “pound sterling”", "0: the capital letter differs", "0: “The” is extra"], "a": 0, "e": "Lower case, punctuation removed, article removed.", "h": "Normalise first."},
+    {"q": "Which metric is based on the longest common subsequence?", "o": ["BLEU-1", "ROUGE-L", "Exact match"], "a": 1, "e": "ROUGE-L uses the longest common subsequence of prediction and reference.", "h": "L for longest."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-overview" data-title="The whole pipeline" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The whole pipeline</h2>
+    <p class="lede">Figure 1, step by step.</p>
+  </header>
+  <p>Figure 1 of the paper shows RAG as a pipeline from left to right. A <b>query encoder</b> turns the input x into a vector q(x). <b>MIPS</b> finds the K passages z₁ … z_K whose stored vectors d(z) have the largest dot product with q(x). The <b>generator</b> reads x together with each passage and gives the output a probability under each. The K results are combined, weighted by the retriever’s probabilities, into one distribution over outputs. Training runs this whole chain on (x, y) pairs and sends gradients back into the generator and the query encoder: the figure’s “end-to-end backprop through q and p_θ”.</p>
+  <div class="widget" data-widget="fig1Flow"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Four kinds of input go through the same pipeline in Figure 1: a question for question answering, a claim for fact verification (“Barack Obama was born in Hawaii.”), an answer entity for Jeopardy question generation (“The Divine Comedy”), and a request for an abstractive answer (“Define ‘middle ear’”). Only the training pairs differ.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We combine a pre-trained retriever (Query Encoder + Document Index) with a pre-trained seq2seq model (Generator) and fine-tune end-to-end. For query x, we use Maximum Inner Product Search (MIPS) to find the top-K documents z_i. For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper Fig. 1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which parts of Figure 1 receive gradients during training?", "o": ["The query encoder and the generator", "The document index and the generator", "Only the generator", "All three, including the document encoder"], "a": 0, "e": "The figure’s label: end-to-end backprop through q and p_θ. The document encoder and index stay fixed <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "What is fixed?"},
+    {"q": "What does MIPS return in Figure 1?", "o": ["The answer", "The top-K documents for the query vector", "The generator’s next token"], "a": 1, "e": "Maximum Inner Product Search finds the documents whose vectors have the largest dot product with q(x) <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Fig. 1<\/a>.", "h": "Search, not generation."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-prior" data-title="The retriever’s distribution" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The retriever’s distribution</h2>
+    <p class="lede">From K scores to K probabilities.</p>
+  </header>
+  <p>For an input x, the retriever computes q(x) once and scores every passage by d(z)ᵀq(x). It keeps the K best and turns their scores into probabilities with a softmax over just those K. These are RAG’s prior weights: before the generator has said anything, passage 1 gets this much trust, passage 2 that much.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ p_\eta(z_k \mid x) \;=\; \frac{\exp\big(d(z_k)^{\top} q(x)\big)}{\sum_{j=1}^{K} \exp\big(d(z_j)^{\top} q(x)\big)}, \qquad k = 1, \dots, K \]
+  <p>Only differences between scores matter: adding the same number to all K scores changes nothing. A gap of 1 between two scores means a ratio of e ≈ 2.7 between their probabilities; a gap of 5, a ratio of about 148.</p>
+  </div>
+  <div class="widget" data-widget="priorDemo"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>doc_scores = torch.bmm(question_encoder_last_hidden_state.unsqueeze(1), retrieved_doc_embeds.transpose(1, 2)).squeeze(1)</code>: one dot product per retrieved document <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L586-L588">modeling_rag.py L586–588</a>. The vectors <code>retrieved_doc_embeds</code> come from the index and carry no gradient, so the gradient of the scores reaches only the question encoder.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Two retrieved passages score 20 and 18. What is the first one’s probability?", "o": ["About 0.88", "0.53", "1"], "a": 0, "e": "e²/(e² + 1) = 7.39/8.39 ≈ 0.88. Only the difference 2 matters.", "h": "Divide by the smaller exponential."},
+    {"q": "Why can gradients from the generator change the question encoder but not the stored passage vectors?", "o": ["The passage vectors are integers", "The stored vectors are fixed inputs to the dot product; only q(x) is computed by a trained network in the forward pass", "The question encoder has more parameters"], "a": 1, "e": "doc_scores is a dot product of q(x) (a trained network’s output) with stored, fixed vectors <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "Which side of the dot product is computed during training?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-input" data-title="What the generator reads" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">What the generator reads</h2>
+    <p class="lede">Title, text, input.</p>
+  </header>
+  <p>For each of the K passages, the generator’s encoder gets one text: the passage’s title, the separator “ / ”, the passage text, the separator “ // ”, and the input x. So the generator runs K times per input, once per passage, on K different encoder inputs, all ending in the same x.</p>
+  <div class="widget" data-widget="concatInput"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>prefix + doc_title + self.config.title_sep + doc_text + self.config.doc_sep + input_string</code> <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/retrieval_rag.py#L487-L489">retrieval_rag.py L487–489</a>, with <code>title_sep=" / "</code> and <code>doc_sep=" // "</code> as defaults and at most 300 tokens in total (<code>max_combined_length</code>) <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/configuration_rag.py#L92-L95">configuration_rag.py L92–95</a>. A comment above it notes that putting the input first would make truncation easier.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How many times does the generator’s encoder run for one input with K = 5?", "o": ["Once", "Five times, once per retrieved passage", "21 million times"], "a": 1, "e": "Each passage is concatenated with x into its own encoder input.", "h": "One per passage."},
+    {"q": "In the code, which comes first in the generator’s input?", "o": ["The passage title and text, then the input x", "The input x, then the passage", "Only the passage"], "a": 0, "e": "title / text // input <a class=\"cite\" href=\"https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/retrieval_rag.py#L487-L489\">retrieval_rag.py L487–489<\/a>.", "h": "Read the concatenation order."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ragseq" data-title="RAG-Sequence" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">RAG-Sequence</h2>
+    <p class="lede">One passage for the whole answer.</p>
+  </header>
+  <p>RAG-Sequence assumes that one passage is responsible for the whole output. For each retrieved passage z it computes the probability of the entire output under that passage, by the chain rule, and then marginalises over the K passages.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \begin{aligned} p_{\text{RAG-Sequence}}(y \mid x) &\approx \sum_{z \in \text{top-}k(p(\cdot \mid x))} p_\eta(z \mid x)\, p_\theta(y \mid x, z) \\ &= \sum_{z \in \text{top-}k(p(\cdot \mid x))} p_\eta(z \mid x) \prod_{i}^{N} p_\theta(y_i \mid x, z, y_{1:i-1}) \end{aligned} \]
+  <p>Term by term: \(p_\eta(z \mid x)\) is the retriever’s weight for passage z; \(\prod_i p_\theta(y_i \mid x, z, y_{1:i-1})\) is the generator’s probability of the whole output while reading passage z; the sum adds the K weighted products. In logarithms, the loss for one pair is</p>
+  \[ -\log p(y \mid x) \;=\; -\log \sum_{z} \exp\Big(\log p_\eta(z \mid x) + \sum_{i} \log p_\theta(y_i \mid x, z, y_{1:i-1})\Big), \]
+  <p>a log-sum-exp over passages of “log-prior plus sequence log-likelihood”.</p>
+  </div>
+  <div class="widget" data-widget="ragSeqCalc"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>get_nll</code> of <code>RagSequenceForGeneration</code> <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L916-L973">modeling_rag.py L916–973</a>. It adds the document log-probability to the second position of each target (after the start token) instead of to the sum, which is the same thing <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L942-L946">L942–946</a>, sums the token log-probabilities, and takes <code>logsumexp</code> over documents <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L958-L960">L958–960</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In RAG-Sequence, when is the sum over passages taken?", "o": ["After multiplying all token probabilities under each passage", "At every token", "Never; the best passage is chosen"], "a": 0, "e": "Each passage gives the whole sequence a probability; then the K sequence probabilities are averaged with weights p_η(z|x) <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.1<\/a>.", "h": "Product inside, sum outside."},
+    {"q": "Prior 0.5 and 0.5; the answer has probability 0.2 under passage 1 and 0.6 under passage 2. What is p_RAG-Sequence(y|x)?", "o": ["0.6", "0.4", "0.12"], "a": 1, "e": "0.5 × 0.2 + 0.5 × 0.6 = 0.4.", "h": "Weighted average of sequence probabilities."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-ragtok" data-title="RAG-Token" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">RAG-Token</h2>
+    <p class="lede">A different passage for each token.</p>
+  </header>
+  <p>RAG-Token allows each output token to come from a different passage. At each position i it averages the generator’s next-token distributions over the K passages, weighted by the prior, and only then multiplies across positions.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ p_{\text{RAG-Token}}(y \mid x) \;\approx\; \prod_{i}^{N} \;\sum_{z \in \text{top-}k(p(\cdot \mid x))} p_\eta(z \mid x)\, p_\theta(y_i \mid x, z, y_{1:i-1}) \]
+  <p>The order of product and sum is swapped compared with RAG-Sequence. Each factor is a mixture of K next-token distributions, so RAG-Token is an ordinary left-to-right generator with transition probability</p>
+  \[ p'_\theta(y_i \mid x, y_{1:i-1}) \;=\; \sum_{z} p_\eta(z \mid x)\, p_\theta(y_i \mid x, z, y_{1:i-1}). \]
+  <p>Note that every passage sees the same prefix \(y_{1:i-1}\), whichever passages produced it.</p>
+  </div>
+  <div class="widget" data-widget="ragTokCalc"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>marginalize</code>: log-softmax of the generator’s logits, plus the document log-probabilities, then <code>torch.logsumexp(log_prob_sum, dim=1)</code> over documents at every position <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L1078-L1088">modeling_rag.py L1078–1088</a>. The loss then sums the marginal log-probabilities of the target tokens <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L1459-L1493">L1459–1493</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In RAG-Token, what is averaged over passages?", "o": ["The whole sequence probability", "The next-token distribution at each position", "The passage vectors"], "a": 1, "e": "At each position the K next-token distributions are mixed with weights p_η(z|x); the mixtures are multiplied across positions <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.1<\/a>.", "h": "Sum inside, product outside."},
+    {"q": "Why can RAG-Token be decoded with an ordinary beam search?", "o": ["Its per-token marginal p′(y_i|x, y_<i) is a normal next-token distribution", "Because it uses only one passage", "Because it has no generator"], "a": 0, "e": "“The RAG-Token model can be seen as a standard, autoregressive seq2seq generator” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.5<\/a>.", "h": "Look at p′."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-seqtok" data-title="When the two differ" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">When the two differ</h2>
+    <p class="lede">Sum of products against product of sums.</p>
+  </header>
+  <p>Suppose the output has two tokens and two passages, each with prior 0.5. Passage 1 makes the first token likely and the second unlikely; passage 2 the other way round. RAG-Sequence needs one passage that explains both tokens: neither does, so the answer gets a low probability. RAG-Token mixes per token: the first token borrows from passage 1, the second from passage 2, and the answer gets a much higher probability.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>With probabilities a₁ = 0.9, a₂ = 0.1 (passage 1) and b₁ = 0.1, b₂ = 0.9 (passage 2), and prior ½ each:</p>
+  \[ \begin{gathered} p_{\text{Seq}} = \tfrac12(0.9 \cdot 0.1) + \tfrac12(0.1 \cdot 0.9) = 0.09, \\ p_{\text{Tok}} = \big(\tfrac12 \cdot 0.9 + \tfrac12 \cdot 0.1\big)\big(\tfrac12 \cdot 0.1 + \tfrac12 \cdot 0.9\big) = 0.25. \end{gathered} \]
+  <p>With a target of one token the two formulas are identical: a sum of one-factor products equals a product of one sum. That is why the paper treats FEVER’s one-token labels with either model.</p>
+  </div>
+  <div class="widget" data-widget="seqVsTok"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Which is better depends on the task. If the answer sits in one passage, RAG-Sequence’s “one passage explains everything” is a good assumption. If the output combines facts from different passages, as Jeopardy clues often do, RAG-Token can follow each fact to its own passage. Part III builds a toy task of exactly that kind.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“RAG can be used for sequence classification tasks by considering the target class as a target sequence of length one, in which case RAG-Sequence and RAG-Token are equivalent” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2.1</a>. “Jeopardy questions often contain two separate pieces of information, and RAG-Token may perform best because it can generate responses that combine content from several documents” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the worked example, why is RAG-Token’s probability higher?", "o": ["It can take each token from a different passage", "It retrieves more passages", "It uses a larger generator"], "a": 0, "e": "The first token borrows passage 1’s 0.9 and the second passage 2’s 0.9.", "h": "Mixing per token."},
+    {"q": "For a one-token target, how do the two models compare?", "o": ["RAG-Sequence is always higher", "RAG-Token is always higher", "They give exactly the same probability"], "a": 2, "e": "Σ_z p(z|x) p(y₁|x,z) in both cases <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.1<\/a>.", "h": "One factor."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-posterior" data-title="Which passage helped?" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Which passage helped?</h2>
+    <p class="lede">The document posterior.</p>
+  </header>
+  <p>After seeing the output, Bayes’ rule says how much each passage contributed. For RAG-Sequence there is one posterior per example; for RAG-Token one per output token.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \text{RAG-Sequence:}\quad p(z \mid x, y) = \frac{p_\eta(z \mid x)\, p_\theta(y \mid x, z)}{\sum_{z'} p_\eta(z' \mid x)\, p_\theta(y \mid x, z')} \]
+  \[ \text{RAG-Token, at position } i:\quad p(z \mid x, y_i, y_{1:i-1}) = \frac{p_\eta(z \mid x)\, p_\theta(y_i \mid x, z, y_{1:i-1})}{\sum_{z'} p_\eta(z' \mid x)\, p_\theta(y_i \mid x, z', y_{1:i-1})} \]
+  <p>The prior says where the retriever looked; the posterior says where the evidence for the output actually was.</p>
+  </div>
+  <div class="widget" data-widget="posteriorDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Figure 2 of the paper plots the RAG-Token posterior \(p(z_i \mid x, y_i, y_{-i})\) for each generated token of a Jeopardy question about “Hemingway” with 5 retrieved documents: “the posterior for document 1 is high when generating ‘A Farewell to Arms’ and for document 2 when generating ‘The Sun Also Rises’” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper Fig. 2</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does the RAG-Token posterior at position i measure?", "o": ["How much each passage accounts for the token actually generated at i", "How often the passage was retrieved during training", "The passage’s dot-product score"], "a": 0, "e": "Prior × the passage’s probability of y_i, renormalised over passages <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Fig. 2<\/a>.", "h": "Bayes per token."},
+    {"q": "A passage has prior 0.1 but gives the answer probability 0.9; the other passages (prior 0.9 together) give 0.01. Roughly what is its posterior?", "o": ["0.1", "About 0.91", "0.009"], "a": 1, "e": "0.1 × 0.9 = 0.09 against 0.9 × 0.01 = 0.009: 0.09/0.099 ≈ 0.91.", "h": "Compare the two products."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-grad" data-title="What training does" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">What training does</h2>
+    <p class="lede">Prior minus posterior.</p>
+  </header>
+  <p>Training minimises −log p(y|x) by gradient descent, and the gradient has a simple form. Write \(s_z = d(z)^{\top} q(x)\) for the K retriever scores and \(\ell_z = \log p_\theta(y \mid x, z)\) for the output’s log-likelihood under passage z.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  <p>For RAG-Sequence, \(\mathcal{L} = -\log \sum_z \exp\big(\log \mathrm{softmax}(s)_z + \ell_z\big)\). Differentiating:</p>
+  \[ \frac{\partial \mathcal{L}}{\partial \ell_z} = -\,p(z \mid x, y), \qquad \frac{\partial \mathcal{L}}{\partial s_z} = p_\eta(z \mid x) - p(z \mid x, y). \]
+  <p>The generator is trained on each passage with weight equal to that passage’s posterior: it learns most from the passages that explain the output. Each retriever score moves by prior minus posterior: up when the passage helped more than the retriever expected (posterior above prior), down when it helped less. For RAG-Token the same holds per token, summed over positions:</p>
+  \[ \begin{gathered} \frac{\partial \mathcal{L}}{\partial \log p_\theta(y_i \mid x, z, y_{1:i-1})} = -\,p(z \mid x, y_i, y_{1:i-1}), \\ \frac{\partial \mathcal{L}}{\partial s_z} = \sum_i \big[p_\eta(z \mid x) - p(z \mid x, y_i, y_{1:i-1})\big]. \end{gathered} \]
+  <p>The score gradient then flows into the question encoder through \(s_z = d(z)^{\top} q(x)\): \(\partial \mathcal{L} / \partial q(x) = \sum_z (\partial \mathcal{L}/\partial s_z)\, d(z)\), which pulls q(x) toward helpful passages’ vectors and away from the others.</p>
+  </div>
+  <div class="widget" data-widget="gradDemo"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>This is how RAG learns to retrieve without labels: the generator acts as the judge. It also shows a risk. If the generator ignores the passages, every passage explains the output equally well, posterior equals prior, and the retriever gets no signal. The paper reports such a “retrieval collapse” for some tasks (<a href="#ch-collapse">Chapter 28</a>).</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The toy implements both formulas in <a href="rag.js">rag.js</a> (<code>RG.Model.example</code>): the generator and the question encoder sit on two separate autograd tapes, joined exactly by these two gradients. A finite-difference check of the joint gradient passes for both models (<code>_work/gradcheck.js</code>).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "A passage has prior 0.3 and posterior 0.8. Which way does training move its score?", "o": ["Up: ∂L/∂s = 0.3 − 0.8 < 0, and gradient descent goes against the gradient", "Down", "It does not change"], "a": 0, "e": "The score rises when the passage helped more than the retriever expected.", "h": "Prior minus posterior."},
+    {"q": "When does the retriever get no training signal at all?", "o": ["When K = 5", "When every passage explains the output equally well, so posterior equals prior", "When the answer is short"], "a": 1, "e": "Then p_η(z|x) − p(z|x,y) = 0 for every z.", "h": "When is prior minus posterior zero?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-fixeddoc" data-title="Why the index stays fixed" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Why the index stays fixed</h2>
+    <p class="lede">The cost of re-encoding 21 million passages.</p>
+  </header>
+  <p>If training changed the document encoder, every one of the 21 million stored vectors would go stale and the index would have to be recomputed and rebuilt, again and again during training. REALM does this during its pre-training, refreshing the index asynchronously. RAG simply keeps the document encoder fixed and trains only the question encoder: the question vectors move to fit the fixed passage vectors.</p>
+  <div class="widget" data-widget="fixedDocDemo"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Updating the document encoder BERT_d during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [20]. We do not find this step necessary for strong performance, and keep the document encoder (and index) fixed, only fine-tuning the query encoder BERT_q and the BART generator” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2.4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What would training the document encoder require?", "o": ["Re-encoding all 21 million passages and rebuilding the index whenever it changes enough", "A larger batch size", "A second generator"], "a": 0, "e": "The stored vectors are outputs of the document encoder; changing it makes them stale <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "Where do the stored vectors come from?"},
+    {"q": "With a fixed index, what can RAG still learn about retrieval?", "o": ["Nothing", "Where to point the question vector among the fixed passage vectors", "New passage texts"], "a": 1, "e": "Fine-tuning BERT_q moves q(x) relative to the fixed d(z) <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "One side moves."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-train" data-title="The training recipe" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The training recipe</h2>
+    <p class="lede">What the paper and the code specify.</p>
+  </header>
+  <p>RAG is fine-tuned separately on each task, with the negative marginal log-likelihood summed over training pairs, minimised with Adam. The retriever starts from DPR, the generator from BART-large. The paper trains with K = 5 or 10 retrieved passages and reports no significant difference between them; it trained on 8 GPUs with mixed precision, with the index kept in CPU memory.</p>
+  <div class="widget" data-widget="recipeTable"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Some details exist only in the released code’s example script, not in the paper: learning rate 3·10⁻⁵, label smoothing 0.1, dropout 0.1, weight decay 0.001, gradient clipping at 0.1, 500 warm-up steps, batch 8 per GPU. The paper says it trained the original models with Fairseq and later ported them to HuggingFace Transformers with equivalent performance, so these settings document the port.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Given a fine-tuning training corpus of input/output pairs (x_j, y_j), we minimize the negative marginal log-likelihood of each target, Σ_j − log p(y_j|x_j) using stochastic gradient descent with Adam [28]” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2.4</a>. “Models are trained with either 5 or 10 retrieved latent documents, and we do not observe significant differences in performance between them” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.5</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>The example run <code>finetune.sh</code> <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/examples/rag/finetune.sh#L7-L33">examples/rag/finetune.sh L7–33</a>. For Natural Questions and WebQuestions, Appendix D adds that each (question, answer) pair with several reference answers is trained “with each (q, a) pair separately” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. D</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which loss does RAG minimise?", "o": ["The negative marginal log-likelihood of the target, summed over training pairs", "A contrastive loss on retrieved passages", "The cross-entropy of the gold passage"], "a": 0, "e": "Σ_j −log p(y_j|x_j), with p marginalised over the top-K passages <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "Marginal over passages."},
+    {"q": "Where does the learning rate 3·10⁻⁵ come from?", "o": ["The paper’s Section 2.4", "The released example script finetune.sh", "Appendix G"], "a": 1, "e": "The paper does not state it; the code’s example run does <a class=\"cite\" href=\"https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/examples/rag/finetune.sh#L31\">finetune.sh L31<\/a>.", "h": "Code, not paper."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-dectok" data-title="Decoding RAG-Token" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Decoding RAG-Token</h2>
+    <p class="lede">An ordinary beam search on the mixture.</p>
+  </header>
+  <p>Because RAG-Token’s per-token marginal p′ is a normal next-token distribution, generating from it is standard: at each step, run the generator on all K passage inputs with the current prefix, mix the K next-token distributions with the prior weights, and pick (greedy) or keep the best few (beam search). The chosen token is appended to the prefix of every passage.</p>
+  <div class="widget" data-widget="decodeTok"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“The RAG-Token model can be seen as a standard, autoregressive seq2seq generator with transition probability: \(p'_\theta(y_i \mid x, y_{1:i-1}) = \sum_{z \in \text{top-}k(p(\cdot|x))} p_\eta(z_i \mid x)\, p_\theta(y_i \mid x, z_i, y_{1:i-1})\). To decode, we can plug \(p'_\theta(y_i \mid x, y_{1:i-1})\) into a standard beam decoder” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §2.5</a>. For question answering the paper uses greedy decoding, “as we did not find beam search improved results” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. A</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>In generation the model’s forward pass marginalises the logits when <code>do_marginalize</code> is set <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L1192-L1193">modeling_rag.py L1192–1193</a>, which <code>prepare_inputs_for_generation</code> turns on <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L1038">L1038</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In greedy RAG-Token decoding, which token is chosen at each step?", "o": ["The one with the highest prior-weighted average probability across passages", "The best token of the highest-prior passage", "A token chosen at random"], "a": 0, "e": "argmax of p′(y_i|x, y_<i) = Σ_z p(z|x) p_θ(y_i|x, z, y_<i) <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.5<\/a>.", "h": "Mix, then pick."},
+    {"q": "Which decoding did the paper use for open-domain QA?", "o": ["Beam size 4", "Greedy", "Sampling"], "a": 1, "e": "Greedy, since beam search did not help <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper App. A<\/a>.", "h": "Appendix A."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-decseq" data-title="Decoding RAG-Sequence" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Decoding RAG-Sequence</h2>
+    <p class="lede">Thorough and Fast Decoding.</p>
+  </header>
+  <p>RAG-Sequence’s probability does not split into per-token factors, so one beam search cannot find its best output. The paper runs a beam search under each passage separately, collects all hypotheses into a candidate set Y, and scores each candidate by the full marginal. A candidate produced under passage 1 may never have appeared in passage 2’s beam, so its probability under passage 2 needs an extra forward pass: this is <b>Thorough Decoding</b>. <b>Fast Decoding</b> skips those passes and counts a candidate’s probability as 0 under passages whose beam did not produce it.</p>
+  <div class="callout math"><div class="ct">∑ The math</div>
+  \[ \begin{gathered} \text{Thorough:}\quad \hat{y} = \arg\max_{y \in Y} \sum_{z} p_\eta(z \mid x)\, p_\theta(y \mid x, z) \\ \text{Fast:}\quad \hat{y} = \arg\max_{y \in Y} \sum_{z:\, y \in \text{beam}(z)} p_\eta(z \mid x)\, p_\theta(y \mid x, z) \end{gathered} \]
+  <p>Thorough decoding costs up to |Y| × K extra forward passes; with long outputs Y grows large.</p>
+  </div>
+  <div class="widget" data-widget="decodeSeq"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper uses Thorough Decoding for open-domain QA “since answers are generally short”, and Fast Decoding for MS-MARCO and Jeopardy, “as Thorough Decoding did not improve performance” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. A</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>RagSequenceForGeneration.generate</code>: a beam search per document, de-duplication of the candidates, then a forward pass of every candidate against all documents and the best total score <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L894-L912">modeling_rag.py L894–912</a>. The port always runs the extra passes, that is Thorough Decoding.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does Fast Decoding assume?", "o": ["A candidate has probability 0 under passages whose beam did not produce it", "Only the first passage matters", "All candidates are equally likely"], "a": 0, "e": "p_θ(y|x, z_i) ≈ 0 where y was not generated during beam search from x, z_i <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.5<\/a>.", "h": "Skip the extra passes."},
+    {"q": "Why does RAG-Sequence need a candidate set at all?", "o": ["Because beam search is not allowed", "Because its marginal over passages does not factor into per-token probabilities", "Because the retriever returns candidates"], "a": 1, "e": "p(y|x) is a sum of products; no single left-to-right search maximises it <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.5<\/a>.", "h": "Sum outside the product."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-index" data-title="The index" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The index</h2>
+    <p class="lede">21 million vectors on a CPU.</p>
+  </header>
+  <p>Every one of the 21 million passages is encoded once by DPR’s document encoder, and the vectors go into one FAISS index with HNSW (Hierarchical Navigable Small World graphs) for fast approximate search. The paper keeps the index on CPU, which takes about 100 GB of memory for all of Wikipedia, or 36 GB after FAISS compression.</p>
+  <div class="widget" data-widget="indexCost"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Appendix G counts the index as “21M 728 dimensional vectors, consisting of 15.3B values”. DPR’s vectors have 768 entries, and 21 million × 768 is about 16.1 billion; 21 million × 728 is the stated 15.3 billion. Either way, the index has about 25 times more numbers than RAG has trainable parameters.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We use the document encoder to compute an embedding for each document, and build a single MIPS index using FAISS [23] with a Hierarchical Navigable Small World approximation for fast retrieval [37]” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §3</a>. Storing the index on CPU requires “∼ 100 GB of CPU memory for all of Wikipedia”; compression reduces it “to 36GB” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. C</a>.</p></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>faiss.IndexHNSWFlat(self.vector_size + 1, 512)</code>: one extra dimension, the trick of lesson 21 that turns inner-product search into nearest-neighbour search <a class="cite" href="https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/retrieval_rag.py#L163">retrieval_rag.py L163</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is the index HNSW-based rather than an exact search?", "o": ["Approximate search over 21 million vectors is much faster, at a small cost in accuracy", "HNSW gives exact results faster", "FAISS cannot do exact search"], "a": 0, "e": "The index uses “a Hierarchical Navigable Small World approximation for fast retrieval” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §3<\/a>.", "h": "Approximate."},
+    {"q": "Why does retrieval-index memory not count as trainable parameters?", "o": ["It is too small", "The vectors are computed once by the fixed document encoder and never updated by training", "It is stored on disk"], "a": 1, "e": "“The non-parametric memory index does not consist of trainable parameters” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper App. G<\/a>.", "h": "Fixed."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-params" data-title="How big is RAG?" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">How big is RAG?</h2>
+    <p class="lede">626 million trainable parameters.</p>
+  </header>
+  <p>RAG’s trainable parameters are BART-large (406 million) and DPR’s question encoder (110 million); the document encoder (another 110 million) is part of the model but not trained. The paper adds them as 626 million trainable parameters, which includes both BERT encoders. The best closed-book model, T5-11B, has 11 billion. The T5 closest in size, T5-large with 770 million, scores 28.9 exact match on Natural Questions against RAG-Sequence’s 44.5.</p>
+  <div class="widget" data-widget="paramsBars"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Our RAG models contain the trainable parameters for the BERT-base query and document encoder of DPR, with 110M parameters each (although we do not train the document encoder ourselves) and 406M trainable parameters from BART-large, 406M parameters, making a total of 626M trainable parameters” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. G</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does RAG-Sequence compare with T5-large on Natural Questions?", "o": ["44.5 against 28.9 exact match, with fewer trainable parameters", "About the same", "T5-large is better"], "a": 0, "e": "T5-large (770M) scores 28.9; RAG-Sequence (626M) scores 44.5 <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper App. G<\/a>.", "h": "Appendix G."},
+    {"q": "What does the 626M figure include?", "o": ["BART only", "BART-large and both BERT-base encoders", "BART and the index"], "a": 1, "e": "406M + 110M + 110M = 626M, although the document encoder is not trained <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper App. G<\/a>.", "h": "Add the three."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-collapse" data-title="Things that did not work" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">Things that did not work</h2>
+    <p class="lede">Null documents and retrieval collapse.</p>
+  </header>
+  <p>Two appendices report negative findings. <b>Null documents</b> (Appendix F): REALM lets the model “retrieve” an empty document when nothing useful exists. RAG tried three ways of giving such a document a score and none helped, so the paper leaves it out. <b>Retrieval collapse</b> (Appendix H): on some tasks, such as story generation, the retriever learned to return the same documents whatever the input, and the generator learned to ignore them; the model then behaved like plain BART.</p>
+  <div class="widget" data-widget="collapseDemo"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Collapse follows from <a href="#ch-grad">Chapter 21</a>: if the documents do not change the output’s likelihood, posterior equals prior and the retriever drifts with no signal; once it returns the same few documents, the generator has even less reason to read them. The paper suggests two reasons why some tasks invite it: less need for facts, and long targets whose gradients say little about retrieval. A milder version appears on MS-MARCO: for questions unlikely to benefit from retrieval, the model learns to always retrieve a particular set of documents, which the authors take as a sign that a null document is unnecessary <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. F</a>.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“In preliminary experiments, we observed that for some tasks such as story generation [11], the retrieval component would ‘collapse’ and learn to retrieve the same documents regardless of the input. In these cases, once retrieval had collapsed, the generator would learn to ignore the documents, and the RAG model would perform equivalently to BART” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. H</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is retrieval collapse?", "o": ["The retriever returns the same documents for every input and the generator ignores them", "The index runs out of memory", "The generator copies the documents word for word"], "a": 0, "e": "Observed for tasks such as story generation <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper App. H<\/a>.", "h": "Same documents regardless of input."},
+    {"q": "Why did the paper drop the null document?", "o": ["It made training unstable", "None of the three ways to score it improved performance", "It was too slow"], "a": 1, "e": "Learned embedding, static bias or a network for the null logit: no improvement, so it was omitted for simplicity <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper App. F<\/a>.", "h": "Appendix F."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-code" data-title="The released code" data-part="Part II">
+  <header>
+    <div class="kicker">Part II · The method</div>
+    <h2 class="title">The released code</h2>
+    <p class="lede">HuggingFace Transformers, commit 818878d.</p>
+  </header>
+  <p>The paper’s models were trained with Fairseq and then ported to HuggingFace Transformers, where the code was released. This book links to version 3.5.0 (commit 818878d, November 2020), which contains the port and its example scripts, under the Apache 2.0 licence. Every function of the toy points back to one of these files.</p>
+  <div class="widget" data-widget="codeMap"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We train all RAG models and BART baselines using Fairseq [45]. … After submission, We have ported our code to HuggingFace Transformers [66], which achieves equivalent performance to the previous version but is a cleaner and easier to use implementation” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. C</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which file holds RAG-Sequence’s loss and decoding in the released code?", "o": ["src/transformers/modeling_rag.py", "examples/rag/finetune.sh", "src/transformers/retrieval_rag.py"], "a": 0, "e": "RagSequenceForGeneration.get_nll and generate <a class=\"cite\" href=\"https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/modeling_rag.py#L916-L973\">modeling_rag.py L916–973<\/a>.", "h": "Modelling."},
+    {"q": "What does retrieval_rag.py do?", "o": ["Trains BART", "Searches the index and builds the generator’s inputs from the retrieved documents", "Computes exact match"], "a": 1, "e": "RagRetriever: index search, then postprocess_docs concatenates title, text and input <a class=\"cite\" href=\"https://github.com/huggingface/transformers/blob/818878dc881a32c949844f734af5a8ce25385660/src/transformers/retrieval_rag.py#L461-L511\">retrieval_rag.py L461–511<\/a>.", "h": "Retrieval."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-world" data-title="The toy world and its tasks" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">The toy world and its tasks</h2>
+    <p class="lede">Tiny Wiki, read by a generator.</p>
+  </header>
+  <p>The toy reuses Tiny Wiki from lesson 21: 100 made-up people and 36 towns, one article each, cut into 560 passages of two sentences. A person has a job, a home town and a birth town; a town has a river, a region and a mayor. The names are invented word pieces, so nothing can be known in advance: every fact is either in the articles or nowhere.</p>
+  <p>Three toy tasks stand in for the paper’s. <b>Question answering</b>: “where does limi live ?” → “belford”, 774 training and 228 test questions, worded unlike the passages. <b>Two-fact clues</b>, a Jeopardy stand-in: from a name and two relations (“kelwick river mayor”), write a clue stating both facts (“a town on the river ol where limi is mayor”). The facts sit in different sentences, often in different passages. <b>Claim verification</b>, a FEVER stand-in: is “the mayor of kelwick is limi .” supported or refuted? Test examples are always about people and towns that no training example covers, so a model cannot pass by memorising training answers.</p>
+  <div class="widget" data-widget="toyWorld"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>One choice matters for everything below: the toy generator is pre-trained on <em>all</em> articles, test entities included, as BART was pre-trained on text that includes much of Wikipedia. So a closed-book toy can, in principle, answer test questions from memory; the question is how well, compared with reading the passage.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why are the toy’s test questions about people and towns that no training question covers?", "o": ["So that a model cannot pass by memorising the answers of training questions", "Because those entities have no articles", "To make the retriever’s job easier"], "a": 0, "e": "Fine-tuning then teaches how to answer, not what to answer; the facts must come from memory or from retrieval.", "h": "What would memorising buy?"},
+    {"q": "What does each toy clue need that a toy question does not?", "o": ["A longer input", "Two facts, usually stated in different sentences or passages", "A label token"], "a": 1, "e": "“kelwick river mayor” needs the river and the mayor of kelwick.", "h": "Count the facts."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-pretrain" data-title="Pre-training the generator" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Pre-training the generator</h2>
+    <p class="lede">A parametric memory of Tiny Wiki.</p>
+  </header>
+  <p>BART’s knowledge comes from pre-training, so the toy generator gets one too. It has 2 encoder and 2 decoder layers of width 48 (138,016 parameters) and was trained for 30,000 steps with T5’s span corruption on windows of 2–5 sentences of every Tiny Wiki article, each prefixed by “title /”, the same form in which passages will later reach it.</p>
+  <p>Asked to fill one masked fact with nothing retrieved, the finished generator gets 36.0% of the train-split entities’ facts and 34.2% of the test-split entities’ facts right (toy). That is its parametric memory: real, but unreliable.</p>
+  <div class="widget" data-widget="pretrainCurve"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p><code>_work/pretrain-gen.js</code>: batch 16, Adam with peak lr 2·10⁻³, 5% warm-up and linear decay, the span corruption of <code>RG.corrupt</code> (15% noise, mean span 3), a resumable checkpoint every 1,000 steps.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why does the toy pre-train its generator on all articles, test entities included?", "o": ["BART was pre-trained on text covering much of Wikipedia; the toy copies that situation", "To cheat on the test set", "Because fine-tuning needs it"], "a": 0, "e": "The closed-book baseline then has a fair chance to answer from memory, as T5 and BART do in the paper.", "h": "What did BART read?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-live" data-title="Train a toy RAG yourself" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Train a toy RAG yourself</h2>
+    <p class="lede">Joint training, in your browser.</p>
+  </header>
+  <p>The widget below runs the full method of Part II: the pre-trained toy generator and lesson 21’s toy DPR are fine-tuned together on toy questions with the RAG-Sequence or RAG-Token loss; the generator gets posterior-weighted gradients and the question encoder gets prior-minus-posterior gradients through the five document scores. The passage vectors stay fixed. A few hundred steps already move dev exact match a long way.</p>
+  <div class="widget" data-widget="liveTrain"></div>
+  <div class="callout code"><div class="ct">⌨ In the code</div><p>One step is <code>RG.trainer(...).next()</code>: four examples through <code>RG.Model.example</code> (forward, exact backward through both tapes), then an Adam step on the generator and another on the question encoder, each with its own learning rate and a linear warm-up and decay schedule.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In the live widget, which parameters change?", "o": ["The generator’s and the question encoder’s", "Only the generator’s", "The passage vectors too"], "a": 0, "e": "The index is fixed, as in the paper <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>; both trainable parts get their exact gradients.", "h": "Which encoder is frozen?"},
+    {"q": "In the live widget, what is never updated?", "o": ["The passage vectors of the index", "The generator", "The question encoder"], "a": 0, "e": "As in the paper, the document encoder and index stay fixed <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "What would need re-indexing?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-t1" data-title="Closed book against RAG" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Closed book against RAG</h2>
+    <p class="lede">The toy’s Table 1.</p>
+  </header>
+  <p>All three models start from the same pre-trained generator and train for 10 epochs on the same 774 questions; only the input differs. On the toy test set, the closed-book toy reaches 7.3% exact match, RAG-Token 56.3% and RAG-Sequence 58.3% (means over 3 seeds).</p>
+  <div class="widget" data-widget="toyT1"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Retrieval multiplies the toy’s exact match by about eight: closed book 7.3%, RAG-Sequence 58.3%, the same ordering as Table 1, much more sharply, because Tiny Wiki’s test facts are stated once in a corpus the generator saw only during pre-training. By relation the toy RAG is far from uniform: home and birth towns are answered well, jobs, rivers and mayors much less so (pick them in the menu). RAG-Token and RAG-Sequence are within one standard deviation of each other, as in the paper (44.1 and 44.5 on NQ).</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s ordering on NQ: closed-book T5-11B 34.5, RAG-Token 44.1, RAG-Sequence 44.5 <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper Table 1</a>.</p></div>
+  <div class="callout warn"><div class="ct">⚠ Careful</div><p>A longer fine-tuning does not rescue the closed-book toy: in a learning-rate probe, 30 epochs instead of 10 dropped its dev exact match from about 15% to about 4%, because fine-tuning on the training entities overwrote what pre-training had stored about the others. The final runs therefore use the same 10 epochs for every model.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What differs between the toy closed-book model and the toy RAG models?", "o": ["The generator’s size", "The pre-training", "Only the input: the question alone, or the question with a retrieved passage"], "a": 2, "e": "Same pre-trained generator, same training questions and schedule.", "h": "Same start, same data."},
+    {"q": "On the toy test set, roughly how much does retrieval multiply exact match?", "o": ["About eight times (about 7% closed book, about 58% RAG-Sequence)", "About 1.1 times", "Not at all"], "a": 0, "e": "Closed book 7.3%, RAG-Sequence 58.3% (toy).", "h": "Compare the two bars."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-outdocs" data-title="Right without the answer in the passages" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Right without the answer in the passages</h2>
+    <p class="lede">Generation, not extraction.</p>
+  </header>
+  <p>§4.1 points out that a generator can be right when none of the retrieved passages contains the answer, which an extractive reader cannot. On the toy, the learned RAG-Sequence misses the answer in all five passages for 3.6% of test questions and is still right on 0.0% of those (toy).</p>
+  <div class="widget" data-widget="toyOutDocs"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Here the toy disagrees with the paper. With learned or frozen DPR the answer is missing from all five passages for only about 3.6% of questions, and the toy gets none of those right: its parametric memory, which recalls about a third of masked facts in the probe, does not step in once fine-tuning has taught it to copy. Only the untrained-retriever runs, where the answer is missing for 76.8% of questions, are sometimes right without it (4.0%).</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Where can the right answer come from when no retrieved passage contains it?", "o": ["The generator’s parametric memory, or clues in passages that do not state the answer", "The retriever’s scores", "Nowhere"], "a": 0, "e": "The paper reports 11.8% on NQ in this situation <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.1<\/a>.", "h": "Two memories."},
+    {"q": "When none of its five passages contains the answer, how often is the learned toy RAG-Sequence still right?", "o": ["About 12%, like the paper", "Essentially never", "Always"], "a": 1, "e": "0.0% of those questions (toy); the paper reports 11.8% on NQ.", "h": "The toy disagrees here."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-t6" data-title="Learned, frozen and BM25 retrieval" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Learned, frozen and BM25 retrieval</h2>
+    <p class="lede">The toy’s Table 6.</p>
+  </header>
+  <p>Table 6 asks whether training the retriever matters. The toy repeats it: the same RAG models with the toy DPR question encoder fine-tuned (learned), with it fixed (frozen), and with BM25 scores as logits. RAG-Sequence reaches 58.3% learned, 58.8% frozen and 18.9% with BM25; RAG-Token 56.3%, 61.6% and 16.2% (toy).</p>
+  <div class="widget" data-widget="toyT6"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>BM25 is far behind on toy questions, as in Table 6, even though it finds an answer-bearing passage in its top 5 for 99.1% of them: its top passage is often another person’s, and its scores as logits spread the prior over the wrong ones. The toy disagrees on the learned retriever: fine-tuning the question encoder does not beat keeping it fixed (RAG-Token is even 61.6% frozen against 56.3% learned). The toy DPR already puts an answer-bearing passage in the top 5 for about 96% of test questions before RAG training, and with a question-encoder learning rate of 0.0001 that number does not move, so there is little left for learning to fix. In the paper the margin is 2.8 points on NQ dev.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How does the toy’s BM25 variant turn BM25 into p(z|x)?", "o": ["A softmax over the top-K BM25 scores, used as logits", "It uses BM25 to pick one passage", "It averages BM25 with DPR"], "a": 0, "e": "As in the paper: “use BM25 retrieval scores as logits when calculating p(z|x)” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.5<\/a>.", "h": "Scores as logits."},
+    {"q": "Why does fine-tuning the toy question encoder not beat keeping it frozen?", "o": ["The toy DPR already finds an answer-bearing passage for about 96% of questions, so there is little left to learn", "Because the learning rate was zero", "Because BM25 was used"], "a": 0, "e": "Recall before and after RAG training is about the same (toy).", "h": "Look at recall before training."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-latent" data-title="Learning to retrieve from scratch" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Learning to retrieve from scratch</h2>
+    <p class="lede">What the RAG loss alone can teach.</p>
+  </header>
+  <p>RAG’s retriever starts from DPR, which was trained with gold passages. Can the RAG loss teach retrieval without that head start? These toy runs start the question encoder from the pre-trained toy BERT, which was never trained to retrieve, while the index keeps the toy DPR’s passage vectors. Before training, the answer is in the top 5 for 23.3% of test questions; after RAG-Sequence training, for 23.3% (toy).</p>
+  <div class="widget" data-widget="toyLatent"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The answer: not in the toy. The untrained question encoder finds an answer-bearing passage for 23.3% of test questions before training and 23.3% after; exact match stays near 5.1%, and the number of distinct first passages over the test set shrinks (6.6% → 4.5% of questions get a top passage no other question gets). That is the start of the collapse the paper describes in Appendix F: when retrieval is poor, the generator learns to ignore it, and the retriever’s gradient, which needs the generator to prefer the right passage, fades.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In these runs, what supervises the question encoder?", "o": ["Gold passages", "Only the generator’s likelihood, through prior-minus-posterior gradients", "BM25 labels"], "a": 1, "e": "No passage is labelled; the gradient is p(z|x) − p(z|x,y) per retrieved passage <a href=\"#ch-grad\">Chapter 21<\/a>.", "h": "Part II’s gradient chapter."},
+    {"q": "What happens to the toy retriever that starts untrained?", "o": ["It learns to retrieve as well as DPR", "It does not improve, and its top passages become less varied", "It finds the answer every time"], "a": 1, "e": "Recall 23.3% before and 23.3% after; distinct top passages fall (toy).", "h": "Read the table’s two columns."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-k" data-title="How many passages to read" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">How many passages to read</h2>
+    <p class="lede">The toy’s Figure 3.</p>
+  </header>
+  <p>The paper trains with K = 5 or 10 and varies K at test time (Figure 3). The toy models, trained with K = 5, are evaluated with K from 1 to 10: RAG-Sequence scores 58.3% with one passage, 58.3% with five and 58.3% with ten; RAG-Token 57.5%, 56.3% and 56.3% (toy).</p>
+  <div class="widget" data-widget="toyK"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>With dense retrieval the curve is flat: the prior puts nearly all its weight on the top passage, so passages 2 to 10 add almost nothing to the sum. BM25’s flatter prior is where K matters: RAG-Sequence with BM25 goes from 16.2% at K = 1 to 24.0% at K = 3 and down again to 18.4% at K = 10. The paper’s Figure 3 shows the dense case rising with K; the toy’s retriever is simply more certain than DPR on 21 million passages.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why can K be changed at test time without retraining?", "o": ["The model is a weighted sum over any number of retrieved passages; nothing in it is tied to K", "Because the index is fixed", "It cannot"], "a": 0, "e": "The top-K sum simply gets more or fewer terms; the paper exploits this in Figure 3 <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.5<\/a>.", "h": "Look at the sum."},
+    {"q": "Why does K barely matter for the toy models with dense retrieval?", "o": ["The prior puts almost all its weight on the top passage, so further passages add almost nothing to the sum", "The models ignore retrieval", "K is fixed at 5"], "a": 0, "e": "Only BM25’s flatter prior makes K matter (toy).", "h": "Look at the prior."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-jeop" data-title="Two-fact clues" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Two-fact clues</h2>
+    <p class="lede">The toy’s Jeopardy.</p>
+  </header>
+  <p>The paper argues RAG-Token suits Jeopardy because clues “often contain two separate pieces of information” from different documents. The toy clue task is built to need exactly that. Its 282 training clues alone were too few: in a probe the model learned the wording of the clues but not to copy facts from its passages (26% of dev facts right). So every clue model, closed book included, trains on the clues plus the 774 training questions, which teach copying. Facts stated correctly: closed book 7.7%, RAG-Sequence 32.1%, RAG-Token 27.0%; whole clues exactly right: 0.4%, 11.5% and 5.9% (toy).</p>
+  <div class="widget" data-widget="toyJeop"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Retrieval helps here too, though the toy clues are much harder than the toy questions: facts right go from 7.7% closed book to 32.1% with RAG-Sequence. The toy disagrees with Table 2 on the ordering: RAG-Sequence beats RAG-Token, not the other way round. The posterior traces in the next chapter show why: the toy’s prior is so confident that RAG-Token rarely switches passage mid-clue, so it gets none of the benefit the paper describes. Distinct tri-gram ratios are about equal (41.9%, 41.1%, 39.4%) because every clue follows one of a few templates; Table 5’s diversity question cannot be asked of the toy.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>Decoding as in Appendix A for Jeopardy: Fast Decoding for RAG-Sequence <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. A</a>; the toy uses greedy search instead of beam size 4.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which toy measure is closest to the paper’s distinct tri-gram ratio of Table 5?", "o": ["Distinct tri-grams ÷ all tri-grams over the model’s test clues", "Exact match of the whole clue", "Facts right"], "a": 0, "e": "The same ratio, computed on the toy’s generations.", "h": "Table 5."},
+    {"q": "Which toy model states the most clue facts correctly?", "o": ["RAG-Sequence", "RAG-Token", "Closed book"], "a": 0, "e": "32.1% against 27.0% and 7.7% (toy); in the paper RAG-Token is best on Jeopardy.", "h": "The toy disagrees with Table 2."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-fig2" data-title="Which passage each word came from" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Which passage each word came from</h2>
+    <p class="lede">The toy’s Figure 2.</p>
+  </header>
+  <p>Figure 2 of the paper plots RAG-Token’s posterior over five documents for every token of a generated Jeopardy question about Hemingway: the document about “A Farewell to Arms” lights up when that title starts, the one about “The Sun Also Rises” when that one does, and the posterior flattens once a title has begun. The toy RAG-Token’s clues can be plotted the same way.</p>
+  <div class="widget" data-widget="toyFig2"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The toy mostly does not show Figure 2’s pattern. For most inputs one passage holds 90% or more of the posterior on every token: the toy retriever is confident, and the passage it trusts usually states one of the two facts. Where the prior is spread (pick “kelby river mayor”), the posterior sharpens on the fact words, as in the paper, and falls back to the prior on template words such as “a town on the”. So the mechanism is there; the toy’s retriever leaves it little to do.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does a flat posterior on a token mean?", "o": ["The retriever failed", "Every retrieved passage explains that token about equally well, so it comes from the generator rather than from one passage", "The token is wrong"], "a": 1, "e": "The paper reads the flattening after a title’s first token as the parametric memory completing the title <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.3<\/a>.", "h": "Read §4.3’s Hemingway discussion."},
+    {"q": "In the toy traces, when does the posterior differ from token to token?", "o": ["Always", "Mainly when the prior is spread over several passages; then it sharpens on fact words", "Never"], "a": 1, "e": "With a confident prior every token looks alike (toy).", "h": "Compare a confident and a spread example."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-fever" data-title="Verifying claims" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Verifying claims</h2>
+    <p class="lede">The toy’s FEVER.</p>
+  </header>
+  <p>With a one-token target the two RAG models are identical (<a href="#ch-seqtok">Chapter 19</a>), so the toy trains one RAG model per retriever. In probes, one claim per fact (516 training claims) was memorised, with the training loss near 0 and dev accuracy at chance; the final runs train on every wording of every fact (1548 claims) for 20 epochs. Label accuracy on the toy test claims: closed book 51.7%, RAG with BM25 66.9%, with frozen DPR 54.2%, with learned retrieval 59.2%. The learned retriever’s top passage comes from the claim’s own article for 51.1% of claims (toy).</p>
+  <div class="widget" data-widget="toyFever"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Retrieval helps, but less than for questions, and the ordering of retrievers matches Table 6: BM25 is best (66.9%), learned DPR next (59.2%), frozen DPR last (54.2%); closed book is at chance (51.7%). The reason is the one the paper gives: claims copy the article’s words, so word overlap finds the right article (BM25’s top passage is from the claim’s own article for 73.7% of claims, against 51.1% for learned DPR). Here, unlike for questions, training the retriever does help: 39.5% → 51.1% top-1 from the claim’s own article.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Why is one RAG model enough for the toy claims?", "o": ["With a one-token label, RAG-Sequence and RAG-Token give the same probability", "Because claims are short", "Because BM25 is used"], "a": 0, "e": "A sum of one-factor products is a product of one sum <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.1<\/a>.", "h": "Length-one targets."},
+    {"q": "Which toy retriever is best for claims, and why?", "o": ["BM25, because claims copy the article’s words", "Learned DPR, because it was trained", "None; all are at chance"], "a": 0, "e": "BM25 66.9%, as in the paper’s Table 6 (toy).", "h": "Word overlap."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-swap" data-title="Hot-swapping the toy index" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Hot-swapping the toy index</h2>
+    <p class="lede">New mayors, no training.</p>
+  </header>
+  <p>The toy repeats §4.5. A second Tiny Wiki is built in which every town’s mayor has moved to the next town; 36 passages change and their vectors are recomputed with the fixed passage encoder. The trained toy RAG-Sequence, unchanged, answers the 108 mayor questions: 76.2% right with the old index about old mayors, 57.1% with the new index about new mayors, and only 2.5% and 0.0% when index and question disagree (toy).</p>
+  <div class="widget" data-widget="toySwap"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The pattern of §4.5 holds: right answers follow the index. When index and question disagree the toy is almost never right (2.5% and 0.0%), so it reads the mayor from the passage rather than from memory. New-index accuracy is lower than old-index accuracy, because the training questions about some towns’ mayors taught the generator their old mayor too. The BM25 run is the counter-example: its retriever is poor, so its generator learned to answer from memory, and with the new index it still gives the old mayor 47.2% of the time. The closed-book toy cannot be updated at all: 67.6% old mayors, 0.0% new.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What has to be recomputed when the toy swaps its index?", "o": ["The vectors of the passages whose text changed, with the fixed passage encoder", "The generator’s weights", "The question encoder"], "a": 0, "e": "The model is unchanged; only the index (texts and their vectors) differs.", "h": "The memory, not the model."},
+    {"q": "The toy RAG with the new index is asked about a town’s old mayor. How often is it right?", "o": ["Almost never: its answers follow the index", "Always: it remembers", "Half the time"], "a": 0, "e": "2.5% (toy), like the paper’s 4% and 12% mismatches.", "h": "Answers follow the index."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-t-play" data-title="Playground" data-part="Part III">
+  <header>
+    <div class="kicker">Part III · The toy</div>
+    <h2 class="title">Playground</h2>
+    <p class="lede">Ask the toys.</p>
+  </header>
+  <p>Type any question about Tiny Wiki, compare the closed-book toy with the two RAG toys, and change how many passages they read.</p>
+  <div class="widget" data-widget="playground"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "The closed-book toy and a RAG toy disagree on a test-entity question, and the RAG toy’s top passage states the fact. Which is more likely right?", "o": ["The RAG toy", "The closed-book toy", "Neither can be right"], "a": 0, "e": "The RAG toy reads the fact; the closed-book toy has to remember it, which the toy measures as much less reliable.", "h": "Read versus remember."},
+    {"q": "You ask the playground about a person who does not exist in Tiny Wiki. What will the RAG toys do?", "o": ["Say they do not know", "Still answer, copying a fact from whichever passages they retrieve", "Refuse to generate"], "a": 1, "e": "The toys were never trained to abstain; RAG always generates from its passages.", "h": "What did training teach?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-data" data-title="Eight datasets" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Eight datasets</h2>
+    <p class="lede">Table 7: from 635 to 153,726 training examples.</p>
+  </header>
+  <p>The paper fine-tunes one RAG model per dataset. Four are open-domain question answering: Natural Questions (NQ, real Google search queries), TriviaQA (TQA, trivia questions), WebQuestions (WQ, questions from the Google Suggest API answered from Freebase) and CuratedTrec (CT, questions from TREC). MS-MARCO NLG supplies questions from Bing with full-sentence answers. Jeopardy question generation reuses SearchQA’s Jeopardy clues, turned around: the answer is the input and the clue is the output. FEVER asks whether a claim written by annotators from Wikipedia is supported, refuted, or has not enough information (3-way), or only supported or refuted (2-way).</p>
+  <div class="widget" data-widget="t7Data"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The two small datasets, WebQuestions and CuratedTrec, start from the NQ-trained RAG model rather than from BART and DPR alone, following DPR’s practice. CuratedTrec’s answers are regular expressions; Appendix D explains how the paper turns them into training targets by matching them against retrieved documents.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“As CT and WQ are small, we follow DPR [26] by initializing CT and WQ models with our NQ RAG model” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §3.1</a>. “The answers for CuratedTrec are given in the form of regular expressions, which has been suggested as a reason why it is unsuitable for answer-generation models” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. D</a>. For TriviaQA, the paper reports both the open-domain test set used by DPR and the official Wikipedia test set used by T5, and finds “performance is much higher using the official Wiki test set” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. D</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which dataset has the most training examples?", "o": ["MS-MARCO NLG (153,726)", "Natural Questions (79,169)", "FEVER-3-way (145,450)"], "a": 0, "e": "Table 7: MS-MARCO 153,726, FEVER-3 145,450, Jeopardy 97,392, NQ 79,169 <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 7<\/a>.", "h": "Count the digits."},
+    {"q": "How are the WebQuestions and CuratedTrec models initialised?", "o": ["From BART alone", "From the NQ RAG model", "From the FEVER model"], "a": 1, "e": "As in DPR, they start from the NQ RAG model <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §3.1<\/a>.", "h": "Small datasets borrow a start."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t1" data-title="Open-domain question answering" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Open-domain question answering</h2>
+    <p class="lede">Table 1: the state of the art on four datasets.</p>
+  </header>
+  <p>On Natural Questions, WebQuestions and CuratedTrec, and on the TQA-Wiki split of TriviaQA, a RAG model has the best test exact match in Table 1. RAG-Sequence reaches 44.5 on NQ against 41.5 for DPR’s retrieve, re-rank and extract system, 40.4 for REALM, and 34.5 for closed-book T5-11B, which has about 18 times more parameters. On the standard TriviaQA test set DPR stays ahead (57.9 against 56.8).</p>
+  <div class="widget" data-widget="t1Chart"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Two things make the comparison sharper. RAG has neither a re-ranker nor an extractive reader, which DPR’s QA system uses. And it skips the “salient span masking” pre-training that REALM and T5+SSM need. The authors add one caveat: RAG’s retriever starts from DPR, which was trained with retrieval supervision on NQ and TriviaQA.</p></div>
+  <p>A generator can also get an answer right that is in none of the retrieved passages. When no retrieved document contains the answer, RAG still answers 11.8% of such NQ questions correctly; an extractive model would score 0. Part III measures the same on the toy.</p>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“RAG demonstrates that neither a re-ranker nor extractive reader is necessary for state-of-the-art performance” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.1</a>. “RAG can generate correct answers even when the correct answer is not in any retrieved document, achieving 11.8% accuracy in such cases for NQ, where an extractive model would score 0%” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.1</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What is RAG-Sequence’s NQ test exact match, and DPR’s?", "o": ["44.5 and 41.5", "41.5 and 44.5", "44.1 and 40.4"], "a": 0, "e": "Table 1: RAG-Seq 44.5, RAG-Token 44.1, DPR 41.5, REALM 40.4 <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 1<\/a>.", "h": "RAG first."},
+    {"q": "Why can an extractive model never answer a question whose answer is in no retrieved passage?", "o": ["It has too few parameters", "It can only copy a span that appears in a retrieved passage", "It does not use a retriever"], "a": 1, "e": "An extractor points into the text; a generator can rely on clues and on its parametric memory <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.1<\/a>.", "h": "Extract means copy."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t2" data-title="Generation and fact verification" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Generation and fact verification</h2>
+    <p class="lede">Table 2: better than BART, close to systems that see gold evidence.</p>
+  </header>
+  <p>On MS-MARCO NLG, RAG-Sequence beats BART by 2.6 BLEU-1 and 2.6 ROUGE-L. The best published systems are still ahead, but they read the gold passages that contain the reference answer, while RAG retrieves from Wikipedia, which does not answer every MS-MARCO question. On Jeopardy question generation both RAG models beat BART on Q-BLEU-1, and RAG-Token is best. On FEVER, RAG is 4.3 points below the 3-way state of the art and 2.7 below the 2-way model that reads the gold evidence sentence.</p>
+  <div class="widget" data-widget="t2Chart"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“RAG approaches state-of-the-art model performance, which is impressive given that (i) those models access gold passages with specific information required to generate the reference answer, (ii) many questions are unanswerable without the gold passages, and (iii) not all questions are answerable from Wikipedia alone” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.2</a>. The FEVER state-of-the-art systems are “complex pipeline systems with domain-specific architectures and substantial engineering, trained using intermediate retrieval supervision, which RAG does not require” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.4</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "By how much does RAG-Sequence beat BART on MS-MARCO?", "o": ["2.6 BLEU-1 and 2.6 ROUGE-L", "4.3 points of accuracy", "11.8 points"], "a": 0, "e": "44.2 vs 41.6 BLEU-1 and 40.8 vs 38.2 ROUGE-L <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.2<\/a>, <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 2<\/a>.", "h": "Section 4.2."},
+    {"q": "Why is the MS-MARCO state of the art not a fair target for RAG?", "o": ["It uses a smaller model", "It reads the gold passages with the reference answer; RAG retrieves its own", "It is evaluated on another split"], "a": 1, "e": "The starred systems use gold context <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 2<\/a>, <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.2<\/a>.", "h": "The asterisk."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t3" data-title="What the generations look like" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">What the generations look like</h2>
+    <p class="lede">Table 3: specific and factual, or fluent and wrong.</p>
+  </header>
+  <p>Table 3 shows the paper’s example outputs. BART writes fluent but wrong text: the middle ear is “the part of the ear between the middle ear and the nose”, and Washington is the state that “has the largest number of counties in the U.S.” The RAG models produce specific facts that a retrieved passage can supply: “the portion of the ear internal to the eardrum”, “the only U.S. state named for a U.S. president”.</p>
+  <div class="widget" data-widget="t3Examples"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Qualitatively, we find that RAG models hallucinate less and generate factually correct text more often than BART” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.2</a>. Table 3’s legend: “‘?’ indicates factually incorrect responses, * indicates partially correct responses” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper Table 3</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "What does “?” mark in Table 3?", "o": ["A generation the authors judge factually incorrect", "A question the model could not answer", "A missing value"], "a": 0, "e": "Table 3’s legend <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 3<\/a>.", "h": "Read the caption."},
+    {"q": "In Table 3, what kind of error does BART make that RAG avoids?", "o": ["It refuses to answer", "It writes fluent text that states something false", "It copies the question"], "a": 1, "e": "The middle-ear and Washington examples are fluent and wrong <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 3<\/a>.", "h": "Fluent is not the same as true."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t4" data-title="Human judgements" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Human judgements</h2>
+    <p class="lede">Table 4, and a number that does not match its text.</p>
+  </header>
+  <p>Human annotators compared 452 pairs of Jeopardy questions, one written by BART and one by RAG-Token, for the same answer. They saw the answer, and could look things up, and said which question was more factual and which more specific. RAG-Token was more factual in 42.7% of pairs and BART in 7.1%; for specificity the split was 37.4% against 16.8%.</p>
+  <div class="widget" data-widget="t4Bars"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The text of §4.3 says both were factual “in a further 17% of cases”, but Table 4’s “both good” row for factuality is 11.7%; 17.7% is the “both poor” row. The table is the more direct record of the evaluation, so this book uses its numbers. The conclusion does not change.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Evaluators indicated that BART was more factual than RAG in only 7.1% of cases, while RAG was more factual in 42.7% of cases, and both RAG and BART were factual in a further 17% of cases” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.3</a>. The annotation interface is shown in Appendix B <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. B</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In how many pairs did annotators find RAG-Token more factual?", "o": ["7.1%", "17.7%", "42.7%"], "a": 2, "e": "Table 4, factuality column <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 4<\/a>.", "h": "The largest factuality number."},
+    {"q": "What does Table 4 give for “both good” on factuality?", "o": ["11.7%, although the text says 17%", "17%, as the text says", "20.8%"], "a": 0, "e": "The rows are 7.1, 42.7, 11.7, 17.7, 20.8 <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 4<\/a>.", "h": "Compare the table with §4.3."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t5" data-title="Diversity" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Diversity</h2>
+    <p class="lede">Table 5: less repetition without special decoding.</p>
+  </header>
+  <p>Some generators say the same thing for many inputs. The paper measures this as distinct tri-grams divided by all tri-grams over a model’s generations. On Jeopardy, BART’s ratio is 32.4%, RAG-Token’s 46.8% and RAG-Sequence’s 53.8%; human-written questions reach 90.0%. No diversity-promoting decoding was used.</p>
+  <div class="widget" data-widget="t5Bars"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>Retrieval brings in different passages for different inputs, and different passages lead to different words. RAG-Sequence is the more diverse of the two, consistent with its outputs being written from one passage at a time.</p></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Table 5 shows that RAG-Sequence’s generations are more diverse than RAG-Token’s, and both are significantly more diverse than BART without needing any diversity-promoting decoding” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.5</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which model has the highest ratio of distinct tri-grams on Jeopardy (models only)?", "o": ["RAG-Sequence, 53.8%", "RAG-Token, 46.8%", "BART, 32.4%"], "a": 0, "e": "Table 5 <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 5<\/a>.", "h": "The sequence model."},
+    {"q": "Why does distinct tri-gram ratio say something about retrieval?", "o": ["Different inputs retrieve different passages, which lead to different words", "Retrieval lengthens the outputs", "The ratio counts retrieved passages"], "a": 0, "e": "The diversity comes without diversity-promoting decoding <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.5<\/a>.", "h": "Where do the words come from?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-t6" data-title="Does learning to retrieve matter?" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Does learning to retrieve matter?</h2>
+    <p class="lede">Table 6: BM25, frozen DPR, trained retriever.</p>
+  </header>
+  <p>Table 6 replaces the retriever. With BM25 (word overlap, its scores used as logits), NQ dev exact match falls from 44.0 to 31.8 for RAG-Sequence. With DPR’s retriever frozen during fine-tuning, it falls to 41.2. So both the dense retriever and its fine-tuning matter for open-domain QA. FEVER is the exception: BM25 is best, which the authors attribute to FEVER’s entity-centric claims, a natural fit for word overlap.</p>
+  <div class="widget" data-widget="t6Chart"></div>
+  <div class="callout intuition"><div class="ct">💡 Intuition</div><p>The paper also varies the number of retrieved documents at test time (Figure 3, curves only): on NQ RAG-Sequence keeps improving up to 50 documents, while RAG-Token peaks at 10; on MS-MARCO more documents raise RAG-Token’s ROUGE-L and lower its BLEU-1. Training with 5 or 10 documents made no significant difference.</p></div>
+  <div class="widget" data-widget="fig3Compare"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“Learned retrieval improves results for all tasks” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.5</a>. “For FEVER, BM25 performs best, perhaps since FEVER claims are heavily entity-centric and thus well-suited for word overlap-based retrieval. Differentiable retrieval improves results on all other tasks, especially for Open-Domain QA, where it is crucial” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.5</a>. “Retrieving more documents at test time monotonically improves Open-domain QA results for RAG-Sequence, but performance peaks for RAG-Token at 10 retrieved documents” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.5</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "On NQ dev, what does freezing the retriever cost RAG-Sequence?", "o": ["2.8 points (44.0 → 41.2)", "12.2 points", "Nothing"], "a": 0, "e": "Table 6: RAG-Sequence 44.0, RAG-Sequence-Frozen 41.2, RAG-Sequence-BM25 31.8 <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 6<\/a>.", "h": "Frozen row."},
+    {"q": "On which task is BM25 the best retriever?", "o": ["Natural Questions", "Jeopardy", "FEVER"], "a": 2, "e": "75.1 / 91.6 against 74.5 / 90.6 for the learned retriever <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper Table 6<\/a>.", "h": "Entity-centric claims."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-swap" data-title="Hot-swapping the index" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">Hot-swapping the index</h2>
+    <p class="lede">§4.5: new world, new index, no training.</p>
+  </header>
+  <p>To test whether the non-parametric memory really can be updated, the authors built a second index from a December 2016 Wikipedia dump and listed 82 world leaders who changed between 2016 and 2018. The same NQ RAG model, asked “Who is {position}?”, answers 70% correctly with the 2016 index about 2016 leaders and 68% with the 2018 index about 2018 leaders. With the wrong index for the year it drops to 12% and 4%.</p>
+  <div class="widget" data-widget="swapMatrix"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“This shows we can update RAG’s world knowledge by simply replacing its non-parametric memory” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.5</a>. “Parametric-only models like T5 or BART need further training to update their behavior as the world changes” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.5</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "With the 2018 index, how often does RAG name the 2016 leader?", "o": ["70%", "12%", "4%"], "a": 1, "e": "Mismatched: 12% with the 2018 index and 2016 leaders, 4% the other way <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.5<\/a>.", "h": "Mismatched cells are low."},
+    {"q": "What changed between the two hot-swap runs?", "o": ["Only the document index", "The generator’s weights", "The question encoder"], "a": 0, "e": "The same model is queried “with each index” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.5<\/a>.", "h": "Nothing was trained."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-p-fever" data-title="What RAG retrieves for FEVER" data-part="Part IV">
+  <header>
+    <div class="kicker">Part IV · The paper’s results</div>
+    <h2 class="title">What RAG retrieves for FEVER</h2>
+    <p class="lede">§4.4: gold articles without retrieval supervision.</p>
+  </header>
+  <p>FEVER annotates, for each claim, the Wikipedia sentences that prove or refute it. RAG never sees those annotations, yet the article of its top retrieved document is a gold article for 71% of claims, and a gold article is among the top 10 for 90%.</p>
+  <div class="widget" data-widget="feverOverlap"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>“We find that the top retrieved document is from a gold article in 71% of cases, and a gold article is present in the top 10 retrieved articles in 90% of cases” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §4.4</a>. Labels are mapped “to single output tokens” and trained “with claim-class pairs” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §3.4</a>; Appendix E adds that, following BART’s practice, the model first re-generates the claim and classifies from the final hidden state, then marginalises across documents <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper App. E</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "How often is RAG’s top-1 FEVER document from a gold article?", "o": ["71%", "90%", "4.3%"], "a": 0, "e": "71% top-1, 90% within the top 10 <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.4<\/a>.", "h": "Two numbers: top 1 and top 10."},
+    {"q": "Why is the 71% gold-article overlap remarkable?", "o": ["RAG’s retriever never sees which articles are gold; it is trained only through the classification loss", "Because FEVER has few articles", "Because BM25 was used"], "a": 0, "e": "No retrieval supervision is used for FEVER <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §4.4<\/a>.", "h": "What labels did training see?"}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-limits" data-title="Limits" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">Limits</h2>
+    <p class="lede">What RAG does not solve.</p>
+  </header>
+  <p><b>The retriever is a bottleneck.</b> If no retrieved passage helps, the generator falls back on its parametric memory, which is what RAG was meant to supplement. RAG still answers 11.8% of such NQ questions, but most are lost. The answer is only as good as the top K.</p>
+  <p><b>The index is fixed during training.</b> Only the question encoder learns. A passage whose stored vector is poor for a task stays poor; the question vector has to work around it. Later systems (Atlas, for example) also train the document side and refresh the index.</p>
+  <p><b>Each passage is read alone.</b> RAG-Sequence reads one passage per output; RAG-Token mixes passages token by token but each next-token distribution still comes from a generator that saw one passage. Questions whose answer needs two passages read together are hard; Fusion-in-Decoder reads many at once instead.</p>
+  <p><b>Cost.</b> K passages mean K generator passes per input, and Thorough Decoding adds more. The index needs about 100 GB of memory, or 36 GB compressed.</p>
+  <p><b>Collapse and the training signal.</b> The retriever learns only through the generator’s likelihood. When the output barely depends on the passage, as in story generation, retrieval can collapse (Appendix H).</p>
+  <p><b>The source can be wrong.</b> The paper’s Broader Impact notes that Wikipedia, or any knowledge source, “will probably never be entirely factual and completely devoid of bias”. RAG grounds its outputs in that source, errors included.</p>
+  <div class="widget" data-widget="limitsToy"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "When does RAG fall back on its parametric memory alone?", "o": ["When no retrieved passage helps with the output", "When K is larger than 10", "Never"], "a": 0, "e": "Then the posterior gives no passage special weight and the answer must come from the generator’s weights; §4.1 shows this still works 11.8% of the time on NQ.", "h": "What if the top K are useless?"},
+    {"q": "Which part of RAG cannot adapt to a task during fine-tuning?", "o": ["The question encoder", "The generator", "The document vectors in the index"], "a": 2, "e": "The document encoder and index stay fixed <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.4<\/a>.", "h": "Fixed for cost reasons."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-after" data-title="What came after" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">What came after</h2>
+    <p class="lede">Retrieval became part of the language model.</p>
+  </header>
+  <p>RAG and REALM, both from 2020, made “retrieve, then generate” a standard design. Fusion-in-Decoder (Izacard and Grave, 2020) let the decoder read many passages at once instead of marginalising over them, and became the stronger open-domain QA reader. RETRO (Borgeaud et al., 2021) put retrieval from a database of about two trillion tokens inside a decoder-only language model. Atlas (Izacard et al., 2022) pre-trained retriever and generator together, the direction the paper’s Discussion suggests. With large language models that cannot be fine-tuned, retrieval moved to the prompt: REPLUG (Shi et al., 2023) prepends each retrieved passage to a black-box model and ensembles the outputs, which is RAG-Sequence’s marginal with a frozen generator. Self-RAG (Asai et al., 2023) teaches the model when to retrieve and to critique what it wrote.</p>
+  <p>Today “RAG” often names any system that retrieves text and puts it in a model’s prompt. The paper’s narrower meaning is a probabilistic model with a latent passage, trained end to end.</p>
+  <div class="widget" data-widget="afterTimeline"></div>
+  <div class="callout paper"><div class="ct">📄 In the paper</div><p>The paper’s own outlook: “it may be fruitful to investigate if the two components can be jointly pre-trained from scratch, either with a denoising objective similar to BART or some another objective” <a class="cite" href="https://arxiv.org/abs/2005.11401">Paper §6</a>.</p></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "Which later system follows the paper’s suggestion to pre-train retriever and generator together?", "o": ["Atlas", "DrQA", "BM25"], "a": 0, "e": "Atlas pre-trains both jointly; the paper names this as future work <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §6<\/a>.", "h": "2022."},
+    {"q": "In what way is REPLUG close to RAG-Sequence?", "o": ["It trains the document encoder", "It runs the model once per retrieved passage and combines the outputs with retrieval weights", "It does not retrieve"], "a": 1, "e": "An ensemble over passages, weighted by retrieval scores, with a frozen language model.", "h": "One run per passage."}
+  ]</script></div>
+</section>
+
+<section class="chapter" id="ch-onepage" data-title="The paper on one page" data-part="Part V">
+  <header>
+    <div class="kicker">Part V · Discussion</div>
+    <h2 class="title">The paper on one page</h2>
+    <p class="lede">Everything in one screen.</p>
+  </header>
+  <p><b>Problem.</b> Pre-trained language models store facts in their weights, but that memory cannot be read, edited or checked, and it hallucinates. Retrieval-based systems before RAG were extractive and task-specific.</p>
+  <p><b>Model.</b> A DPR retriever (BERT-base question and document encoders, 21 million 100-word Wikipedia passages in a FAISS index) and a BART-large generator that reads “title / text // input”. The passage is a latent variable: RAG-Sequence marginalises over the top K passages once per output, RAG-Token at every token (Eqs. 1–2).</p>
+  <p><b>Training.</b> Minimise −log p(y|x) with Adam; the generator and the question encoder learn together from input/output pairs only. The document encoder and index stay fixed. K = 5 or 10.</p>
+  <p><b>Decoding.</b> RAG-Token: a standard beam search on the mixed next-token distribution. RAG-Sequence: a beam per passage, then Thorough or Fast rescoring.</p>
+  <p><b>Results.</b> State of the art on NQ (44.5), WebQuestions, CuratedTrec and TQA-Wiki; better than BART on MS-MARCO, Jeopardy and FEVER; judged more factual than BART in 42.7% of pairs against 7.1%. Learned retrieval beats frozen and BM25 retrieval except on FEVER. Swapping in a 2016 index updates the answers about world leaders without training.</p>
+  <div class="widget" data-widget="onePageQuiz"></div>
+  <div class="quiz"><script type="application/json">[
+    {"q": "In RAG, what is treated as a latent variable?", "o": ["The retrieved passage", "The answer", "The question encoder’s weights"], "a": 0, "e": "“We treat the retrieved document as a latent variable” <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2<\/a>.", "h": "What is never labelled?"},
+    {"q": "What does RAG-Token do differently from RAG-Sequence?", "o": ["It retrieves different passages", "It marginalises over passages at every token instead of once per output", "It does not use a generator"], "a": 1, "e": "Eq. 2 puts the sum inside the product <a class=\"cite\" href=\"https://arxiv.org/abs/2005.11401\">Paper §2.1<\/a>.", "h": "Where is the sum?"}
+  ]</script></div>
+</section>
+
+
+<section class="chapter" id="ch-cheatsheet" data-title="Cheat sheet" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Cheat sheet</h2>
+    <p class="lede">The paper’s formulas and settings, and the toy’s, in one place.</p>
+  </header>
+  <div class="callout math"><div class="ct">∑ The two models</div>
+    <p><b>Retriever</b> \(p_\eta(z \mid x) \propto \exp(d(z)^\top q(x))\), softmax over the top K; \(d\), \(q\) = [CLS] outputs of BERT-base encoders (DPR). <b>RAG-Sequence</b> \(p(y \mid x) \approx \sum_{z \in \text{top-}k} p_\eta(z \mid x) \prod_i p_\theta(y_i \mid x, z, y_{1:i-1})\). <b>RAG-Token</b> \(p(y \mid x) \approx \prod_i \sum_{z \in \text{top-}k} p_\eta(z \mid x)\, p_\theta(y_i \mid x, z, y_{1:i-1})\). <b>Loss</b> \(\sum_j -\log p(y_j \mid x_j)\), Adam. <b>Gradients</b>: generator weight per passage = posterior; \(\partial \mathcal{L} / \partial s_z = p_\eta(z \mid x) - p(z \mid x, y)\) (summed over tokens for RAG-Token).</p>
+  </div>
+  <div class="callout math"><div class="ct">∑ Decoding</div>
+    <p><b>RAG-Token</b>: beam search (greedy for QA) on \(p'(y_i \mid x, y_{1:i-1}) = \sum_z p_\eta(z \mid x)\, p_\theta(y_i \mid x, z, y_{1:i-1})\). <b>RAG-Sequence</b>: a beam per passage, candidate set Y, score \(\sum_z p_\eta(z \mid x)\, p_\theta(y \mid x, z)\); Thorough = extra passes for missing pairs, Fast = count them as 0.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 The paper’s settings</div>
+    <p>December 2018 Wikipedia, 21 million 100-word passages, one FAISS HNSW index on CPU (≈ 100 GB, 36 GB compressed). BART-large generator (406M), DPR BERT-base encoders (110M each, document encoder fixed), 626M trainable parameters in the paper’s count. K = 5 or 10 in training; at test 15 (RAG-Token) or 50 (RAG-Sequence) for QA with Thorough Decoding and greedy search, 10 with beam 4 and Fast Decoding for MS-MARCO and Jeopardy. Fairseq, mixed precision, 8 × 32 GB V100; ported to HuggingFace Transformers. Example run in the code: lr 3·10⁻⁵, label smoothing 0.1, dropout 0.1, weight decay 0.001, gradient clip 0.1, 500 warm-up steps.</p>
+  </div>
+  <div class="callout paper"><div class="ct">📄 Headline numbers</div>
+    <p>Test EM: NQ 44.5 (RAG-Seq) / 44.1 (RAG-Tok) vs 41.5 DPR, 40.4 REALM, 34.5 T5-11B, 36.6 T5-11B+SSM; TQA 56.8 / 68.0 (TQA-Wiki); WQ 45.5 (RAG-Tok); CT 52.2 (RAG-Seq). 11.8% of NQ answers right with no answer in the retrieved documents. MS-MARCO R-L / B-1: RAG-Seq 40.8 / 44.2 vs BART 38.2 / 41.6. Jeopardy Q-BLEU-1: RAG-Tok 22.2 vs BART 19.7. FEVER: 72.5 (3-way), 89.5 (2-way). Human factuality: RAG better 42.7%, BART better 7.1%. Dev NQ ablation (RAG-Seq): 44.0 learned, 41.2 frozen, 31.8 BM25. Hot-swap: 70% / 68% matched, 12% / 4% mismatched.</p>
+  </div>
+  <div class="callout warn"><div class="ct">⚠ The toy’s settings</div>
+    <p>Tiny Wiki (lesson 21): 100 people and 36 towns, 136 articles, 560 passages of two sentences. Tasks: question answering (774 training / 228 test questions), two-fact clue writing (282 / 84), claim verification (1548 / 152); test questions are about people and towns not covered by training questions. Retriever: lesson 21’s toy DPR (2-layer, 32-dimensional BERTs), passage vectors fixed. Generator: 2 encoder and 2 decoder layers, hidden size 48, 4 heads, 170 tokens, 138,016 parameters, pre-trained with span corruption for 30,000 steps. Fine-tuning: K = 5, batch 8, Adam, peak lr 0.003 (generator) and 0.0001 (question encoder), 10% warm-up, linear decay, clip 1, 10 epochs (20 for claims), no dropout or label smoothing; clue models also train on the QA questions. Seeds 1–3; numbers are means over seeds unless marked. All toy results come from <code>_work/run.js</code>, <code>_work/runall.js</code> and <code>_work/pack.js</code>.</p>
+  </div>
+</section>
+
+<section class="chapter" id="ch-glossary" data-title="Glossary" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Glossary</h2>
+  </header>
+  <dl class="glossary" data-terms="Adam; Batch; Cross-entropy; Embedding; Epoch; Gradient; Learning rate; Logit; Loss; Probability distribution; Softmax; Token; Vector; Vocabulary">
+    <dt>Beam search</dt><dd>Decoding that keeps the B most probable partial outputs at each step instead of only the best one (greedy decoding is B = 1).</dd>
+    <dt>BM25</dt><dd>A word-overlap ranking function that weights rare words more and damps repeated words and long passages; RAG’s ablation uses its scores as logits.</dd>
+    <dt>Closed-book QA</dt><dd>Answering questions from a model’s weights alone, with nothing retrieved.</dd>
+    <dt>DPR</dt><dd>Dense Passage Retrieval (lesson 21): two BERT encoders whose [CLS] vectors are compared by dot product; RAG’s retriever.</dd>
+    <dt>Encoder-decoder (seq2seq)</dt><dd>A transformer with an encoder that reads the input and a decoder that writes the output token by token, reading the encoder through cross-attention.</dd>
+    <dt>Exact match (EM)</dt><dd>The share of predictions equal to a reference answer after normalisation (lower case, no punctuation or articles).</dd>
+    <dt>FAISS</dt><dd>A library for fast similarity search over large sets of dense vectors.</dd>
+    <dt>Fast / Thorough Decoding</dt><dd>RAG-Sequence’s two ways to score candidates from per-passage beams: Thorough runs extra passes for every candidate–passage pair, Fast counts missing pairs as probability 0.</dd>
+    <dt>Hallucination</dt><dd>Fluent generated text that is not supported by, or contradicts, the facts.</dd>
+    <dt>HNSW</dt><dd>Hierarchical Navigable Small World graph: an approximate nearest-neighbour index.</dd>
+    <dt>Index hot-swapping</dt><dd>Replacing RAG’s document index (for example with a newer Wikipedia) at test time, which changes what it knows without training.</dd>
+    <dt>Knowledge-intensive task</dt><dd>A task a person could not reasonably do without an external source of knowledge.</dd>
+    <dt>Latent variable</dt><dd>A quantity a model reasons about but never observes, here the retrieved passage; it is summed out (marginalised).</dd>
+    <dt>Log-sum-exp</dt><dd>\(\log \sum_k e^{a_k}\), computed as \(m + \log \sum_k e^{a_k - m}\) with \(m = \max_k a_k\) to avoid underflow.</dd>
+    <dt>Marginal likelihood</dt><dd>The probability of the output with the latent variable summed out: \(\sum_z p(z \mid x)\, p(y \mid x, z)\).</dd>
+    <dt>MIPS</dt><dd>Maximum inner product search: finding the stored vectors with the largest dot product with a query vector.</dd>
+    <dt>Non-parametric memory</dt><dd>Knowledge kept as data outside the trained weights, here the passage index.</dd>
+    <dt>Parametric memory</dt><dd>Knowledge stored in a model’s trained weights.</dd>
+    <dt>Posterior</dt><dd>A passage’s probability after seeing the output: its share of the marginal likelihood.</dd>
+    <dt>Prior</dt><dd>A passage’s probability before seeing the output: the retriever’s \(p_\eta(z \mid x)\).</dd>
+    <dt>RAG-Sequence / RAG-Token</dt><dd>RAG’s two models: one passage for the whole output, or a mixture of passages at every token.</dd>
+    <dt>Retrieval collapse</dt><dd>Training ending with the retriever returning the same passages for every input and the generator ignoring them.</dd>
+    <dt>Span corruption</dt><dd>T5’s pre-training: random spans are replaced by sentinels and the model generates the hidden spans.</dd>
+    <dt>Teacher forcing</dt><dd>Training a decoder with the true previous tokens as its input, so all positions are computed in one pass.</dd>
+  </dl>
+</section>
+
+<section class="chapter" id="ch-sources" data-title="Sources" data-part="Back matter" data-nonum>
+  <header>
+    <div class="kicker">Back matter</div>
+    <h2 class="title">Sources and licences</h2>
+  </header>
+  <ul>
+    <li><b>The paper:</b> Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman Goyal, Heinrich Küttler, Mike Lewis, Wen-tau Yih, Tim Rocktäschel, Sebastian Riedel and Douwe Kiela, “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks”, Advances in Neural Information Processing Systems 33 (NeurIPS 2020); <a href="https://arxiv.org/abs/2005.11401">arXiv:2005.11401</a>, distributed under arXiv’s non-exclusive licence. Main text and Tables 1–6 follow the NeurIPS version; Appendices A–I and Table 7 are those of arXiv v4 (12 April 2021).</li>
+    <li><b>The code:</b> <a href="https://github.com/huggingface/transformers/tree/818878dc881a32c949844f734af5a8ce25385660">huggingface/transformers</a> v3.5.0, commit 818878d (November 2020), Apache License 2.0: <code>src/transformers/modeling_rag.py</code>, <code>retrieval_rag.py</code>, <code>configuration_rag.py</code> and <code>examples/rag/</code>, the port the authors released (Appendix C). The original Fairseq training code was not released. The book links to files and lines and quotes only short identifiers and one-line expressions; everything that runs here is re-implemented from the paper.</li>
+    <li><b>In this book:</b> <a href="rag.js">rag.js</a> (the dense and BM25 retrievers, RAG-Sequence and RAG-Token with exact joint gradients, checked against finite differences in <code>_work/gradcheck.js</code>; both decoders; the toy tasks and the hot-swap world), <a href="lab.js">lab.js</a> (widget helpers), <a href="paper-data.js">paper-data.js</a> (every paper number the widgets use), <a href="toy-weights.js">toy-weights.js</a> and <a href="toy-results.js">toy-results.js</a> (stored toy models and runs). <a href="t5.js">t5.js</a> is lesson 11’s toy T5 with three marked changes (per-row loss weights, configurable start and end tokens, an option to score without the end token); <a href="bert.js">bert.js</a>, <a href="wiki.js">wiki.js</a>, <a href="dpr.js">dpr.js</a> and <a href="ui.js">ui.js</a> come from lesson 21.</li>
+    <li><b>Cited by the paper and named in the book:</b> Karpukhin et al. (2020), DPR; Lewis et al. (2020), BART; Raffel et al. (2020), T5; Roberts et al. (2020), closed-book QA; Guu et al. (2020), REALM; Lee et al. (2019), ORQA; Chen et al. (2017), DrQA; Johnson et al. (2017), FAISS; Malkov and Yashunin (2018), HNSW; Kwiatkowski et al. (2019), Natural Questions; Joshi et al. (2017), TriviaQA; Berant et al. (2013), WebQuestions; Baudiš and Šedivý (2015), CuratedTrec; Bajaj et al. (2016), MS-MARCO; Dunn et al. (2017), SearchQA; Thorne et al. (2018), FEVER; Thorne and Vlachos (2020); Zhong et al. (2020); Bi et al. (2020), PALM; Nema and Khapra (2018), Q-BLEU; Fan et al. (2018), story generation; Kingma and Ba (2015), Adam. Also named: Izacard and Grave (2020), Fusion-in-Decoder; Borgeaud et al. (2021), RETRO; Izacard et al. (2022), Atlas; Gao et al. (2022), HyDE; Shi et al. (2023), REPLUG; Asai et al. (2023), Self-RAG.</li>
+    <li><b>In this collection:</b> <a href="../transformer/">The Transformer (8)</a>, <a href="../bert/">BERT (9)</a>, <a href="../gpt3/">GPT-3 (10)</a>, <a href="../t5/">T5 (11)</a>, <a href="../dpr/">DPR (21)</a>; next, <a href="../hyde/">HyDE (23)</a> and <a href="../colbert/">ColBERT (24)</a>.</li>
+  </ul>
+  <p class="small">Figures: no figure of the paper is reproduced; Figure 1 is redrawn as a live diagram of the toy, Figure 2 is described and its experiment repeated on the toy, Figure 3 is described in words, and all tables are redrawn as interactive charts from their printed content. Tiny Wiki, its people, towns and questions, and all toy models and results are our own, made for this book, and are labelled as toy wherever they appear.</p>
+</section>
+
+<nav class="lesson-pager" id="lessonPager" aria-label="Previous and next lessons"></nav>
+
+<footer class="book-foot">RAG Interactive Web Book, lesson 22 of <a href="../">Modern AI in 49 Papers</a>. An independent educational companion to Lewis et al. (2020), not an official publication of the authors; all interactive models run locally in your browser.</footer>
+
+</main>
+</div>
+
+<!-- Order matters: catalogue + glossary + lesson-nav (fill the page) → core (engine) → shared libraries → refreshers → lesson 21’s toy BERT, Tiny Wiki and DPR, lesson 11’s toy T5, this book’s RAG code, stored weights and results, paper tables, helpers and widgets. -->
+<script src="../collection.js"></script>
+<script src="../shared/glossary.js"></script>
+<script src="../shared/lesson-nav.js"></script>
+<script src="../shared/core.js"></script>
+<script src="../shared/lib/math.js"></script>
+<script src="../shared/widgets/refreshers.js"></script>
+<script src="bert.js"></script>
+<script src="wiki.js"></script>
+<script src="dpr.js"></script>
+<script src="t5.js"></script>
+<script src="rag.js"></script>
+<script src="toy-weights.js"></script>
+<script src="toy-results.js"></script>
+<script src="paper-data.js"></script>
+<script src="ui.js"></script>
+<script src="lab.js"></script>
+<script src="widgets-found.js"></script>
+<script src="widgets-method.js"></script>
+<script src="widgets-toy.js"></script>
+<script src="widgets-paper.js"></script>
+</body>
+</html>
